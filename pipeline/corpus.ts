@@ -12,6 +12,8 @@ import type { Seed } from "./terms.ts";
 import { isStopDescriptor, meshNameToQuery, meshTermId, normalizeMeshName, titlePhrases, titleTermId } from "./terms.ts";
 import { idf } from "./stats.ts";
 import { reconstructAbstract } from "./sentences.ts";
+import type { TreeMap } from "./meshtree.ts";
+import { ensureTrees, isMechanism, loadTree } from "./meshtree.ts";
 
 export type Lit = "a" | "c" | "b" | "reveal";
 
@@ -144,7 +146,18 @@ export function backgroundAsOf(bgWorks: OAWork[], ex: TermExtractor, year: numbe
   return { n, df, years: `${RETRIEVAL.background.fromYear}-${year}, works with MeSH` };
 }
 
-export async function buildCorpus(c: CaseDef, client: OpenAlexClient, budget: Budget, log: (s: string) => void): Promise<Corpus> {
+/**
+ * Retrieval method. v2: expansion list from all non-hub B terms, B literatures over 4000 works
+ * skipped. v3 (protocol amendment, method change on the development case): the expansion list
+ * obeys the v2c semantic restriction (MeSH-backed, mechanism-like tree), and every B literature
+ * is fetched completely.
+ */
+export type RetrievalMethod = "v2" | "v3";
+export type CorpusOpts = { method?: RetrievalMethod; treePath?: string; dryRun?: boolean };
+export type ExpansionPlan = { method: RetrievalMethod; b: { id: string; name: string; count: number | null; pages: number | null; skipped?: string }[]; morePages: number | null; estimateUsd: number | null; uncachedCounts: number };
+
+export async function buildCorpus(c: CaseDef, client: OpenAlexClient, budget: Budget, log: (s: string) => void, opts: CorpusOpts = {}): Promise<Corpus & { plan: ExpansionPlan }> {
+  const method = opts.method ?? "v2";
   const bgWorks = await fetchBackground(client, c.cutoff_year);
   const base = RETRIEVAL.baseFilter;
   const filters: Record<string, string> = {
@@ -170,8 +183,17 @@ export async function buildCorpus(c: CaseDef, client: OpenAlexClient, budget: Bu
   const nAB = new Map<string, number>();
   for (const t of termsA) if (t.includes(c.a.id)) for (const b of t) if (b !== c.a.id) nAB.set(b, (nAB.get(b) ?? 0) + 1);
   const hubMax = RANKING.hubShare * bg0.n;
+  let trees: TreeMap = {};
+  if (method === "v3") {
+    if (!opts.treePath) throw new Error("v3 needs the MeSH tree map path");
+    const uis = new Set<string>();
+    for (const t of termsA) for (const b of t) if (b.startsWith("mesh:")) uis.add(b.slice(5));
+    await ensureTrees([...uis], opts.treePath, log);
+    trees = loadTree(opts.treePath);
+  }
+  const semanticOk = (b: string) => method === "v2" || (b.startsWith("mesh:") && isMechanism(trees[b.slice(5)]));
   const candidates = [...nAB.entries()]
-    .filter(([b, n]) => n >= RANKING.expandMinAB && (bg0.df.get(b) ?? 0) <= hubMax && b !== c.c.id)
+    .filter(([b, n]) => n >= RANKING.expandMinAB && (bg0.df.get(b) ?? 0) <= hubMax && b !== c.c.id && semanticOk(b))
     .map(([b, n]) => ({ b, score: (n / dfA) * idf(bg0.n, bg0.df.get(b) ?? 0) }))
     .sort((x, y) => y.score - x.score || x.b.localeCompare(y.b))
     .slice(0, RETRIEVAL.expandTopB);
@@ -179,21 +201,38 @@ export async function buildCorpus(c: CaseDef, client: OpenAlexClient, budget: Bu
   // Full B literatures: first page gives the size; then the estimate; then the rest.
   const costBefore = client.stats.costUsd;
   const plans: (Expanded & { filter: string; pages: number })[] = [];
+  let uncachedCounts = 0;
   for (const { b } of candidates) {
     const name = ex.names.get(b)!;
     const query = b.startsWith("title:") ? `"${name}"` : meshNameToQuery(name);
     const filter = `${base},title_and_abstract.search:${query},publication_year:<${c.cutoff_year + 1}`;
-    const first = await client.page({ filter, select: RETRIEVAL.bSelect, "per-page": "200", cursor: "*" });
+    const params = { filter, select: RETRIEVAL.bSelect, "per-page": "200", cursor: "*" };
+    if (opts.dryRun && !client.isCached(params)) {
+      uncachedCounts++;
+      plans.push({ id: b, name, query, count: -1, fetched: 0, filter, pages: -1 });
+      continue;
+    }
+    const first = await client.page(params);
     const count = first.meta.count as number;
     plans.push({ id: b, name, query, count, fetched: 0, filter, pages: Math.ceil(count / 200),
-      skipped: count > RETRIEVAL.bMaxWorks ? `more than ${RETRIEVAL.bMaxWorks} works` : undefined });
+      skipped: method === "v2" && count > RETRIEVAL.bMaxWorks ? `more than ${RETRIEVAL.bMaxWorks} works` : undefined });
   }
-  const remaining = plans.filter((p) => !p.skipped).reduce((s, p) => s + Math.max(0, p.pages - 1), 0);
+  const known = plans.filter((p) => p.pages >= 0);
+  const remaining = known.filter((p) => !p.skipped).reduce((s, p) => s + Math.max(0, p.pages - 1), 0);
   const estimate = remaining * 0.001;
   const firstPagesCost = client.stats.costUsd - costBefore;
+  const plan: ExpansionPlan = {
+    method,
+    b: plans.map((p) => ({ id: p.id, name: p.name, count: p.count >= 0 ? p.count : null, pages: p.pages >= 0 ? p.pages : null, skipped: p.skipped })),
+    morePages: uncachedCounts ? null : remaining, estimateUsd: uncachedCounts ? null : estimate, uncachedCounts,
+  };
+  if (opts.dryRun) {
+    log(`  [plan ${method}] ${plans.length} B terms; ${uncachedCounts} counts not cached; known: ${remaining} more pages, $${estimate.toFixed(3)}`);
+    return { caseId: c.id, works: [], names: ex.names, kinds: ex.kinds, background: bg0, expanded: [], filters, bStepCostUsd: 0, plan };
+  }
   log(`  full B literatures: ${plans.filter((p) => !p.skipped).length} of ${plans.length} B terms under ${RETRIEVAL.bMaxWorks} works; ${remaining} more pages, est. <= $${estimate.toFixed(3)} if uncached (first pages: $${firstPagesCost.toFixed(3)}; step so far $${budget.bStepUsd.toFixed(3)} of $${budget.capUsd})`);
   if (budget.bStepUsd + firstPagesCost + estimate > budget.capUsd) {
-    throw new Error(`B literature step would exceed the $${budget.capUsd} cap (protocol v2); stopping`);
+    throw new Error(`B literature step would exceed the $${budget.capUsd} cap (protocol ${method}); stopping`);
   }
   for (const p of plans) {
     if (p.skipped) continue;
@@ -223,7 +262,7 @@ export async function buildCorpus(c: CaseDef, client: OpenAlexClient, budget: Bu
   }
   works.sort((x, y) => x.id.localeCompare(y.id));
   const expanded = plans.map(({ filter: _f, pages: _p, ...rest }) => rest);
-  return { caseId: c.id, works, names: ex.names, kinds: ex.kinds, background, expanded, filters, bStepCostUsd };
+  return { caseId: c.id, works, names: ex.names, kinds: ex.kinds, background, expanded, filters, bStepCostUsd, plan };
 }
 
 /** Share of works with MeSH and with an abstract, per literature. */

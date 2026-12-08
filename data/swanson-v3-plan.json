@@ -1,0 +1,394 @@
+{
+  "method": "v3",
+  "command": "npm run build:data -- --method v3 --plan",
+  "note": "Estimated from cached first pages only; pages x $0.001 per search call.",
+  "cases": {
+    "raynaud-fish-oil": {
+      "method": "v3",
+      "b": [
+        {
+          "id": "mesh:D013577",
+          "name": "Syndrome",
+          "count": 158837,
+          "pages": 795
+        },
+        {
+          "id": "mesh:D003080",
+          "name": "Cold Temperature",
+          "count": 240,
+          "pages": 2
+        },
+        {
+          "id": "mesh:D014732",
+          "name": "Vibration",
+          "count": 5860,
+          "pages": 30
+        },
+        {
+          "id": "mesh:D012881",
+          "name": "Skin Temperature",
+          "count": 2239,
+          "pages": 12
+        },
+        {
+          "id": "mesh:D012039",
+          "name": "Regional Blood Flow",
+          "count": 1179,
+          "pages": 6
+        },
+        {
+          "id": "mesh:D000974",
+          "name": "Antibodies, Antinuclear",
+          "count": 1593,
+          "pages": 8
+        },
+        {
+          "id": "mesh:D012598",
+          "name": "Sclerosis",
+          "count": null,
+          "pages": null
+        },
+        {
+          "id": "mesh:D001794",
+          "name": "Blood Pressure",
+          "count": null,
+          "pages": null
+        },
+        {
+          "id": "mesh:D001676",
+          "name": "Biofeedback, Psychology",
+          "count": null,
+          "pages": null
+        },
+        {
+          "id": "mesh:D005734",
+          "name": "Gangrene",
+          "count": null,
+          "pages": null
+        },
+        {
+          "id": "mesh:D001809",
+          "name": "Blood Viscosity",
+          "count": null,
+          "pages": null
+        },
+        {
+          "id": "mesh:D012110",
+          "name": "Reserpine",
+          "count": null,
+          "pages": null
+        },
+        {
+          "id": "mesh:D014661",
+          "name": "Vasoconstriction",
+          "count": null,
+          "pages": null
+        },
+        {
+          "id": "mesh:D007511",
+          "name": "Ischemia",
+          "count": null,
+          "pages": null
+        },
+        {
+          "id": "mesh:D003450",
+          "name": "Cryoglobulins",
+          "count": null,
+          "pages": null
+        },
+        {
+          "id": "mesh:D009543",
+          "name": "Nifedipine",
+          "count": null,
+          "pages": null
+        },
+        {
+          "id": "mesh:D014664",
+          "name": "Vasodilation",
+          "count": null,
+          "pages": null
+        },
+        {
+          "id": "mesh:D014665",
+          "name": "Vasodilator Agents",
+          "count": null,
+          "pages": null
+        },
+        {
+          "id": "mesh:D001761",
+          "name": "Bleomycin",
+          "count": null,
+          "pages": null
+        },
+        {
+          "id": "mesh:D008833",
+          "name": "Microcirculation",
+          "count": null,
+          "pages": null
+        }
+      ],
+      "morePages": null,
+      "estimateUsd": null,
+      "uncachedCounts": 14
+    },
+    "migraine-magnesium": {
+      "method": "v3",
+      "b": [
+        {
+          "id": "mesh:D006261",
+          "name": "Headache",
+          "count": 12848,
+          "pages": 65
+        },
+        {
+          "id": "mesh:D004878",
+          "name": "Ergotamine",
+          "count": 965,
+          "pages": 5
+        },
+        {
+          "id": "mesh:D008784",
+          "name": "Methysergide",
+          "count": 2004,
+          "pages": 11
+        },
+        {
+          "id": "mesh:D012701",
+          "name": "Serotonin",
+          "count": 19799,
+          "pages": 99
+        },
+        {
+          "id": "mesh:D002560",
+          "name": "Cerebrovascular Circulation",
+          "count": 159,
+          "pages": 1
+        },
+        {
+          "id": "mesh:D001676",
+          "name": "Biofeedback, Psychology",
+          "count": 0,
+          "pages": 0
+        },
+        {
+          "id": "mesh:D011433",
+          "name": "Propranolol",
+          "count": 17510,
+          "pages": 88
+        },
+        {
+          "id": "mesh:D004876",
+          "name": "Ergot Alkaloids",
+          "count": 759,
+          "pages": 4
+        },
+        {
+          "id": "mesh:D012702",
+          "name": "Serotonin Antagonists",
+          "count": 630,
+          "pages": 4
+        },
+        {
+          "id": "mesh:D010146",
+          "name": "Pain",
+          "count": 68866,
+          "pages": 345
+        },
+        {
+          "id": "mesh:D006429",
+          "name": "Hemiplegia",
+          "count": 2661,
+          "pages": 14
+        },
+        {
+          "id": "mesh:D013876",
+          "name": "Thiophenes",
+          "count": null,
+          "pages": null
+        },
+        {
+          "id": "mesh:D010918",
+          "name": "Pizotyline",
+          "count": null,
+          "pages": null
+        },
+        {
+          "id": "mesh:D000700",
+          "name": "Analgesics",
+          "count": null,
+          "pages": null
+        },
+        {
+          "id": "mesh:D005444",
+          "name": "Flunarizine",
+          "count": null,
+          "pages": null
+        },
+        {
+          "id": "mesh:D009886",
+          "name": "Ophthalmoplegia",
+          "count": null,
+          "pages": null
+        },
+        {
+          "id": "mesh:D004087",
+          "name": "Dihydroergotamine",
+          "count": null,
+          "pages": null
+        },
+        {
+          "id": "mesh:D010974",
+          "name": "Platelet Aggregation",
+          "count": null,
+          "pages": null
+        },
+        {
+          "id": "mesh:D060486",
+          "name": "Ophthalmoplegic Migraine",
+          "count": null,
+          "pages": null
+        },
+        {
+          "id": "mesh:D003000",
+          "name": "Clonidine",
+          "count": null,
+          "pages": null
+        }
+      ],
+      "morePages": null,
+      "estimateUsd": null,
+      "uncachedCounts": 9
+    },
+    "somatomedin-arginine": {
+      "method": "v3",
+      "b": [
+        {
+          "id": "mesh:D013002",
+          "name": "Somatomedins",
+          "count": 1958,
+          "pages": 10
+        },
+        {
+          "id": "mesh:D006128",
+          "name": "Growth",
+          "count": 229682,
+          "pages": 1149
+        },
+        {
+          "id": "mesh:D007328",
+          "name": "Insulin",
+          "count": 70382,
+          "pages": 352
+        },
+        {
+          "id": "mesh:D013006",
+          "name": "Growth Hormone",
+          "count": 18158,
+          "pages": 91
+        },
+        {
+          "id": "mesh:D007335",
+          "name": "Insulin-Like Growth Factor II",
+          "count": 310,
+          "pages": 2
+        },
+        {
+          "id": "mesh:D017451",
+          "name": "Receptors, Somatomedin",
+          "count": 33,
+          "pages": 1
+        },
+        {
+          "id": "mesh:D006728",
+          "name": "Hormones",
+          "count": 160408,
+          "pages": 803
+        },
+        {
+          "id": "mesh:D011972",
+          "name": "Receptor, Insulin",
+          "count": 3327,
+          "pages": 17
+        },
+        {
+          "id": "mesh:D011956",
+          "name": "Receptors, Cell Surface",
+          "count": 2011,
+          "pages": 11
+        },
+        {
+          "id": "mesh:D002352",
+          "name": "Carrier Proteins",
+          "count": null,
+          "pages": null
+        },
+        {
+          "id": "mesh:D018969",
+          "name": "Insulin-Like Growth Factor Binding Proteins",
+          "count": null,
+          "pages": null
+        },
+        {
+          "id": "mesh:D006130",
+          "name": "Growth Disorders",
+          "count": null,
+          "pages": null
+        },
+        {
+          "id": "mesh:D002455",
+          "name": "Cell Division",
+          "count": null,
+          "pages": null
+        },
+        {
+          "id": "mesh:D010455",
+          "name": "Peptides",
+          "count": null,
+          "pages": null
+        },
+        {
+          "id": "mesh:D008970",
+          "name": "Molecular Weight",
+          "count": null,
+          "pages": null
+        },
+        {
+          "id": "mesh:D012333",
+          "name": "RNA, Messenger",
+          "count": null,
+          "pages": null
+        },
+        {
+          "id": "mesh:D004815",
+          "name": "Epidermal Growth Factor",
+          "count": null,
+          "pages": null
+        },
+        {
+          "id": "mesh:D004247",
+          "name": "DNA",
+          "count": null,
+          "pages": null
+        },
+        {
+          "id": "mesh:D013007",
+          "name": "Growth Hormone-Releasing Hormone",
+          "count": null,
+          "pages": null
+        },
+        {
+          "id": "mesh:D001835",
+          "name": "Body Weight",
+          "count": null,
+          "pages": null
+        }
+      ],
+      "morePages": null,
+      "estimateUsd": null,
+      "uncachedCounts": 11
+    },
+    "alzheimer-estrogen": {
+      "error": "OPENALEX_API_KEY missing and response not cached: {\"filter\":\"indexed_in:pubmed,publication_year:1960-1995\",\"page\":\"1\",\"per-page\":\"200\",\"sample\":\"10000\",\"seed\":\"42\",\"select\":\"id,title,publication_year,"
+    }
+  }
+}

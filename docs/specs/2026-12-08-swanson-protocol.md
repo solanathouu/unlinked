@@ -88,3 +88,34 @@ The open result is reported as is.
 - OpenAlex: at most $0.40 for the full B literatures across all cases; the estimate is printed before fetching. Other calls (A and C literatures of new cases, counts) are counted and reported.
 - Data: each snapshot stays under 8 MB; total committed data stays under 40 MB.
 - The TypeScript and Cypher equality checks remain in every build.
+
+## Amendment v3: retrieval method change on the development case (declared 2026-12-08, before any v3 result)
+
+**Why.** In v2, the expansion list of B terms (whose literatures are fetched for open discovery) did not obey the rules applied to ranking. It picked generic title words such as "syndrome", "serum", "like" and "binding", whose literatures are huge and say nothing. This is a defect.
+
+**Change (v3).**
+- The expansion list obeys the v2c semantic restriction: a B term must be MeSH-backed with a tree in D, G, F01, F02 or C23, which also excludes every unmerged title term.
+- The B literatures on that list are fetched completely, with no 4000-work skip.
+- Everything else is the frozen v2c method, unchanged: terms, stop list, thresholds, ranking and the semantic restriction on B (closed) and C (open).
+
+**Honesty rule.**
+- v3 changes the method after v2 was seen on the development case. Its results there, including the open-discovery rank of fish oil, are development-case results and are reported as such, never as held-out results.
+- The held-out Swanson cases cannot validate open discovery: their C is already linked to A before the cutoff (magnesium in 1973, arginine from 1977). The temporal benchmark of the eval lane is the evidence for open discovery.
+- v3 is reported next to v1 and v2 ("replay-v3"). It never replaces them.
+
+**Cost guard (not a method choice).**
+1. The cost is estimated from cached first pages, at pages x $0.001: `npm run build:data -- --method v3 --plan`, which writes `data/swanson-v3-plan.json`.
+2. v3 runs on all 3 built cases if the estimate is at most $0.45. If not, it runs on the development case alone if that part is at most $0.45. Otherwise v3 is not run, and that is reported.
+3. The live key balance is checked before every fetch batch. The lane cap for the day is $0.70.
+
+**Estimate at declaration time, from the cache.** Some counts are not cached, so these are lower bounds:
+- development case: at least $0.847 (6 of 20 counts known; "Syndrome" alone is 158,837 works);
+- migraine: at least $0.626 (11 of 20 known);
+- somatomedin: at least $2.427 (9 of 20 known).
+
+By rule 2, even the development case's lower bound exceeds $0.45, so v3 is not run.
+
+## Estrogen / Alzheimer (held-out, closed discovery, frozen v2c)
+
+- The case runs under the frozen v2c method if its measured cost stays at most $0.25.
+- Measured means: the A, C and background literatures are fetched first, then the first pages of the B literatures. If the cost spent plus the estimate for the remaining B pages exceeds $0.25, the run stops before fetching the B literatures, and the sunk cost is reported.

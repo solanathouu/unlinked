@@ -52,11 +52,20 @@ export class OpenAlexClient {
     mkdirSync(this.cacheDir, { recursive: true });
   }
 
+  cacheFile(params: Record<string, string>): string {
+    const sorted = Object.fromEntries(Object.entries(params).sort(([a], [b]) => a.localeCompare(b)));
+    const hash = createHash("sha256").update(JSON.stringify(sorted)).digest("hex").slice(0, 32);
+    return join(this.cacheDir, `${hash}.json`);
+  }
+
+  isCached(params: Record<string, string>): boolean {
+    return existsSync(this.cacheFile(params));
+  }
+
   /** One page of /works. Cached by parameters (key excluded). */
   async page(params: Record<string, string>): Promise<any> {
     const sorted = Object.fromEntries(Object.entries(params).sort(([a], [b]) => a.localeCompare(b)));
-    const hash = createHash("sha256").update(JSON.stringify(sorted)).digest("hex").slice(0, 32);
-    const file = join(this.cacheDir, `${hash}.json`);
+    const file = this.cacheFile(params);
     if (existsSync(file)) {
       this.stats.cacheHits++;
       return JSON.parse(readFileSync(file, "utf8")).body;

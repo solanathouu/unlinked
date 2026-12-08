@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, statSync } from "no
 import { fileURLToPath } from "node:url";
 import { CASES, RETRIEVAL, getCase } from "./cases.ts";
 import { OpenAlexClient } from "./openalex.ts";
-import type { Budget } from "./corpus.ts";
+import type { Budget, RetrievalMethod } from "./corpus.ts";
 import { buildCorpus, coverage } from "./corpus.ts";
 import { buildGraphData, storeInputFromCorpus, writeStore } from "./graph.ts";
 import { ensureTrees, loadTree } from "./meshtree.ts";
@@ -19,10 +19,16 @@ import { writeSnapshot } from "./snapshot.ts";
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const log = (s: string) => console.log(s);
 
-try { process.loadEnvFile(`${ROOT}.env`); } catch { /* no .env: cache-only build */ }
-const client = new OpenAlexClient({ cacheDir: `${ROOT}data/raw`, apiKey: process.env.OPENALEX_API_KEY, log });
+// Flags: --method v2|v3 (retrieval method, default v2), --plan (cost plan from the cache only:
+// no API key is loaded, nothing is fetched or written except data/swanson-<method>-plan.json).
+const argv = process.argv.slice(2);
+const flag = (name: string) => { const i = argv.indexOf(name); return i < 0 ? null : argv.splice(i, name === "--plan" ? 1 : 2)[name === "--plan" ? 0 : 1]; };
+const method = (flag("--method") ?? "v2") as RetrievalMethod;
+const planOnly = flag("--plan") !== null;
+if (!planOnly) { try { process.loadEnvFile(`${ROOT}.env`); } catch { /* no .env: cache-only build */ } }
+const client = new OpenAlexClient({ cacheDir: `${ROOT}data/raw`, apiKey: planOnly ? undefined : process.env.OPENALEX_API_KEY, log });
 
-const ids = process.argv.slice(2);
+const ids = argv;
 const cases = ids.length ? ids.map(getCase) : CASES;
 const t0 = Date.now();
 // The $0.40 cap covers all cases: start from what earlier runs spent on cases not rebuilt now.
@@ -32,10 +38,21 @@ for (const other of CASES.filter((x) => !cases.includes(x))) {
   if (existsSync(p)) budget.bStepUsd += JSON.parse(readFileSync(p, "utf8"))["replay-v2"]?.b_step_cost_usd ?? 0;
 }
 const treePath = `${ROOT}data/mesh-tree.json`;
+const plans: Record<string, unknown> = {};
 
 for (const c of cases) {
   log(`\n# ${c.id} (${c.role})`);
-  const corpus = await buildCorpus(c, client, budget, log);
+  if (planOnly) {
+    try {
+      const { plan } = await buildCorpus(c, client, budget, log, { method, treePath, dryRun: true });
+      plans[c.id] = plan;
+    } catch (e: any) {
+      plans[c.id] = { error: String(e.message).slice(0, 200) };
+      log(`  [plan ${method}] not available from the cache: ${String(e.message).slice(0, 120)}`);
+    }
+    continue;
+  }
+  const corpus = await buildCorpus(c, client, budget, log, { method, treePath });
   const cov = coverage(corpus);
   log(`  works: ${corpus.works.length}; background works with MeSH <= ${c.cutoff_year}: ${corpus.background.n}`);
   for (const [lit, v] of Object.entries(cov)) {
@@ -77,5 +94,8 @@ for (const c of cases) {
   log(`  full store ${(statSync(storePath).size / 1e6).toFixed(1)} MB (data/raw, not committed); compact store data/${c.id}.rl ${(statSync(compactPath).size / 1e6).toFixed(1)} MB`);
 }
 
+if (planOnly) {
+  writeFileSync(`${ROOT}data/swanson-${method}-plan.json`, JSON.stringify({ method, command: `npm run build:data -- --method ${method} --plan`, note: "Estimated from cached first pages only; pages x $0.001 per search call.", cases: plans }, null, 2) + "\n");
+}
 log(`\nFull-B-literature step: $${budget.bStepUsd.toFixed(4)} of $${budget.capUsd} cap`);
 log(`OpenAlex: ${client.stats.calls} calls, ${client.stats.cacheHits} cache hits, cost $${client.stats.costUsd.toFixed(4)} (this run); ${((Date.now() - t0) / 1000).toFixed(0)} s`);
