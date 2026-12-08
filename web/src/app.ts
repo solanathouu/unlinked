@@ -545,43 +545,55 @@ async function renderEvidence() {
 const wil = (k: number, n: number) => { const [lo, hi] = wilson(k, n); return [`[${f3(lo)}, ${f3(hi)}] (df `, cy(fmtInt(n), dfSpec), ")"]; };
 
 // ---------------------------------------------------------------------------------------------------------
-// Brief slot: the agent layer (web/src/agent/) plugs in here when it is part of the build.
-const agentModules = import.meta.glob("./agent/index.ts");
+// Brief: the agent layer (web/src/agent/brief.ts, owned by the agent lane), loaded only when the tab opens.
+type BriefSentence = { text: string; path_ids: string[]; work_ids: string[]; status: "verified" | "struck"; reasons: string[] };
+type BriefResult = {
+  source: "llm" | "deterministic"; notice: string | null; model: string | null;
+  usage: { input_tokens: number; output_tokens: number; cost_usd: number } | null;
+  brief: { sentences: BriefSentence[]; support_rate: number; queries: number };
+  pack: { paths: Array<{ id: string; b: { id: string; name: string } }> };
+};
+const agentModules = import.meta.glob("./agent/brief.ts");
 const KEY = "unlinked.anthropic_key";
 async function renderBrief() {
   const box = $("brief");
   box.className = "evbody brief";
-  const loader = agentModules["./agent/index.ts"];
+  const loader = agentModules["./agent/brief.ts"];
   if (!loader) {
-    box.innerHTML = `<h2>Brief</h2><p>A short written brief on this case, where every sentence cites a path that the page replays in Cypher; sentences whose path does not exist are struck. It is not part of this build yet, and nothing on this page calls a language model.</p>`;
+    box.innerHTML = `<h2>Brief</h2><p>A short written brief where every sentence cites a path that the page replays in Cypher. It is not part of this build.</p>`;
     return;
   }
-  box.innerHTML = `<h2>Brief</h2><p>Every sentence cites a path; the page replays it in Cypher and strikes the sentence if the path is not there. Your key stays in this browser (localStorage) and goes only to Anthropic.</p>
-    <label>Anthropic API key<input id="br-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-..."></label>
-    <label>Model<select id="br-model"></select></label>
-    <div class="acts"><button class="primary" id="br-run">Write the brief</button><button id="br-nokey">Brief without a key</button><button id="br-forget">Forget my key</button></div>
+  if (!S.m?.c) { box.innerHTML = `<h2>Brief</h2><p>The brief needs a case with both topics.</p>`; return; }
+  box.innerHTML = `<h2>Brief</h2><p>A short brief on ${esc(A().name)} and ${esc(C().name)} as of ${S.year}. Every sentence cites a path; the page replays each one in Cypher and strikes any sentence the graph does not support. Without a key you get a template brief written from the top paths, checked the same way. A key stays in this browser (localStorage) and is sent only to Anthropic.</p>
+    <label>Anthropic API key (optional)<input id="br-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-..."></label>
+    <label>Model<select id="br-model"><option value="haiku">Claude Haiku 5.5</option><option value="sonnet">Claude Sonnet 5.5</option></select></label>
+    <div class="acts"><button class="primary" id="br-run">Write the brief</button><button id="br-forget">Forget my key</button></div>
     <div class="out" id="br-out"></div>`;
-  const mod = await loader() as { runBrief: (o: unknown) => Promise<unknown>; MODELS?: Array<{ id: string; label: string }> };
   const key = $<HTMLInputElement>("br-key"), sel = $<HTMLSelectElement>("br-model");
   key.value = localStorage.getItem(KEY) ?? "";
-  key.addEventListener("change", () => { if (key.value) localStorage.setItem(KEY, key.value); });
-  for (const mdl of mod.MODELS ?? []) sel.add(new Option(mdl.label, mdl.id));
+  key.addEventListener("change", () => { if (key.value) localStorage.setItem(KEY, key.value); else localStorage.removeItem(KEY); });
   $("br-forget").addEventListener("click", () => { localStorage.removeItem(KEY); key.value = ""; });
-  const go = async (withKey: boolean) => {
+  $("br-run").addEventListener("click", async () => {
     const out = $("br-out");
-    out.textContent = "Writing and checking...";
+    out.textContent = key.value ? "Asking Claude, then replaying every cited path..." : "Writing the template brief and replaying its paths...";
     try {
+      const mod = await loader() as { runBrief: (o: unknown) => Promise<BriefResult> };
       const res = await mod.runBrief({
-        apiKey: withKey ? key.value || undefined : undefined, model: sel.value || undefined, caseId: S.m!.id, year: S.year, runQuery,
-        pack: { manifest: S.m, year: S.year, closed: S.closed, df: S.df, link: S.link, pair: S.rk?.pair_by_year?.[String(S.year)] ?? null, selected: S.selB, concepts: variant().closed.concept_ranks, model: S.rk?.model },
-      }) as { sentences?: Array<{ text: string; verified: boolean }>; text?: string } | string;
-      if (typeof res === "string") out.textContent = res;
-      else if (res?.sentences) out.innerHTML = res.sentences.map((s) => s.verified ? esc(s.text) : `<s title="path not found in the graph">${esc(s.text)}</s>`).join(" ");
-      else out.textContent = res?.text ?? JSON.stringify(res);
+        apiKey: key.value || null, model: sel.value, caseInfo: S.m, year: S.year,
+        runQuery: async (name: string, params: Params) => { const r = await runQuery(name, params); if (r.error) throw new Error(r.error); return r.rows; },
+      });
+      const paths = new Map(res.pack.paths.map((p) => [p.id, p.b]));
+      const sentences = res.brief.sentences.map((x) => {
+        const cites = x.path_ids.map((id) => { const b = paths.get(id); return b ? `<button class="cy cite" data-b="${esc(b.id)}" title="Open this path">${esc(id)}: ${esc(b.name)}</button>` : esc(id); }).join(" ");
+        return x.status === "verified"
+          ? `<p class="sent">${esc(x.text)} <span class="cites">${cites}</span></p>`
+          : `<p class="sent struck"><s>${esc(x.text)}</s> <span class="why">struck: ${esc(x.reasons.join("; "))}</span></p>`;
+      }).join("");
+      const meta = `${res.source === "llm" ? `Written by ${esc(res.model)}` : "Template brief"}, ${res.brief.sentences.filter((x) => x.status === "verified").length} of ${res.brief.sentences.length} sentences supported (${Math.round(res.brief.support_rate * 100)}%), ${res.brief.queries} named-query replays in this tab${res.usage ? `, ${res.usage.input_tokens + res.usage.output_tokens} tokens, ${res.usage.cost_usd.toFixed(4)} USD` : ""}.`;
+      out.innerHTML = (res.notice ? `<p class="notice">${esc(res.notice)}</p>` : "") + `<p class="meta">${meta}</p>` + sentences;
+      for (const b of out.querySelectorAll<HTMLButtonElement>("button.cite")) b.addEventListener("click", () => { selectBridge(b.dataset.b!); });
     } catch (e) { out.innerHTML = `<span class="err">${esc(e instanceof Error ? e.message : e)}</span>`; }
-  };
-  $("br-run").addEventListener("click", () => void go(true));
-  $("br-nokey").addEventListener("click", () => void go(false));
+  });
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -795,7 +807,7 @@ npx -y github:solanathouu/unlinked mcp ${esc(m.id)}
 claude mcp add unlinked -- relate serve --mcp stdio --database ./data/${esc(m.id)}.rl --read-only</pre></div>
   <p>MCP details: <a href="${REPO}/blob/main/docs/mcp.md">docs/mcp.md</a>. Source: <a href="${REPO}">github.com/solanathouu/unlinked</a>.</p><h2>Named queries</h2><p>Run any of them here, on ${esc(m.title)} as of ${S.year}. Parameters are editable.</p>`;
   const names = Object.keys(index).sort();
-  for (const n of names) html += `<div class="codeblk" id="code-${esc(n)}"><div class="ch"><span>queries/${esc(n)}.cypher</span>${defaults[n] ? `<button class="run" data-q="${esc(n)}">Run in page</button>` : `<span>needs the vector index: CLI and MCP only</span>`}</div><pre>Loading...</pre>${defaults[n] ? `<label class="params" style="display:block;padding:0 12px 8px;font-size:11px;color:var(--ink-2)">Parameters<textarea rows="2" style="display:block;width:100%;font-family:var(--mono);font-size:11px">${esc(JSON.stringify(defaults[n]))}</textarea></label>` : ""}<div class="res"></div></div>`;
+  for (const n of names) html += `<div class="codeblk" id="code-${esc(n)}"><div class="ch"><span>queries/${esc(n)}.cypher</span>${defaults[n] ? `<button class="run" data-q="${esc(n)}">Run in page</button>` : `<span>${n === "similar-works" ? "needs the vector index: CLI and MCP only" : "run by the Brief tab"}</span>`}</div><pre>Loading...</pre>${defaults[n] ? `<label class="params" style="display:block;padding:0 12px 8px;font-size:11px;color:var(--ink-2)">Parameters<textarea rows="2" style="display:block;width:100%;font-family:var(--mono);font-size:11px">${esc(JSON.stringify(defaults[n]))}</textarea></label>` : ""}<div class="res"></div></div>`;
   v.innerHTML = html;
   for (const n of names) {
     const blk = $(`code-${n}`);
