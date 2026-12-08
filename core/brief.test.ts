@@ -67,9 +67,19 @@ test("verifier strikes each kind of unsupported sentence", async () => {
   assert.match(v.sentences[3].reasons[0], /P9 is not in the pack/);
   assert.match(v.sentences[4].reasons.join(), /number 39/);
   assert.match(v.sentences[5].reasons.join(), /1989, after the cutoff 1985/);
-  assert.match(v.sentences[6].reasons.join(), /names Platelet Aggregation/);
+  assert.match(v.sentences[6].reasons.join(), /names Platelet Aggregation, which is not in the cited paths or works/);
   assert.match(v.sentences[8].reasons.join(), /W4 is not replayed as evidence of an edge of the cited paths/);
   assert.equal(v.support_rate, 3 / 9);
+});
+
+test("a number of one path attributed to the bridge of another is struck", async () => {
+  const pack = await gatherPack(CASE, 1985, runQuery);
+  const v = await verifyBrief({ sentences: [
+    { text: "Blood Viscosity is linked to Raynaud Disease in 12 works.", path_ids: ["P2"], work_ids: [] },
+    { text: "Platelet Aggregation is linked to Raynaud Disease in 12 works.", path_ids: ["P2"], work_ids: [] },
+  ] }, pack, runQuery);
+  assert.deepEqual(v.sentences.map((s) => s.status), ["struck", "verified"]);
+  assert.match(v.sentences[0].reasons.join(), /Blood Viscosity, the bridge of P1, next to counts of a cited path/);
 });
 
 test("verifier strikes a path whose replayed counts differ from the pack", async () => {
