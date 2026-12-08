@@ -44,11 +44,15 @@ Unlinked finds hidden connections between scientific literatures that never cite
 Note vault à créer en fin de chantier (`/obsi`), sous `projets/_actifs/`.
 
 ## Current Project State
-| Area | State |
+| Area | State (2026-12-08, night) |
 |---|---|
-| Code | Empty repo, plan committed |
-| Config | `.env` with both keys, tested 2026-12-08 |
-| Tests | None yet |
+| Pipeline | OpenAlex -> MeSH + title terms -> Relate stores; 3 Swanson cases (fish oil/Raynaud dev, magnesium/migraine and somatomedin/arginine held out). G1 v1 failed (2/3 bridges), v2 passes narrowly on held-out (median recall@10 0.341 vs 0.295 count baseline). Open discovery never reaches fish oil: demo uses closed discovery + time machine (pre-declared fallback). `data/swanson-v2-summary.json` |
+| Eval | Temporal benchmark T=2015 (70,285 works): ROC AUC 0.946 vs 0.886 preferential attachment; loses to vector similarity on the hard set; prior-shift calibration fixes the 2.5x over-prediction; transfer to a vascular corpus: ranking yes, probabilities no. `eval/results/REPORT.md`. Era-matched 1985 model in progress (A5) |
+| Web | Shell live on GitHub Pages (fixture data), Relate WASM worker + OPFS cache, 1.5 s cold / 0.17 s warm |
+| Design | Directions A "The Aisle" (3D library) and B "Overprint" (riso) in docs/design/, blind judge 7.5 / 7, looping to >= 9; kie.ai spend 0.25 USD |
+| CLI / MCP | In progress (npx packaging, read-only `relate serve --mcp`, project skill) |
+| Config | `.env` OpenAlex + Anthropic keys; OpenAlex key $1/day (about $0.66 spent on 2026-12-08) |
+| Tests | `npm test` (node --test) on pipeline, core, eval |
 
 ## Next Immediate Action
-Execute the plan from gate G1: build the pipeline and replay Swanson (fish oil / Raynaud) in the CLI.
+Integrate the chosen art direction into web/ on the real snapshots (closed discovery story, time machine 1985 -> 1989), then the agent layer with path-verified sentences.
