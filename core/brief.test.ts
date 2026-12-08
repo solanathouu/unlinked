@@ -68,7 +68,7 @@ test("verifier strikes each kind of unsupported sentence", async () => {
   assert.match(v.sentences[4].reasons.join(), /number 39/);
   assert.match(v.sentences[5].reasons.join(), /1989, after the cutoff 1985/);
   assert.match(v.sentences[6].reasons.join(), /names Platelet Aggregation/);
-  assert.match(v.sentences[8].reasons.join(), /W4 is not evidence of a cited path/);
+  assert.match(v.sentences[8].reasons.join(), /W4 is not replayed as evidence of an edge of the cited paths/);
   assert.equal(v.support_rate, 3 / 9);
 });
 

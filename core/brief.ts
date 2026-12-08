@@ -252,23 +252,22 @@ export async function verifyBrief(brief: Brief, pack: BriefPack, runQuery: RunQu
     }
 
     // 3. replay the cited works
+    // A work listed under another path of the pack counts when the replay shows it is evidence of
+    // an edge of a cited path too (it mentions both terms of that edge).
     const works: EvidenceWork[] = [];
     for (const wid of s.work_ids) {
-      let found: EvidenceWork | null = null;
-      let packed: EvidenceWork | undefined;
+      const packed = pack.paths.flatMap((p) => [...p.works_ab, ...p.works_bc]).find((x) => x.id === wid);
+      if (!packed) { reasons.push(`work ${wid} is not in the pack`); continue; }
+      let found = false;
       for (const p of paths) {
-        for (const [from, to, list] of [[pack.a.id, p.b.id, p.works_ab], [p.b.id, pack.c.id, p.works_bc]] as const) {
-          const w = list.find((x) => x.id === wid);
-          if (!w) continue;
-          packed = w;
-          const rows = await q("edge-evidence", { from, to, year });
-          const r = rows.find((x) => x.id === wid);
-          if (r && Number(r.year) <= year && Number(r.year) === w.year && r.title === w.title) found = w;
+        for (const [from, to] of [[pack.a.id, p.b.id], [p.b.id, pack.c.id]]) {
+          if (found) break;
+          const r = (await q("edge-evidence", { from, to, year })).find((x) => x.id === wid);
+          found = Boolean(r && Number(r.year) <= year && Number(r.year) === packed.year && r.title === packed.title);
         }
       }
-      if (!packed) reasons.push(`work ${wid} is not evidence of a cited path`);
-      else if (!found) reasons.push(`work ${wid}: not replayed as evidence of its edge up to ${year}`);
-      else works.push(found);
+      if (found) works.push(packed);
+      else reasons.push(`work ${wid} is not replayed as evidence of an edge of the cited paths up to ${year}`);
     }
 
     // 4 and 5. numbers and years
