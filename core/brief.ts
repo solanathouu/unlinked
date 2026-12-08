@@ -139,7 +139,7 @@ function renderWork(w: EvidenceWork): string {
 export function renderPack(pack: BriefPack): string {
   const { a, c, year } = pack;
   const lines = [
-    `Case: ${pack.title}. Cutoff: the literature up to 31 Dec ${year}.`,
+    `Case: ${pack.title}. Cutoff: the literature up to the end of ${year}.`,
     `A = ${a.name} (${pack.df_a} works up to ${year}). C = ${c.name} (${pack.df_c} works up to ${year}). ${a.name} and ${c.name} are co-mentioned in ${pack.n_ac} works up to ${year}.`,
     `Paths (share = fraction of the works of A, or of C, that also mention B; 95% Wilson interval):`,
   ];

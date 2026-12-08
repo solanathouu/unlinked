@@ -126,6 +126,8 @@ const L: string[] = [
   `Deterministic brief (no key, template sentences from the top paths): ${out.deterministic.map((d) => `${d.case} ${d.verified}/${d.sentences}`).join(", ")} verified.`,
   "",
   `Total spend ${out.total_cost_usd.toFixed(4)} USD (cap ${CAP.toFixed(2)}). Limit: ${out.limits}`,
+  "",
+  "Earlier runs of this script are in the git history of `eval/results/brief-g4.json`; each verifier or prompt change is named in its commit message.",
   "<!-- /brief-g4 -->",
 ];
 const reportPath = `${ROOT}eval/results/REPORT.md`;
