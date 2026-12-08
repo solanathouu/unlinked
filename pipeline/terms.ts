@@ -1,6 +1,6 @@
 // Term normalization: MeSH descriptors only (title terms are not used yet), with a stop list
 // of check tags and generic study-design descriptors, and "seed" folding for the case concepts.
-import type { OAMesh, OAWork } from "./openalex.ts";
+import type { OAMesh, OAWork } from "./oa.ts";
 
 /**
  * MeSH descriptors that say nothing about the topic: check tags (species, sex, age groups),

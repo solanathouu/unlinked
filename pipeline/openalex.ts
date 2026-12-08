@@ -5,22 +5,9 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-export type OAMesh = {
-  descriptor_ui: string;
-  descriptor_name: string;
-  qualifier_ui: string | null;
-  qualifier_name: string | null;
-  is_major_topic: boolean;
-};
-
-export type OAWork = {
-  id: string; // full URL form, e.g. https://openalex.org/W123
-  title: string | null;
-  publication_year: number;
-  doi: string | null;
-  mesh?: OAMesh[];
-  abstract_inverted_index?: Record<string, number[]> | null;
-};
+import type { OAWork } from "./oa.ts";
+export type { OAMesh, OAWork, OAKeyword } from "./oa.ts";
+export { shortId, hasAbstract } from "./oa.ts";
 
 export type ClientStats = { calls: number; cacheHits: number; costUsd: number };
 
@@ -47,7 +34,11 @@ export class OpenAlexClient {
   remainingUsd: number | null = null;
   log: (line: string) => void;
 
-  constructor(opts: { cacheDir: string; apiKey?: string; log?: (line: string) => void }) {
+  /** Without a key: fetch anyway (OpenAlex allows basic paging without a key) instead of throwing. */
+  keyless: boolean;
+
+  constructor(opts: { cacheDir: string; apiKey?: string; log?: (line: string) => void; keyless?: boolean }) {
+    this.keyless = opts.keyless ?? false;
     this.cacheDir = opts.cacheDir;
     this.apiKey = opts.apiKey;
     this.log = opts.log ?? (() => {});
@@ -72,10 +63,10 @@ export class OpenAlexClient {
       this.stats.cacheHits++;
       return JSON.parse(readFileSync(file, "utf8")).body;
     }
-    if (!this.apiKey) throw new Error("OPENALEX_API_KEY missing and response not cached: " + JSON.stringify(sorted));
+    if (!this.apiKey && !this.keyless) throw new Error("OPENALEX_API_KEY missing and response not cached: " + JSON.stringify(sorted));
     const url = new URL(BASE);
     for (const [k, v] of Object.entries(sorted)) url.searchParams.set(k, v);
-    url.searchParams.set("api_key", this.apiKey);
+    if (this.apiKey) url.searchParams.set("api_key", this.apiKey);
     let wait = 1000;
     for (let attempt = 0; ; attempt++) {
       const res = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
@@ -149,11 +140,3 @@ export class OpenAlexClient {
   }
 }
 
-/** Short OpenAlex id (`W123`) from the URL form. */
-export function shortId(id: string): string {
-  return id.replace("https://openalex.org/", "");
-}
-
-export function hasAbstract(w: OAWork): boolean {
-  return !!w.abstract_inverted_index && Object.keys(w.abstract_inverted_index).length > 0;
-}

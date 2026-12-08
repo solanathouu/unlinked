@@ -4,16 +4,13 @@
 import { writeFileSync, statSync } from "node:fs";
 import type { CaseDef } from "./cases.ts";
 import { RANKING } from "./cases.ts";
-import type { Corpus, CorpusWork } from "./corpus.ts";
-import type { EdgeRec, GraphData, TermRec } from "./graph.ts";
+import type { Corpus } from "./corpus.ts";
+import type { EdgeRec, GraphData } from "./graph.ts";
 import { writeStore } from "./graph.ts";
 import { CLOSED_LIMIT, FROZEN, OPEN_LIMIT, closedDiscovery, compareRankings, openDiscovery, runQuery } from "./discovery.ts";
 import { round, wilson } from "./stats.ts";
 import { loadModel, scoreOpen, scorePair } from "./model-scores.ts";
-import type { Matcher } from "./sentences.ts";
-import { bestSentence, encodeSpans, termMatcher } from "./sentences.ts";
-
-const key = (x: string, y: string) => (x < y ? `${x}|${y}` : `${y}|${x}`);
+import { addOpenCandidateEdges, closedEdges, edgeKey as key, snapshotRows } from "./snapshot-rows.ts";
 
 /**
  * Writes the snapshot files to `dir` and the same reduced graph as a Relate store at
@@ -24,19 +21,8 @@ export function writeSnapshot(c: CaseDef, corpus: Corpus, g: GraphData, fullConn
   for (let y = c.cutoff_year - RANKING.yearsBack; y <= c.cutoff_year; y++) years.push(y);
   const A = c.a.id, C = c.c.id;
   const adjA = g.adj.get(A) ?? new Map<string, EdgeRec>();
-  const edges = new Map<string, EdgeRec>();
-  const addEdge = (x: string, y: string) => {
-    const e = g.adj.get(x)?.get(y);
-    if (e) edges.set(key(x, y), e);
-  };
-  // 1. Every edge of A (B candidates, "already linked" check, the A-C reveal edge).
-  // Lossless reduction: an A neighbor matters only if it can be a B (edge with >= 2 works) or a
-  // C candidate / closed B under the semantic restriction (mech, or any term when it is off).
-  const useful = (x: string) => adjA.get(x)!.n >= 2 || !FROZEN.semantic || g.terms.get(x)!.mech;
-  const asB = (x: string) => adjA.get(x)!.n >= 2;
-  for (const b of adjA.keys()) if (useful(b)) addEdge(A, b);
-  // 2. Every C-B edge with B a neighbor of A (closed discovery is then exact on the snapshot).
-  for (const b of adjA.keys()) if (useful(b)) addEdge(C, b);
+  // 1-2. Edges of A and C-B edges (closed discovery is then exact on the snapshot).
+  const edges = closedEdges(g, A, C);
 
   const evidenceEdges = new Set<string>();
   if (adjA.has(C)) evidenceEdges.add(key(A, C));
@@ -48,7 +34,7 @@ export function writeSnapshot(c: CaseDef, corpus: Corpus, g: GraphData, fullConn
     for (const r of closed) { evidenceEdges.add(key(A, r.b)); evidenceEdges.add(key(r.b, C)); }
     for (const r of open) {
       // 3. Every B-C' edge of a ranked candidate C' (its score is then exact on the snapshot).
-      for (const b of adjA.keys()) if (asB(b)) addEdge(b, r.c);
+      addOpenCandidateEdges(g, A, edges, r.c);
       for (const p of r.paths.slice(0, RANKING.pathsPerCandidate)) { evidenceEdges.add(key(A, p.b)); evidenceEdges.add(key(p.b, r.c)); }
     }
     const scores = scoreOpen(corpus, A, year, open.map((r) => r.c), bundle);
@@ -65,100 +51,18 @@ export function writeSnapshot(c: CaseDef, corpus: Corpus, g: GraphData, fullConn
     };
   }
 
-  // Evidence works: earliest and most recent works behind each shown edge (cap per edge).
-  const behind = new Map<string, CorpusWork[]>();
-  for (const k of evidenceEdges) behind.set(k, []);
-  for (const w of corpus.works) {
-    const ts = w.terms;
-    for (let i = 0; i < ts.length; i++) for (let j = i + 1; j < ts.length; j++) behind.get(`${ts[i]}|${ts[j]}`)?.push(w);
-  }
-  const works = new Map<string, CorpusWork>();
-  const evidenceMentions = new Set<string>();
-  const workEdges = new Map<string, [string, string][]>();
-  const workPriority = new Map<string, number>();
-  const half = RANKING.evidencePerEdge / 2;
-  let edgeIndex = 0;
-  for (const [k, list] of behind) {
-    edgeIndex++;
-    list.sort((x, y) => x.year - y.year || x.id.localeCompare(y.id));
-    const pick = list.length <= RANKING.evidencePerEdge ? list : [...list.slice(0, half), ...list.slice(-half)];
-    const [x, y] = k.split("|");
-    for (const w of pick) {
-      works.set(w.id, w);
-      if (!workEdges.has(w.id)) { workEdges.set(w.id, []); workPriority.set(w.id, edgeIndex); }
-      workEdges.get(w.id)!.push([x, y]);
-      // Only the MENTIONS that support the shown edge (keeps the snapshot small).
-      evidenceMentions.add(`${w.id}|${x}`);
-      evidenceMentions.add(`${w.id}|${y}`);
-    }
-  }
-
-  const termIds = new Set<string>([A, C]);
-  for (const e of edges.values()) { termIds.add(e.from); termIds.add(e.to); }
-  const terms = [...termIds].filter((t) => g.terms.has(t)).sort().map((t) => g.terms.get(t)!);
-  const workList = [...works.values()].sort((x, y) => x.id.localeCompare(y.id));
-  const mentions: { from: string; to: string }[] = [];
-  for (const m of [...evidenceMentions].sort()) {
-    const [from, to] = m.split("|");
-    if (termIds.has(to)) mentions.push({ from, to });
-  }
-  const edgeList = [...edges.values()].sort((x, y) => (x.from + x.to).localeCompare(y.from + y.to));
-
-  // Evidence sentences (abstract sentence naming both terms of a shown edge, else one term).
-  const matchers = new Map<string, Matcher>();
-  const matcher = (id: string) => {
-    if (!matchers.has(id)) matchers.set(id, termMatcher({ id, name: g.terms.get(id)?.name ?? id }, [c.a, c.c]));
-    return matchers.get(id)!;
-  };
-  const sentences = new Map<string, { sentence: string; sentence_terms: string[]; both: boolean }>();
-  for (const w of workList) {
-    const es = workEdges.get(w.id) ?? [];
-    const local = new Map<string, Matcher>();
-    for (const id of es.flat()) local.set(id, matcher(id));
-    const best = bestSentence(w.abstract, es, local);
-    if (!best) continue;
-    const found = new Set(best.spans.map((sp) => sp.id));
-    sentences.set(w.id, { sentence: best.sentence, sentence_terms: encodeSpans(best.spans), both: es.some(([x, y]) => found.has(x) && found.has(y)) });
-  }
-
-  const termRow = (t: TermRec) => ({ label: "Term", id: t.id, name: t.name, kind: t.kind, df: t.df, first_year: t.first_year, years: t.years, open_years: t.open_years, bg_df: t.bg_df, idf: round(t.idf, 12), hub: t.hub, mech: t.mech });
-  const workRow = (w: CorpusWork, withSentence: boolean) => {
-    const sn = withSentence ? sentences.get(w.id) : undefined;
-    return { label: "Work", id: w.id, title: w.title, year: w.year, doi: w.doi, lits: w.lits, open: w.lits.some((l) => l !== "c"), sentence: sn?.sentence ?? null, sentence_terms: sn?.sentence_terms ?? null };
-  };
-  // Size guard (< 8 MB per snapshot): sentences are dropped before works, lowest-priority
-  // edges first (edges of the closed ranking and of the cutoff year come first).
-  const keepSentence = new Set<string>();
-  const baseBytes = (rows: unknown[]) => rows.reduce((s: number, r) => s + JSON.stringify(r).length + 1, 0);
-  const relsPreview = [
-    ...mentions.map((m) => ({ type: "MENTIONS", from: m.from, to: m.to })),
-    ...edgeList.map((e) => ({ type: "CO_OCCURS", from: e.from, to: e.to, n: e.n, first_year: e.first_year, years: e.years, open_years: e.open_years })),
-  ];
-  let bytes = baseBytes(terms.map(termRow)) + baseBytes(workList.map((w) => workRow(w, false))) + baseBytes(relsPreview)
-    + JSON.stringify({ by_year: byYear }).length + 20000;
-  const LIMIT = 7.9e6;
-  let droppedForSize = 0;
-  for (const w of [...workList].sort((x, y) => workPriority.get(x.id)! - workPriority.get(y.id)! || x.id.localeCompare(y.id))) {
-    const sn = sentences.get(w.id);
-    if (!sn) continue;
-    const extra = JSON.stringify(sn.sentence).length + JSON.stringify(sn.sentence_terms).length - 8;
-    if (bytes + extra > LIMIT) { droppedForSize++; continue; }
-    bytes += extra;
-    keepSentence.add(w.id);
-  }
-  const nodes = [
-    ...terms.map(termRow),
-    ...workList.map((w) => workRow(w, keepSentence.has(w.id))),
-  ];
+  // Evidence works, sentences and rows (size guard: sentences dropped before works).
+  const rows = snapshotRows({
+    g, works: corpus.works, edges, evidenceEdges, A, C, seeds: [c.a, c.c],
+    extraBytes: JSON.stringify({ by_year: byYear }).length + 20000,
+  });
+  const { nodes, rels, terms, mentions } = rows;
+  const workList = rows.works;
+  const edgeList = rows.edges;
   // The full store gets the same sentences, so edge-evidence answers alike on both.
   fullConn.begin();
-  fullConn.query("UNWIND $rows AS r MATCH (w:Work {id: r.id}) SET w.sentence = r.sentence, w.sentence_terms = r.sentence_terms",
-    { rows: [...keepSentence].map((id) => ({ id, sentence: sentences.get(id)!.sentence, sentence_terms: sentences.get(id)!.sentence_terms })) });
+  fullConn.query("UNWIND $rows AS r MATCH (w:Work {id: r.id}) SET w.sentence = r.sentence, w.sentence_terms = r.sentence_terms", { rows: rows.sentences });
   fullConn.commit();
-  const rels = [
-    ...mentions.map((m) => ({ type: "MENTIONS", from: m.from, to: m.to })),
-    ...edgeList.map((e) => ({ type: "CO_OCCURS", from: e.from, to: e.to, n: e.n, first_year: e.first_year, years: e.years, open_years: e.open_years })),
-  ];
   writeFileSync(`${dir}/nodes.jsonl`, nodes.map((n) => JSON.stringify(n)).join("\n") + "\n");
   writeFileSync(`${dir}/rels.jsonl`, rels.map((r) => JSON.stringify(r)).join("\n") + "\n");
   // The case's own (A, C) pair, from 4 years before the cutoff to the year before the reveal.
@@ -207,7 +111,7 @@ export function writeSnapshot(c: CaseDef, corpus: Corpus, g: GraphData, fullConn
   // Check: the snapshot, loaded into a Relate store, answers the named queries like the full
   // store for every ranked year.
   const { db, conn } = writeStore(storePath, {
-    terms, works: workList.map((w) => ({ ...w, ...(keepSentence.has(w.id) ? sentences.get(w.id) : {}) })), mentions, edges: edgeList,
+    terms, works: workList, mentions, edges: edgeList,
   });
   const toRows = (rows: any[], k: string) => rows.map((r) => ({ id: r[k], score: r.score }));
   const check = { closed: true, open: true, years };
@@ -222,9 +126,8 @@ export function writeSnapshot(c: CaseDef, corpus: Corpus, g: GraphData, fullConn
   conn.close();
   db.close();
   const size = ["nodes.jsonl", "rels.jsonl", "rankings.json", "manifest.json"].reduce((s, f) => s + statSync(`${dir}/${f}`).size, 0);
-  const withAbstract = workList.filter((w) => w.abstract).length;
-  const both = [...keepSentence].filter((id) => sentences.get(id)!.both).length;
-  log(`  evidence sentences: ${keepSentence.size} of ${workList.length} works (${withAbstract} have an abstract; ${both} name both terms of an edge; ${droppedForSize} dropped for size)`);
+  const st = rows.stats;
+  log(`  evidence sentences: ${st.with_sentence} of ${st.works} works (${st.with_abstract} have an abstract; ${st.both_terms} name both terms of an edge; ${st.dropped_for_size} dropped for size)`);
   log(`  snapshot: ${workList.length} works, ${terms.length} terms, ${mentions.length} mentions, ${edgeList.length} co-occurrences, ${(size / 1e6).toFixed(2)} MB; same answers as the full store for ${years[0]}-${c.cutoff_year}: closed ${check.closed}, open ${check.open}`);
-  return { check, sizeBytes: size, sentences: { works: workList.length, with_abstract: withAbstract, with_sentence: keepSentence.size, both_terms: both, dropped_for_size: droppedForSize } };
+  return { check, sizeBytes: size, sentences: st };
 }

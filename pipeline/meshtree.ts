@@ -4,7 +4,8 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const ENDPOINT = "https://id.nlm.nih.gov/mesh/sparql";
-export type TreeMap = Record<string, string[]>;
+export type { TreeMap } from "./graph-data.ts";
+import type { TreeMap } from "./graph-data.ts";
 
 export function loadTree(path: string): TreeMap {
   return existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : {};
@@ -44,9 +45,4 @@ SELECT ?d ?tn WHERE { VALUES ?d { ${batch.map((u) => `mesh:${u}`).join(" ")} } ?
   return calls;
 }
 
-/** Protocol v2 item 4: mechanism-like categories. */
-export const MECHANISM_PREFIXES = ["D", "G", "F01", "F02", "C23"];
-
-export function isMechanism(trees: string[] | undefined): boolean {
-  return !!trees && trees.some((t) => MECHANISM_PREFIXES.some((p) => t.startsWith(p)));
-}
+export { MECHANISM_PREFIXES, isMechanism } from "./mech.ts";

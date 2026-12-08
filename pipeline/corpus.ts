@@ -1,131 +1,18 @@
 // Retrieve the literatures of a case from OpenAlex (cached) and turn them into a term corpus
-// (method v2, docs/specs/2026-12-08-swanson-protocol.md).
-// Literature tags: "a" (A literature, pre-cutoff), "c" (C literature, used by closed discovery
-// only), "b" (complete literature of an expanded B term, pre-cutoff), "reveal" (works matching
-// both A and C after the cutoff, for the time machine). The "open corpus" is every work with a
-// tag other than "c": open discovery never sees the C literature, so the answer cannot leak in.
+// (method v2, docs/specs/2026-12-08-swanson-protocol.md). The corpus logic itself (term
+// extraction, background, works) lives in extract.ts, shared with the browser live mode.
 import type { CaseDef } from "./cases.ts";
 import { RANKING, RETRIEVAL } from "./cases.ts";
 import type { OAWork, OpenAlexClient } from "./openalex.ts";
-import { hasAbstract, shortId } from "./openalex.ts";
-import type { Seed } from "./terms.ts";
-import { isStopDescriptor, meshNameToQuery, meshTermId, normalizeMeshName, titlePhrases, titleTermId } from "./terms.ts";
+import { meshNameToQuery } from "./terms.ts";
 import { idf } from "./stats.ts";
-import { reconstructAbstract } from "./sentences.ts";
 import type { TreeMap } from "./meshtree.ts";
 import { ensureTrees, isMechanism, loadTree } from "./meshtree.ts";
+import type { Budget, Corpus, Expanded, PoolItem } from "./extract.ts";
+import { TermExtractor, addWorks, backgroundAsOf, corpusWorks } from "./extract.ts";
 
-export type Lit = "a" | "c" | "b" | "reveal";
-
-export type CorpusWork = {
-  id: string;
-  title: string;
-  year: number;
-  doi: string | null;
-  terms: string[];
-  lits: Lit[];
-  hasMesh: boolean;
-  hasAbstract: boolean;
-  /** Abstract text rebuilt from OpenAlex's inverted index (for evidence sentences), or null. */
-  abstract: string | null;
-};
-
-export type Background = { n: number; df: Map<string, number>; years: string };
-
-export type Expanded = { id: string; name: string; query: string; count: number; fetched: number; skipped?: string };
-
-export type Corpus = {
-  caseId: string;
-  works: CorpusWork[];
-  names: Map<string, string>;
-  kinds: Map<string, "mesh" | "title">;
-  background: Background;
-  expanded: Expanded[];
-  filters: Record<string, string>;
-  bStepCostUsd: number;
-};
-
-/** Shared state across cases for the $0.40 cap on full B literatures. */
-export type Budget = { bStepUsd: number; capUsd: number };
-
-export function isOpen(w: { lits: Lit[] }): boolean {
-  return w.lits.some((l) => l !== "c");
-}
-
-type PoolItem = { raw: OAWork; lits: Set<Lit> };
-
-function addWorks(into: Map<string, PoolItem>, works: OAWork[], lit: Lit, maxYear: number) {
-  for (const w of works) {
-    if (!w.publication_year || w.publication_year > maxYear) continue;
-    const id = shortId(w.id);
-    const cur = into.get(id);
-    if (cur) cur.lits.add(lit);
-    else into.set(id, { raw: w, lits: new Set([lit]) });
-  }
-}
-
-/**
- * Term extractor for one case state: MeSH descriptors (stop list applied), seeds (MeSH or title
- * pattern), title phrases merged into a MeSH descriptor when the normalized names match, and
- * unmerged title phrases kept only when >= titleMinDf works of the case corpus mention them.
- */
-export class TermExtractor {
-  seeds: Seed[];
-  meshByNorm = new Map<string, string>();
-  keptTitle = new Set<string>();
-  names = new Map<string, string>();
-  kinds = new Map<string, "mesh" | "title">();
-
-  constructor(seeds: Seed[]) {
-    this.seeds = seeds;
-  }
-
-  /** Rebuild the MeSH name index and the kept title phrases from a set of works. */
-  fit(works: OAWork[]) {
-    this.meshByNorm.clear();
-    for (const w of works) for (const m of w.mesh ?? []) {
-      if (isStopDescriptor(m.descriptor_name)) continue;
-      const norm = normalizeMeshName(m.descriptor_name);
-      if (!this.meshByNorm.has(norm)) this.meshByNorm.set(norm, meshTermId(m.descriptor_ui));
-    }
-    for (const s of this.seeds) this.meshByNorm.set(normalizeMeshName(s.name), s.id);
-    const df = new Map<string, number>();
-    for (const w of works) for (const p of titlePhrases(w.title)) {
-      if (!this.meshByNorm.has(p) && !this.isSeedPhrase(p)) df.set(p, (df.get(p) ?? 0) + 1);
-    }
-    this.keptTitle = new Set([...df].filter(([, n]) => n >= RETRIEVAL.titleMinDf).map(([p]) => p));
-  }
-
-  /** A phrase matching a seed's title pattern is the seed itself (the work already mentions it). */
-  isSeedPhrase(p: string): boolean {
-    return this.seeds.some((s) => s.titlePattern.test(p));
-  }
-
-  terms(w: Pick<OAWork, "title" | "mesh">): string[] {
-    const ids = new Set<string>();
-    for (const m of w.mesh ?? []) {
-      if (isStopDescriptor(m.descriptor_name)) continue;
-      const seed = this.seeds.find((s) => s.alsoUis.includes(m.descriptor_ui));
-      const id = seed ? seed.id : meshTermId(m.descriptor_ui);
-      ids.add(id);
-      if (!seed && !this.names.has(id)) { this.names.set(id, m.descriptor_name); this.kinds.set(id, "mesh"); }
-    }
-    for (const p of titlePhrases(w.title)) {
-      const merged = this.meshByNorm.get(p);
-      if (merged) ids.add(merged);
-      else if (this.keptTitle.has(p) && !this.isSeedPhrase(p)) {
-        const id = titleTermId(p);
-        ids.add(id);
-        if (!this.names.has(id)) { this.names.set(id, p); this.kinds.set(id, "title"); }
-      }
-    }
-    for (const s of this.seeds) {
-      if (w.title && s.titlePattern.test(w.title)) ids.add(s.id);
-      if (ids.has(s.id)) { this.names.set(s.id, s.name); this.kinds.set(s.id, "mesh"); }
-    }
-    return [...ids].sort();
-  }
-}
+export type { Lit, CorpusWork, Background, Expanded, Corpus, Budget, PoolItem, TermSource, TermKind } from "./extract.ts";
+export { isOpen, addWorks, TermExtractor, backgroundAsOf, corpusWorks, coverage } from "./extract.ts";
 
 /** Shared background sample of PubMed-indexed works (with titles), for IDF and the hub cap. */
 export async function fetchBackground(client: OpenAlexClient, cutoff: number): Promise<OAWork[]> {
@@ -135,16 +22,6 @@ export async function fetchBackground(client: OpenAlexClient, cutoff: number): P
   });
 }
 
-export function backgroundAsOf(bgWorks: OAWork[], ex: TermExtractor, year: number): Background {
-  const df = new Map<string, number>();
-  let n = 0;
-  for (const w of bgWorks) {
-    if (w.publication_year > year || !(w.mesh ?? []).length) continue;
-    n++;
-    for (const t of ex.terms(w)) df.set(t, (df.get(t) ?? 0) + 1);
-  }
-  return { n, df, years: `${RETRIEVAL.background.fromYear}-${year}, works with MeSH` };
-}
 
 /**
  * Retrieval method. v2: expansion list from all non-hub B terms, B literatures over 4000 works
@@ -258,35 +135,7 @@ export async function buildCorpus(c: CaseDef, client: OpenAlexClient, budget: Bu
   // Final term set fitted on the whole case corpus.
   ex.fit([...pool.values()].map((p) => p.raw));
   const background = backgroundAsOf(bgWorks, ex, c.cutoff_year);
-  const works: CorpusWork[] = [];
-  for (const [id, { raw, lits }] of pool) {
-    works.push({
-      id,
-      title: raw.title ?? "",
-      year: raw.publication_year,
-      doi: raw.doi,
-      terms: ex.terms(raw),
-      lits: [...lits].sort() as Lit[],
-      hasMesh: (raw.mesh ?? []).length > 0,
-      hasAbstract: hasAbstract(raw),
-      abstract: reconstructAbstract(raw.abstract_inverted_index),
-    });
-  }
-  works.sort((x, y) => x.id.localeCompare(y.id));
+  const works = corpusWorks(pool, ex);
   const expanded = plans.map(({ filter: _f, pages: _p, ...rest }) => rest);
   return { caseId: c.id, works, names: ex.names, kinds: ex.kinds, background, expanded, filters, bStepCostUsd, plan };
-}
-
-/** Share of works with MeSH and with an abstract, per literature. */
-export function coverage(corpus: Corpus) {
-  const out: Record<string, { works: number; with_mesh: number; with_abstract: number }> = {};
-  for (const w of corpus.works) {
-    for (const l of w.lits) {
-      const o = (out[l] ??= { works: 0, with_mesh: 0, with_abstract: 0 });
-      o.works++;
-      if (w.hasMesh) o.with_mesh++;
-      if (w.hasAbstract) o.with_abstract++;
-    }
-  }
-  return out;
 }

@@ -2,6 +2,7 @@
 //   node pipeline/cli.ts swanson [case-id ...]           replay Swanson's discoveries from the stores
 //   node pipeline/cli.ts query <case-id> <query> k=v ...  run a named query from queries/
 //   node pipeline/cli.ts store <case-id>                  (re)build data/<case>.rl from the snapshot
+//   node pipeline/cli.ts live "<topic A>" "<topic C>" <year> [--keywords] [--no-key] [--cap N]  live closed discovery
 //   node pipeline/cli.ts summary                          gate G1 (v2) over held-out cases
 //   node pipeline/cli.ts brief <case-id> [year] [--model haiku|sonnet]  verified brief (LLM with ANTHROPIC_API_KEY, else template)
 // Uses the full store data/raw/<case>-full.rl when it exists (after `npm run build:data`),
@@ -14,6 +15,7 @@ import { openStore, storeFromSnapshot } from "./store.ts";
 import { QUERIES_DIR, runQuery } from "./discovery.ts";
 import { graphFromStore, printReplay, replayCase } from "./replay.ts";
 import { briefCommand, parseBriefArgs } from "./brief.ts";
+import { liveCommand } from "./live-cli.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 // Cases whose snapshot is committed; a case defined but not built yet is skipped by default.
@@ -40,6 +42,8 @@ if (cmd === "swanson") {
     conn.close();
     db.close();
   }
+} else if (cmd === "live") {
+  await liveCommand(args);
 } else if (cmd === "store") {
   for (const id of args.length ? args : BUILT.map((c) => c.id)) console.log(storeFromSnapshot(getCase(id).id).replace(ROOT, ""));
 } else if (cmd === "summary") {
