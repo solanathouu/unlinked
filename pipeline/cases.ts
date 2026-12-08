@@ -114,7 +114,78 @@ export const CASES: CaseDef[] = [
       "Facchinetti F, Sances G, Borella P, et al. Magnesium prophylaxis of menstrual migraine. Headache 1991;31(5):298-301. doi:10.1111/j.1526-4610.1991.hed3105298.x (OpenAlex W2162950555)",
     ],
   },
+  {
+    id: "somatomedin-arginine",
+    role: "held-out",
+    title: "Arginine and somatomedin C",
+    subtitle: "Swanson 1990: implicit connections between mutually isolated literatures",
+    a: {
+      id: "mesh:D007334", name: "Insulin-Like Growth Factor I", alsoUis: [],
+      titlePattern: /somatomedin|insulin-like growth factor[- ]?(i|1)\b|\bigf-?(i|1)\b/i,
+      search: 'somatomedin OR "insulin-like growth factor I" OR "IGF-I"',
+    },
+    c: {
+      id: "mesh:D001120", name: "Arginine", alsoUis: [], titlePattern: /\barginine\b/i,
+      search: "arginine",
+      sample: 4000,
+      aliases: [],
+    },
+    cutoff_year: 1989,
+    reveal_year: 1990,
+    reveal_label: "1990: Swanson publishes the arginine / somatomedin C hypothesis (Perspect Biol Med)",
+    reveal_work: "W2138548161",
+    // Published intermediates: growth hormone and wound healing, as named by Garfield's account of
+    // Swanson's analysis ("growth hormones, wound healing, and other intermediate topics"). The
+    // list is partial ("other intermediate topics" are not named), so recall is over these two.
+    bridges: [
+      { label: "growth hormone", mesh: ["growth hormone"] },
+      { label: "wound healing", mesh: ["wound healing"] },
+    ],
+    secondary_bridges: [],
+    sources: [
+      "Swanson DR. Somatomedin C and arginine: implicit connections between mutually isolated literatures. Perspect Biol Med 1990;33(2):157-186. doi:10.1353/pbm.1990.0031 (OpenAlex W2138548161, PMID 2406696)",
+      "Garfield E. Linking literatures: an intriguing use of the citation index. Current Contents, 23 May 1994 (clarivate.com essay): the two literatures 'deal individually with growth hormones, wound healing, and other intermediate topics'",
+    ],
+  },
+  {
+    id: "alzheimer-estrogen",
+    role: "held-out",
+    title: "Estrogen and Alzheimer's disease",
+    subtitle: "Smalheiser and Swanson 1996: an informatics approach with Arrowsmith",
+    a: {
+      id: "mesh:D000544", name: "Alzheimer Disease", alsoUis: [], titlePattern: /alzheimer/i,
+      search: "alzheimer",
+    },
+    c: {
+      id: "mesh:D004967", name: "Estrogens", alsoUis: [], titlePattern: /\b(o?estrogens?|estradiol)\b/i,
+      search: "estrogen OR estrogens OR oestrogen OR estradiol",
+      sample: 4000,
+      aliases: ["Estradiol"],
+    },
+    cutoff_year: 1995,
+    reveal_year: 1996,
+    reveal_label: "1996: Smalheiser and Swanson link estrogen to Alzheimer's disease with Arrowsmith (Neurology)",
+    reveal_work: "W2089177530",
+    // Published intermediate named in the abstract: "estrogen's antioxidant activity" (the other
+    // links are not listed there), so recall is over this one concept.
+    bridges: [
+      { label: "antioxidant activity", mesh: ["antioxidants"] },
+    ],
+    secondary_bridges: [],
+    sources: [
+      "Smalheiser NR, Swanson DR. Linking estrogen to Alzheimer's disease: an informatics approach. Neurology 1996;47(3):809-810. doi:10.1212/wnl.47.3.809 (OpenAlex W2089177530); abstract: 'Several links appear particularly promising (e.g., estrogen's antioxidant activity)'",
+    ],
+  },
 ];
+
+/**
+ * Candidate held-out cases dropped because their published B list could not be verified from a
+ * citable source reachable here (protocol v2): indomethacin / Alzheimer's disease (Smalheiser and
+ * Swanson, Neurology 1996;46:583; publisher page refused, abstract names no link), calcium-
+ * independent phospholipase A2 / schizophrenia (Smalheiser and Swanson, Arch Gen Psychiatry
+ * 1998;55:752; no abstract).
+ */
+export const DROPPED_CASES = ["indomethacin-alzheimer", "ipla2-schizophrenia"];
 
 export function getCase(id: string): CaseDef {
   const c = CASES.find((x) => x.id === id);
