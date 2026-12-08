@@ -32,7 +32,8 @@
     "preview": "vite preview web",
     "cli": "node bin/unlinked.js",
     "mcp:smoke": "node mcp/smoke.ts",
-    "build:embeddings": "node pipeline/build-embeddings.ts"
+    "build:embeddings": "node pipeline/build-embeddings.ts",
+    "check:numbers": "node scripts/check-numbers.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.18.0",
