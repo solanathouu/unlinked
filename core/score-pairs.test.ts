@@ -24,13 +24,14 @@ const works = [
 ];
 
 test("scorePairsAsOf: eligibility, linked pairs, prior shift", () => {
-  const r = scorePairsAsOf(works, 1985, [["A", "C"], ["A", "B"], ["A", "D"]], bundle);
+  const r = scorePairsAsOf(works, 1985, [["A", "C"], ["A", "B"], ["A", "D"]], bundle, { priorShift: true });
   assert.equal(r[0].reason, "ok");
   assert.ok(r[0].p! > 0 && r[0].lo! <= r[0].p! && r[0].p! <= r[0].hi!);
   assert.equal(r[0].prior_shift!.from, 0.01);
   assert.ok(Math.abs(r[0].prior_shift!.to - 0.0025) < 1e-12);
   assert.equal(r[1].reason, "already_linked");
   assert.equal(r[2].reason, "not_eligible");
-  const noShift = scorePairsAsOf(works, 1985, [["A", "C"]], bundle, { priorShift: false });
+  const noShift = scorePairsAsOf(works, 1985, [["A", "C"]], bundle);
+  assert.equal(noShift[0].prior_shift, null);
   assert.ok(noShift[0].p! > r[0].p!);
 });

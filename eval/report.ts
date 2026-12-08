@@ -96,7 +96,7 @@ export function writeReport(r: R, path: string, extra: { transfer?: R; robustnes
   p(`- Unlinked ranks a real future link above a random non-link ${pct(nat.by_scorer.full.roc_auc.value)} of the time (ROC AUC); the classic "popular concepts link first" baseline does it ${pct(nat.by_scorer.pa.roc_auc.value)}.`);
   p(`- Asked for the 10 best new partners of a concept, Unlinked has a real one in its top 10 for ${pct(r.open_discovery.hit_at_10.full.value, 0)} of concepts, against ${pct(r.open_discovery.hit_at_10.pa.value, 0)} for that baseline.`);
   p(`- Where we lose: when popularity is matched, plain vector similarity of contexts wins (ROC AUC ${f(hard.by_scorer.cosine.roc_auc.value)} vs ${f(hard.by_scorer.full.roc_auc.value)}).`);
-  p(`- Probabilities are ${f(ps.mean_pred_obs.before.ratio, 1)} times too high on the test years; a prior-shift correction using only pre-${r.slices.test.cutoff} data brings this to ${f(ps.mean_pred_obs.after.ratio, 1)} times.`);
+  p(`- Probabilities are ${f(ps.mean_pred_obs.before.ratio, 1)} times too high on the test years; a prior-shift correction using only pre-${r.slices.test.cutoff} data brings this to ${f(ps.mean_pred_obs.after.ratio, 1)} times${era && !era.prior_shift.helped ? `, but the same correction fails on the 1966 to 1984 era test (${f(era.prior_shift.mean_pred_obs.before.ratio, 2)} without, ${f(era.prior_shift.mean_pred_obs.after.ratio, 2)} with), so it is off by default` : ""}.`);
   p(tr ? `- On a second literature (platelets, fatty acids, vasoreactivity), the headache model used as is scores ROC AUC ${f(tr.test_natural.by_scorer.headache_as_is.roc_auc.value)}, a model trained there ${f(tr.test_natural.by_scorer.vascular_trained.roc_auc.value)}: the ranking transfers, but its probabilities there are ${f(tr.mean_pred_obs.headache_as_is.ratio, 1)} times too high.` : "- Domain transfer (A3): not run.");
   p(`- Re-run five years earlier (train 2005, test 2010)${rb ? `: ROC AUC ${f(rb.test_natural.by_scorer.full.roc_auc.value)} vs ${f(rb.test_natural.by_scorer.pa.roc_auc.value)} for the popularity baseline` : ": not run"}; on Swanson-era vascular literature (1966 to 1984, test 1980)${era ? `: ${f(era.test_natural.by_scorer.era_full.roc_auc.value)} vs ${f(era.test_natural.by_scorer.pa.roc_auc.value)}` : ": not run"}.`);
   p(`- The features were recomputed in Cypher on a Relate ${r.relate_check.relate_version} store for ${r.relate_check.pairs_checked} pairs: ${r.relate_check.mismatches} mismatches.`);
@@ -279,6 +279,12 @@ export function writeReport(r: R, path: string, extra: { transfer?: R; robustnes
     lightSection(era, p);
     p(`Exported model ${CODE("eval/results/model-1985.json")}: trained at cutoff ${x.train_cutoff} (graph ${x.graph_years}, labels ${x.label_years}, ${int(x.positives)} positives, natural prevalence ${sci(x.train_prevalence)}), ${x.calibration} calibration on the validation split, 50 bootstrap replicates, abstention when the logit-scale interval width exceeds ${f(x.abstention.chosen_on_validation.width_threshold, 2)} (chosen on validation: coverage ${pct(x.abstention.chosen_on_validation.coverage)}, ${int(x.abstention.chosen_on_validation.positives_retained)} positives kept). Prior-shift forecast for cutoff ${x.forecast_cutoff} from ${x.forecast_points.map((q: R) => `${q.t}: ${sci(q.prevalence)}`).join(", ")}: ${sci(x.forecast_prevalence)}. This model has no test of its own (its labels would need 1985 to 1989); the era test above is its proxy.`);
     p();
+    if (!era.prior_shift.helped) {
+      const first = parseInt(era.slices.train.graph_years, 10);
+      const t0 = era.prior_shift.forecast_points[0].t;
+      p(`The prior shift failed in the era test: it moved mean predicted / observed from ${f(era.prior_shift.mean_pred_obs.before.ratio, 2)} to ${f(era.prior_shift.mean_pred_obs.after.ratio, 2)}. Its earliest point (cutoff ${t0}) rests on a graph of only ${t0 - first} years, whose prevalence (${sci(era.prior_shift.forecast_points[0].prevalence)}) drags the log-linear trend down. The 1985 forecast stored in the model uses the same point, so ${CODE("scorePairsAsOf")} in ${CODE("core/score-pairs.ts")} applies no shift unless asked, and the era model's probabilities are shown as calibrated at ${x.train_cutoff} (prevalence ${sci(x.train_prevalence)}).`);
+      p();
+    }
   }
   p("## Limits");
   p();

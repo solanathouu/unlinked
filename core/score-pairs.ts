@@ -21,6 +21,8 @@ export function scorePairsAsOf(
   cutoff: number,
   pairs: ReadonlyArray<readonly [string, string]>,
   bundle: ModelBundle,
+  // priorShift defaults to false: in the era test (eval/results/era-1985.json, amendment A5) the A2 shift
+  // made calibration worse (mean predicted / observed 1.18 without, 0.13 with). Opt in explicitly.
   opts: { k?: number; seed?: number; priorShift?: boolean } = {},
 ): ScoredPair[] {
   const k = opts.k ?? 5;
@@ -60,7 +62,7 @@ export function scorePairsAsOf(
   const g = buildGraph(V, nWorks, df, edges);
   const hist = weightHistograms(g);
   let shift: { from: number; to: number } | null = null;
-  if ((opts.priorShift ?? true) && bundle.train_prevalence && bundle.forecast_points?.length) {
+  if ((opts.priorShift ?? false) && bundle.train_prevalence && bundle.forecast_points?.length) {
     shift = { from: bundle.train_prevalence, to: forecastPrevalence(bundle.forecast_points, cutoff) };
   }
   const adj = (x: number) => (shift ? shiftProb(x, shift.from, shift.to) : x);
