@@ -35,7 +35,7 @@ export function evaluateSet(
   w: Float64Array,
   rng: Rng,
   B: number,
-  opts: { pr: boolean; diffs: Array<[string, string]> },
+  opts: { pr: boolean; diffs: Array<[string, string]>; auc?: boolean },
 ): SetMetrics {
   const n = y.length;
   const pos: number[] = [];
@@ -56,7 +56,7 @@ export function evaluateSet(
     stratifiedCounts(groups, n, rng, counts);
     for (let i = 0; i < n; i++) cw[i] = counts[i] * w[i];
     scorers.forEach((s, k) => {
-      reps[k].auc[b] = rocAuc(s.scores, y, counts, orders[k]);
+      if (opts.auc !== false) reps[k].auc[b] = rocAuc(s.scores, y, counts, orders[k]);
       if (opts.pr) reps[k].ap[b] = averagePrecision(s.scores, y, cw, orders[k]);
       if (s.probs) reps[k].ece[b] = eceSorted(pOrders[k]!, s.probs, y, cw);
     });
@@ -81,6 +81,17 @@ export function evaluateSet(
 }
 
 /** Mean of per-source values with a bootstrap over sources. */
+/** Weighted mean predicted probability and observed positive rate. */
+export function meanPredObs(p: ArrayLike<number>, y: ArrayLike<number>, w: ArrayLike<number>) {
+  let W = 0, sp = 0, sy = 0;
+  for (let i = 0; i < p.length; i++) {
+    W += w[i];
+    sp += w[i] * p[i];
+    sy += w[i] * y[i];
+  }
+  return { mean_predicted: sp / W, observed_rate: sy / W, ratio: sp / sy };
+}
+
 export function meanWithCI(values: number[], rng: Rng, B: number): Estimate {
   const n = values.length;
   const mean = values.reduce((a, b) => a + b, 0) / n;

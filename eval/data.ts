@@ -4,6 +4,12 @@ import { OpenAlexClient } from "../pipeline/openalex.ts";
 import { workTermIds } from "../pipeline/terms.ts";
 import type { BenchWork } from "./corpus.ts";
 
+export interface Domain {
+  id: string;
+  label: string;
+  topics: Array<[string, string]>;
+}
+
 export const TOPICS: Array<[string, string]> = [
   ["T10498", "Migraine and Headache Studies"],
   ["T12193", "Trigeminal Neuralgia and Treatments"],
@@ -13,7 +19,21 @@ export const TOPICS: Array<[string, string]> = [
   ["T11735", "Peripheral Neuropathies and Disorders"],
 ];
 export const YEARS: [number, number] = [1995, 2019];
-export const FILTER = `publication_year:${YEARS[0]}-${YEARS[1]},has_pmid:true,primary_topic.id:${TOPICS.map((t) => t[0]).join("|")}`;
+export const domainFilter = (topics: Array<[string, string]>): string =>
+  `publication_year:${YEARS[0]}-${YEARS[1]},has_pmid:true,primary_topic.id:${topics.map((t) => t[0]).join("|")}`;
+export const FILTER = domainFilter(TOPICS);
+export const HEADACHE: Domain = { id: "headache", label: "headache, pain and peripheral nerve", topics: TOPICS };
+// protocol amendment A3
+export const VASCULAR: Domain = {
+  id: "vascular",
+  label: "platelets, antiplatelet therapy, fatty acids, nitric oxide and endothelin",
+  topics: [
+    ["T10746", "Platelet Disorders and Treatments"],
+    ["T11064", "Antiplatelet Therapy and Cardiovascular Diseases"],
+    ["T10387", "Fatty Acid Research and Health"],
+    ["T10155", "Nitric Oxide and Endothelin Effects"],
+  ],
+};
 export const SELECT = "id,publication_year,mesh";
 export const CACHE_DIR = "data/raw/eval-openalex";
 
@@ -26,12 +46,13 @@ export interface LoadedCorpus {
   openalex: { calls: number; cache_hits: number; cost_usd: number };
 }
 
-export async function loadBenchmarkWorks(log: (s: string) => void): Promise<LoadedCorpus> {
+export async function loadBenchmarkWorks(log: (s: string) => void, domain: Domain = HEADACHE): Promise<LoadedCorpus> {
+  const filter = domainFilter(domain.topics);
   if (existsSync(".env")) process.loadEnvFile(".env");
   const client = new OpenAlexClient({ cacheDir: CACHE_DIR, apiKey: process.env.OPENALEX_API_KEY, log });
-  const metaCount = await client.count(FILTER);
+  const metaCount = await client.count(filter);
   log(`corpus filter matches ${metaCount} works; fetching (cached pages are reused)`);
-  const raw = await client.fetchAll(FILTER, { select: SELECT });
+  const raw = await client.fetchAll(filter, { select: SELECT });
   const names = new Map<string, string>();
   const works: BenchWork[] = [];
   let withMesh = 0;

@@ -26,6 +26,7 @@ export interface ModelBundle {
   level: number; // 0.9
   abstain_scale: "absolute" | "logit"; // which width the abstention rule reads
   abstain_width: number; // abstain when the width on that scale exceeds this
+  train_prevalence?: number; // natural prevalence the calibration was fitted at (prior shift, amendment A2)
 }
 
 const raw = new Float64Array(NF);

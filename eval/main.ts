@@ -13,9 +13,9 @@ import { loadBenchmarkWorks, FILTER, TOPICS, YEARS, SELECT } from "./data.ts";
 import { buildCorpus, sliceAt, type Slice } from "./corpus.ts";
 import { naturalSet, swapSet, splitByPair, subset, openSources, type PairSet } from "./sets.ts";
 import { rawMatrix, rowsOf, designMatrix, logits, calibrated, fitCalibrated, baselineScore, baselineCalInput } from "./models.ts";
-import { evaluateSet, sourceMetrics, type Scorer } from "./evaluate.ts";
+import { evaluateSet, sourceMetrics, meanPredObs, type Scorer } from "./evaluate.ts";
 import { relateCheck } from "./relate-check.ts";
-import { writeReport } from "./report.ts";
+import { forecastCutoffs, forecastPrevalence, prevalenceAt, shiftProb } from "./prior-shift.ts";
 
 const SEED = 20261208;
 const B = 1000;
@@ -117,6 +117,43 @@ log(`natural test: full AUC ${natural.by_scorer.full.roc_auc.value.toFixed(4)}, 
 // reliability bins (point estimates) for the full model and the uncalibrated variant
 const reliabilityFull = reliability(scTe[0].probs!, natTest.set.y, natTest.set.w);
 const reliabilityRaw = reliability(scTe.find((x) => x.name === "full_uncalibrated")!.probs!, natTest.set.y, natTest.set.w);
+
+// ---------- amendment A2: prior shift ----------
+const fcPoints = forecastCutoffs(T_TEST).map((t) => ({ t, prevalence: prevalenceAt(corpus, t, K, M) }));
+const piTrain = sliceInfo(train).prevalence;
+const piForecast = forecastPrevalence(fcPoints, T_TEST);
+const piTest = sliceInfo(test).prevalence;
+const pBefore = scTe.find((x) => x.name === "full")!.probs!;
+const pAfter = Float64Array.from(pBefore, (p) => shiftProb(p, piTrain, piForecast));
+const pOracle = Float64Array.from(pBefore, (p) => shiftProb(p, piTrain, piTest));
+const a2Eval = evaluateSet(
+  [
+    { name: "before", scores: pBefore, probs: pBefore },
+    { name: "after", scores: pAfter, probs: pAfter },
+    { name: "oracle", scores: pOracle, probs: pOracle },
+  ],
+  natTest.set.y,
+  natTest.set.w,
+  makeRng(SEED + 20),
+  B,
+  { pr: false, diffs: [], auc: false },
+);
+const priorShift = {
+  forecast_points: fcPoints,
+  train_prevalence: piTrain,
+  forecast_prevalence: piForecast,
+  test_prevalence: piTest,
+  ece: { before: a2Eval.by_scorer.before.ece, after: a2Eval.by_scorer.after.ece, oracle: a2Eval.by_scorer.oracle.ece },
+  mean_pred_obs: {
+    before: meanPredObs(pBefore, natTest.set.y, natTest.set.w),
+    after: meanPredObs(pAfter, natTest.set.y, natTest.set.w),
+    oracle: meanPredObs(pOracle, natTest.set.y, natTest.set.w),
+  },
+  reliability_after: reliability(pAfter, natTest.set.y, natTest.set.w),
+  helped: a2Eval.by_scorer.after.ece!.ci95[1] < a2Eval.by_scorer.before.ece!.ci95[0],
+};
+phase("prior_shift");
+log(`A2 prior shift: forecast ${piForecast.toExponential(2)} (test ${piTest.toExponential(2)}), ECE ${a2Eval.by_scorer.before.ece!.value.toExponential(2)} -> ${a2Eval.by_scorer.after.ece!.value.toExponential(2)}`);
 
 // ---------- test: hard set ----------
 const scHard = scorersFor(rawHard).filter((s) => s.name !== "full_uncalibrated");
@@ -423,6 +460,7 @@ const result = {
   degree_bins: { edges_deg_min_quartiles: q, bins: degreeBins },
   open_discovery: open,
   reliability: { full: reliabilityFull, full_uncalibrated: reliabilityRaw },
+  prior_shift: priorShift,
   abstention: {
     interval: `90% percentile interval over ${N_REPLICATES} replicates (model refit + Poisson evidence resampling), centred on p on the logit scale (amendment A1)`,
     validation_sample: valSample.note,
@@ -438,7 +476,11 @@ const result = {
 };
 mkdirSync("eval/results", { recursive: true });
 writeFileSync("eval/results/benchmark-T2015.json", JSON.stringify(result, null, 1) + "\n");
-const bundle: ModelBundle = { ...bundleNoAbstain, abstain_scale: exported.scale, abstain_width: exported.width_threshold };
+const bundle: ModelBundle = {
+  ...bundleNoAbstain,
+  abstain_scale: exported.scale,
+  abstain_width: exported.width_threshold,
+  train_prevalence: piTrain,
+};
 writeFileSync("eval/results/model.json", JSON.stringify(bundle) + "\n");
-writeReport(result, "eval/results/REPORT.md");
-log(`wrote eval/results/benchmark-T2015.json, model.json, REPORT.md in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+log(`wrote eval/results/benchmark-T2015.json and model.json in ${((Date.now() - t0) / 1000).toFixed(1)} s`);

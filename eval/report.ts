@@ -27,7 +27,50 @@ const ORDER = ["full", "pa", "cn", "aa", "cosine", "no_path", "no_idf", "full_un
 /** "higher", "lower" or "not distinguishable" from a paired-difference interval. */
 const verdict = (d: Est) => (d.ci95[0] > 0 ? "higher" : d.ci95[1] < 0 ? "lower" : "not distinguishable");
 
-export function writeReport(r: R, path: string): void {
+const LIGHT_LABEL: Record<string, string> = {
+  headache_as_is: "(i) headache/pain model applied as is",
+  vascular_trained: "(ii) same model trained on the vascular corpus",
+  full: "Unlinked (trained at 2005)",
+  pa: LABEL.pa,
+  cn: LABEL.cn,
+  aa: LABEL.aa,
+  cosine: LABEL.cosine,
+};
+
+/** Section for an A3 / A4 results file. */
+function lightSection(x: R, p: (s?: string) => void): void {
+  const nat = x.test_natural;
+  const hard = x.test_hard;
+  const names = Object.keys(nat.by_scorer);
+  const c = x.corpus;
+  p(`Corpus: ${c.label}; ${int(c.works_fetched)} works (${int(c.works_with_mesh)} with MeSH), ${int(c.distinct_terms_after_stop_list)} MeSH descriptors; OpenAlex this run: ${c.openalex.calls} calls, $${f(c.openalex.cost_usd, 4)}. Train cutoff ${x.slices.train.cutoff} (${int(x.slices.train.positives)} positives), test cutoff ${x.slices.test.cutoff} (${int(x.slices.test.positives)} positives, prevalence ${sci(x.slices.test.prevalence)}). Command ${CODE(x.command)}, commit ${CODE(x.git_commit.slice(0, 7))}${x.git_dirty_core_eval ? " (uncommitted changes in core/ or eval/)" : ""}, ${f(x.seconds, 0)} s.`);
+  p();
+  p("| Scorer | ROC AUC | PR AUC | ECE | Mean predicted / observed | Hard-set ROC AUC | MRR | Hit@10 |");
+  p("|---|---|---|---|---|---|---|---|");
+  for (const k of names) {
+    const m = nat.by_scorer[k];
+    p(`| ${LIGHT_LABEL[k] ?? k} | ${e(m.roc_auc)} | ${e(m.pr_auc, 4)} | ${e(m.ece, 5)} | ${f(x.mean_pred_obs[k].ratio, 2)} | ${e(hard.by_scorer[k].roc_auc)} | ${e(x.open_discovery.mrr[k])} | ${e(x.open_discovery.hit_at_10[k])} |`);
+  }
+  p();
+  p("Paired ROC AUC differences (natural set, then hard set):");
+  p();
+  p("| Difference | Natural | Hard set |");
+  p("|---|---|---|");
+  for (const [a, row] of Object.entries(nat.diff_vs) as Array<[string, R]>) {
+    for (const [b, d] of Object.entries(row) as Array<[string, R]>) {
+      const h = hard.diff_vs[a]?.[b];
+      p(`| ${LIGHT_LABEL[a] ?? a} minus ${LIGHT_LABEL[b] ?? b} | ${e(d.roc_auc)} (${verdict(d.roc_auc)}) | ${h ? `${e(h.roc_auc)} (${verdict(h.roc_auc)})` : ""} |`);
+    }
+  }
+  p();
+  const ps = x.prior_shift;
+  p(`Prior shift (A2) on the model trained here: forecast prevalence ${sci(ps.forecast_prevalence)} from ${ps.forecast_points.map((q: R) => `${q.t}: ${sci(q.prevalence)}`).join(", ")} (train ${sci(ps.train_prevalence)}, true test ${sci(ps.test_prevalence)}). ECE ${e(ps.ece.before, 5)} before, ${e(ps.ece.after, 5)} after; mean predicted / observed ${f(ps.mean_pred_obs.before.ratio, 2)} before, ${f(ps.mean_pred_obs.after.ratio, 2)} after. ${ps.helped ? "The correction helped (intervals do not overlap)." : "The correction did not reduce ECE beyond the bootstrap noise."}`);
+  p();
+}
+
+const CODE = (x: string) => "\u0060" + x + "\u0060";
+
+export function writeReport(r: R, path: string, extra: { transfer?: R; robustness?: R } = {}): void {
   const nat = r.test_natural;
   const hard = r.test_hard;
   const L: string[] = [];
@@ -41,7 +84,23 @@ export function writeReport(r: R, path: string): void {
   const relBins = r.reliability.full.bins as R[];
   const meanPred = relBins.reduce((a: number, b: R) => a + b.weight * b.mean_p, 0);
   const meanObs = relBins.reduce((a: number, b: R) => a + b.weight * b.frac_pos, 0);
-  p("## Summary");
+  const tr = extra.transfer;
+  const rb = extra.robustness;
+  const ps = r.prior_shift;
+  p("## In 30 seconds");
+  p();
+  p(`- Question: can a graph of 70,000 headache and pain papers, frozen at the end of ${r.slices.test.cutoff - 1}, predict which never-linked pairs of medical concepts get linked in ${r.slices.test.cutoff} to ${r.slices.test.cutoff + 4}?`);
+  p(`- ${int(r.slices.test.positives)} pairs did get linked, out of ${int(r.slices.test.positives + r.slices.test.unlinked_non_positive_pairs)} candidates (${pct(r.slices.test.prevalence, 2)}).`);
+  p(`- Unlinked ranks a real future link above a random non-link ${pct(nat.by_scorer.full.roc_auc.value)} of the time (ROC AUC); the classic "popular concepts link first" baseline does it ${pct(nat.by_scorer.pa.roc_auc.value)}.`);
+  p(`- Asked for the 10 best new partners of a concept, Unlinked has a real one in its top 10 for ${pct(r.open_discovery.hit_at_10.full.value, 0)} of concepts, against ${pct(r.open_discovery.hit_at_10.pa.value, 0)} for that baseline.`);
+  p(`- Where we lose: when popularity is matched, plain vector similarity of contexts wins (ROC AUC ${f(hard.by_scorer.cosine.roc_auc.value)} vs ${f(hard.by_scorer.full.roc_auc.value)}).`);
+  p(`- Probabilities are ${f(ps.mean_pred_obs.before.ratio, 1)} times too high on the test years; a prior-shift correction using only pre-${r.slices.test.cutoff} data brings this to ${f(ps.mean_pred_obs.after.ratio, 1)} times.`);
+  p(tr ? `- On a second literature (platelets, fatty acids, vasoreactivity), the headache model used as is scores ROC AUC ${f(tr.test_natural.by_scorer.headache_as_is.roc_auc.value)}, a model trained there ${f(tr.test_natural.by_scorer.vascular_trained.roc_auc.value)}.` : "- Domain transfer (A3): not run.");
+  p(rb ? `- Re-run five years earlier (train 2005, test 2010): ROC AUC ${f(rb.test_natural.by_scorer.full.roc_auc.value)} vs ${f(rb.test_natural.by_scorer.pa.roc_auc.value)} for the popularity baseline.` : "- Robustness cutoff (A4): not run.");
+  p(`- The features were recomputed in Cypher on a Relate ${r.relate_check.relate_version} store for ${r.relate_check.pairs_checked} pairs: ${r.relate_check.mismatches} mismatches.`);
+  p(`- Every number here comes from ${CODE("npm run eval")} (fixed seed, 95% bootstrap intervals below), under a protocol committed before the first result; failures are reported, not dropped.`);
+  p();
+  p("## Key results");
   p();
   p(`- Ranking: on the natural test set Unlinked reaches ROC AUC ${e(nat.by_scorer.full.roc_auc)} against ${e(nat.by_scorer.pa.roc_auc)} for preferential attachment (difference ${e(dPA.roc_auc)}, ${verdict(dPA.roc_auc)}). Preferential attachment alone is already near the 0.9 reported in Science4Cast, which is why it is the baseline to beat.`);
   p(`- PR AUC ${e(nat.by_scorer.full.pr_auc, 4)} at a prevalence of ${sci(r.slices.test.prevalence)}, i.e. ${f(nat.by_scorer.full.pr_auc.value / r.slices.test.prevalence, 0)} times a random ranking; preferential attachment: ${f(nat.by_scorer.pa.pr_auc.value / r.slices.test.prevalence, 0)} times.`);
@@ -142,6 +201,25 @@ export function writeReport(r: R, path: string): void {
     p(`| ${i + 1} | ${sci(b.p_lo)} to ${sci(b.p_hi)} | ${sci(b.mean_p)} | ${sci(b.frac_pos)} | ${pct(b.weight)} | ${int(b.n)} |`);
   });
   p();
+  p("## Amendment A2: prior shift for prevalence drift");
+  p();
+  p(`Forecast of the test prevalence from earlier cutoffs only (${ps.forecast_points.map((q: R) => `${q.t}: ${sci(q.prevalence)}`).join(", ")}; log-linear fit): ${sci(ps.forecast_prevalence)}. True test prevalence: ${sci(ps.test_prevalence)}. Calibration was fitted at prevalence ${sci(ps.train_prevalence)}.`);
+  p();
+  p("| Probabilities | ECE | Mean predicted | Observed rate | Ratio |");
+  p("|---|---|---|---|---|");
+  for (const [k, lab] of [["before", "Platt (as registered)"], ["after", "Platt + prior shift (forecast)"], ["oracle", "Platt + prior shift with the true test prevalence (diagnostic, uses test information)"]]) {
+    const mp = ps.mean_pred_obs[k];
+    p(`| ${lab} | ${e(ps.ece[k], 5)} | ${sci(mp.mean_predicted)} | ${sci(mp.observed_rate)} | ${f(mp.ratio, 2)} |`);
+  }
+  p();
+  p(ps.helped ? "The forecast correction reduces ECE beyond the bootstrap noise (the two intervals do not overlap)." : "The forecast correction does not reduce ECE beyond the bootstrap noise: it did not help enough to claim.");
+  p();
+  p("Reliability bins after the forecast correction:");
+  p();
+  p("| Bin | Mean predicted | Observed positive rate | Share of weight |");
+  p("|---|---|---|---|");
+  ps.reliability_after.bins.forEach((b: R, i: number) => p(`| ${i + 1} | ${sci(b.mean_p)} | ${sci(b.frac_pos)} | ${pct(b.weight)} |`));
+  p();
   p("## Per-hypothesis intervals and abstention");
   p();
   const a = r.abstention;
@@ -170,9 +248,27 @@ export function writeReport(r: R, path: string): void {
   const rc = r.relate_check;
   p(`The co-occurrence graph (${int(rc.terms)} terms eligible at 2015, ${int(rc.co_occurs)} CO_OCCURS edges with their \`years\` lists) was loaded into a Relate ${rc.relate_version} store in ${f(rc.load_seconds, 1)} s. \`eval/queries/features.cypher\` recomputed common neighbours, Adamic-Adar and preferential attachment as of ${rc.year} for ${rc.pairs_checked} test pairs (100 positives, 100 negatives) in ${f(rc.query_seconds, 1)} s: ${rc.mismatches === 0 ? "all equal to the TypeScript features" : `${rc.mismatches} MISMATCHES`} (largest Adamic-Adar difference ${sci(rc.max_abs_err_aa)}).`);
   p();
+  if (tr) {
+    p("## Amendment A3: domain transfer to a vascular / platelet / lipid literature");
+    p();
+    p("Why: the Swanson cases (fish oil and Raynaud, magnesium and migraine) are vascular and hematological, the main model is trained on headache and pain. Pre-declared reading: transferable for ranking if the headache model is within 0.01 ROC AUC of the model trained on the vascular corpus and beats every baseline; probabilities transferable if mean predicted over observed is within a factor 1.5.");
+    p();
+    lightSection(tr, p);
+    const ai = tr.test_natural.by_scorer.headache_as_is.roc_auc.value;
+    const aii = tr.test_natural.by_scorer.vascular_trained.roc_auc.value;
+    const beatsAll = ["pa", "cn", "aa", "cosine"].every((b) => tr.test_natural.diff_vs.headache_as_is[b].roc_auc.ci95[0] > 0);
+    const ratio = tr.mean_pred_obs.headache_as_is.ratio;
+    p(`Reading: ranking ${Math.abs(ai - aii) <= 0.01 && beatsAll ? "transfers" : "does not transfer by the pre-declared rule"} (gap ${f(ai - aii)}, beats every baseline: ${beatsAll ? "yes" : "no"}); probabilities ${ratio <= 1.5 && ratio >= 1 / 1.5 ? "transfer" : "do not transfer"} (mean predicted / observed ${f(ratio, 2)}).`);
+    p();
+  }
+  if (rb) {
+    p("## Amendment A4: robustness cutoff (train 2005, test 2010, main corpus)");
+    p();
+    lightSection(rb, p);
+  }
   p("## Limits");
   p();
-  p("- One clinical area (headache, pain, peripheral nerve), one test cutoff. The robustness cutoff T=2010 with a model trained at T=2005 was not run (first item of the cut order).");
+  p(`- Two clinical areas and two test cutoffs${rb ? "" : " (robustness cutoff not run)"}${tr ? "" : " (transfer not run)"}. The Swanson cases date from the 1980s; this benchmark covers 1995 to 2019.`);
   p("- The corpus frame is chosen with present-day OpenAlex topics; features and labels use only MeSH and years.");
   p("- MeSH indexing is done by NLM indexers and changes over time; a new co-mention can be an indexing change rather than a discovery.");
   p("- The per-pair interval sees model refit noise and evidence noise, not corpus selection or indexing errors.");
