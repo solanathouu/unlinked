@@ -2,11 +2,17 @@
 
 **Goal: WIN the hackathon.** The best possible project under every constraint: the official rubric (Relate usage and ease of running 30, functionality 25, usefulness 20, README 15, creativity 10), runnable by a judge with nothing installed, an honest measured evaluation, and the deadline. Every decision is checked against this goal.
 
-**Alignment checkpoints (Nathan's rule).** At each one, show Nathan the artifact itself (numbers, a screenshot or a local page, never just a file name), in French, short, and wait for his OK before starting the work that depends on it. Keep advancing the independent lanes meanwhile; at night, queue the checkpoint for the morning instead of stalling.
-1. After G1 (Swanson replay): ranked bridges and paths as they will appear, plus what the eval will measure. OK unlocks the benchmark scale-up.
-2. Before building the app surface: the demo storyboard in 5-6 beats as a spectator sees it, plus the `/taste` direction (blind-judged mockup screenshot). OK unlocks the web build.
-3. After the app works end to end (G3): screen recording or screenshots of the full demo path. OK unlocks agent layer polish and the video.
-4. Before submission: README, video and Devpost text. OK = Nathan submits.
+**Nathan's rules (2026-12-08).**
+1. No bullshit: no facade feature, no figure or text that impresses without being true. Whatever is shown works and can be proven.
+2. The back counts as much as the front: graph quality, evaluation and confidence matter as much as the screen.
+3. A real art direction and a flawless UI/UX, plus an outstanding landing page (served on GitHub Pages, leading to the demo). Through `/taste` with a blind judge, then loop alone: screenshot, self-critique, fix, re-screenshot, until the judge and Claude agree.
+4. Images for the art direction and landing via kie.ai: key `KIE_API_KEY` in `~/.zshrc` (never printed), cap 5 USD for the whole project, cost reported per batch in each progress point. Before any image prompt, read `~/Code/perso/obsidian-vault/apprentissages/_canoniques/video-ia-retours-nathan-canonique.md`.
+
+**Checkpoints.** Show Nathan the artifact itself (numbers, a screenshot or a local page, never just a file name), in French, short. Points 1 to 3 are information only: send the result, do not wait for an OK (he stops us if needed). Only point 4 blocks.
+1. After G1 (Swanson replay): ranked bridges and paths as they will appear, plus what the eval will measure.
+2. Before the app surface: the demo storyboard in 5-6 beats plus the `/taste` direction (blind-judged mockup screenshot).
+3. After the app works end to end (G3): screen recording or screenshots of the full demo path.
+4. Before submission (blocking): README, video and Devpost text. Nathan's OK = he submits.
 
 Hackathon "Relate by Neo4j" (Devpost). Deadline: Friday 11 Dec 2026, 6 PM PST = Saturday 12 Dec, 03:00 Paris. Target: Nathan submits Friday 22:00 Paris.
 
