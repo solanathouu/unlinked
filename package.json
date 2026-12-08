@@ -33,16 +33,16 @@
     "build:embeddings": "node pipeline/build-embeddings.ts"
   },
   "dependencies": {
-    "@relate/relate": "1.6.0",
-    "@relate/relate-wasm": "1.6.0",
-    "graphology": "0.26.0",
-    "graphology-layout-forceatlas2": "0.10.1",
-    "sigma": "4.0.6",
-    "three": "0.187.0"
+    "@relate/relate": "1.6.0"
   },
   "devDependencies": {
     "@huggingface/transformers": "4.3.2",
+    "@relate/relate-wasm": "1.6.0",
     "@types/node": "26.6.11",
+    "graphology": "0.26.0",
+    "graphology-layout-forceatlas2": "0.10.1",
+    "sigma": "4.0.6",
+    "three": "0.187.0",
     "typescript": "7.0.2",
     "vite": "8.4.2"
   }
