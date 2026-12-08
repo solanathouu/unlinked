@@ -9,6 +9,7 @@ import type { EdgeRec, GraphData, TermRec } from "./graph.ts";
 import { writeStore } from "./graph.ts";
 import { CLOSED_LIMIT, FROZEN, OPEN_LIMIT, closedDiscovery, compareRankings, openDiscovery, runQuery } from "./discovery.ts";
 import { round, wilson } from "./stats.ts";
+import { loadModel, scoreOpen, scorePair } from "./model-scores.ts";
 import type { Matcher } from "./sentences.ts";
 import { bestSentence, encodeSpans, termMatcher } from "./sentences.ts";
 
@@ -40,6 +41,7 @@ export function writeSnapshot(c: CaseDef, corpus: Corpus, g: GraphData, fullConn
   const evidenceEdges = new Set<string>();
   if (adjA.has(C)) evidenceEdges.add(key(A, C));
   const byYear: Record<string, unknown> = {};
+  const bundle = loadModel();
   for (const year of years) {
     const closed = closedDiscovery(g, A, C, year).slice(0, CLOSED_LIMIT);
     const open = openDiscovery(g, A, year).slice(0, OPEN_LIMIT);
@@ -49,10 +51,11 @@ export function writeSnapshot(c: CaseDef, corpus: Corpus, g: GraphData, fullConn
       for (const b of adjA.keys()) if (asB(b)) addEdge(b, r.c);
       for (const p of r.paths.slice(0, RANKING.pathsPerCandidate)) { evidenceEdges.add(key(A, p.b)); evidenceEdges.add(key(p.b, r.c)); }
     }
+    const scores = scoreOpen(corpus, A, year, open.map((r) => r.c), bundle);
     byYear[String(year)] = {
       closed: closed.map((r, i) => ({ b: r.b, name: r.name, score: r.score, rank: i + 1, n_ab: r.n_ab, n_bc: r.n_bc })),
       open: open.map((r, i) => ({
-        c: r.c, name: r.name, p: null, lo: null, hi: null, abstain: false, rank: i + 1, score: r.score, n_paths: r.n_paths,
+        c: r.c, name: r.name, ...scores.get(r.c)!, rank: i + 1, score: r.score, n_paths: r.n_paths,
         paths: r.paths.slice(0, RANKING.pathsPerCandidate).map((p) => ({
           b: p.b, name: p.name, n_ab: p.n_ab, n_bc: p.n_bc,
           wilson_ab: wilson(p.n_ab, p.df_a).map((v) => round(v)), wilson_bc: wilson(p.n_bc, p.df_b).map((v) => round(v)),
@@ -132,7 +135,7 @@ export function writeSnapshot(c: CaseDef, corpus: Corpus, g: GraphData, fullConn
     ...edgeList.map((e) => ({ type: "CO_OCCURS", from: e.from, to: e.to, n: e.n, first_year: e.first_year, years: e.years, open_years: e.open_years })),
   ];
   let bytes = baseBytes(terms.map(termRow)) + baseBytes(workList.map((w) => workRow(w, false))) + baseBytes(relsPreview)
-    + JSON.stringify({ by_year: byYear }).length + 4000;
+    + JSON.stringify({ by_year: byYear }).length + 20000;
   const LIMIT = 7.9e6;
   let droppedForSize = 0;
   for (const w of [...workList].sort((x, y) => workPriority.get(x.id)! - workPriority.get(y.id)! || x.id.localeCompare(y.id))) {
@@ -158,11 +161,21 @@ export function writeSnapshot(c: CaseDef, corpus: Corpus, g: GraphData, fullConn
   ];
   writeFileSync(`${dir}/nodes.jsonl`, nodes.map((n) => JSON.stringify(n)).join("\n") + "\n");
   writeFileSync(`${dir}/rels.jsonl`, rels.map((r) => JSON.stringify(r)).join("\n") + "\n");
+  // The case's own (A, C) pair, from 4 years before the cutoff to the year before the reveal.
+  const pairByYear: Record<string, unknown> = {};
+  for (let y = c.cutoff_year - RANKING.yearsBack; y < c.reveal_year; y++) {
+    pairByYear[String(y)] = { a: A, c: C, ...scorePair(corpus, A, C, y, bundle), after_cutoff: y > c.cutoff_year };
+  }
   const rankings = {
     model: {
-      name: "weakest-link-idf", version: FROZEN.semantic ? "0.2-v2c" : "0.2-v2", trained_on: null, calibration: null,
-      note: "Transparent heuristic, not a calibrated model: p, lo, hi are null and abstain is false until the calibrated model exists.",
+      name: bundle.name, version: bundle.version, trained_on: bundle.trained_on, calibration: bundle.calibration,
+      interval: `${bundle.level * 100}% bootstrap with refit (${bundle.replicates.length} replicates)`,
+      prior_shift: false,
+      source: "eval/results/model-1985.json via core/score-pairs.ts",
+      ranking: `weakest-link-idf ${FROZEN.semantic ? "v2c" : "v2"} (rank order); p, lo, hi come from the model`,
+      calibration_note: "Calibration was measured on the 1975 -> 1980 era test of the training corpus (mean predicted / observed 1.18), not on this case corpus.",
     },
+    pair_by_year: pairByYear,
     by_year: byYear,
   };
   writeFileSync(`${dir}/rankings.json`, JSON.stringify(rankings) + "\n");
@@ -177,7 +190,9 @@ export function writeSnapshot(c: CaseDef, corpus: Corpus, g: GraphData, fullConn
     command: `npm run build:data -- ${c.id}`,
     source: "OpenAlex",
     notes: [
-      "Ranking: transparent heuristic (closed: idf(B) * min(P(B|A), P(B|C)); open: idf(C) * sum over B of min(P(B|A), P(C|B))). No calibrated model yet: p, lo, hi are null and abstain is false.",
+      "Ranking order: transparent heuristic (closed: idf(B) * min(P(B|A), P(B|C)); open: idf(C) * sum over B of min(P(B|A), P(C|B))).",
+      "p, lo, hi: probability that A and C are co-mentioned by at least 2 works within 5 years, from the eval lane's logistic model (eval/results/model-1985.json). That model was trained on a different corpus (vascular literature 1966..1985) and is applied here to this case corpus. Its calibration was measured on the 1975 -> 1980 era test of its own corpus (mean predicted / observed 1.18), not on this case. Interval = 90%, bootstrap with refit. Prior shift off. abstain + reason: ok, wide_interval, not_eligible (fewer than 5 earlier works), already_linked, or title term, not scored.",
+      "Open candidates are scored on the open corpus (no C literature), MeSH terms only; the case's own (A, C) pair (pair_by_year) on every work of the case corpus, MeSH terms only. After the cutoff only the reveal works were added, so pair_by_year after the cutoff sees an incomplete literature.",
       `Ranked years: ${years[0]} to ${c.cutoff_year}. Literatures are fetched up to ${c.cutoff_year}; after it, only works matching both A and C (the reveal) are added, so counts after ${c.cutoff_year} are not complete.`,
       `Method ${FROZEN.semantic ? "v2c" : "v2"} (docs/specs/2026-12-08-swanson-protocol.md): terms are MeSH descriptors (check tags and generic descriptors removed) plus title phrases (1 to 3 words, merged into MeSH when names match, unmerged ones kept if >= 5 works); A and C also match by title pattern. Complete B literatures for the top 20 B terms of A (<= 4000 works each).${FROZEN.semantic ? " Semantic restriction: B and C must be MeSH terms in tree categories D, G, F01, F02 or C23 (Term.mech)." : ""}`,
       "Open discovery counts only the open corpus (open_years: works retrieved through A, B or the reveal); the C literature is used by closed discovery only, so the known answer cannot leak into the open ranking.",

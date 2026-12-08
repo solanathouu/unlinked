@@ -9,38 +9,11 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { CASES, DROPPED_CASES, getCase } from "./cases.ts";
-import { Database, writeStore } from "./graph.ts";
+import { openStore, storeFromSnapshot } from "./store.ts";
 import { QUERIES_DIR, runQuery } from "./discovery.ts";
 import { graphFromStore, printReplay, replayCase } from "./replay.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
-
-/** Build the compact store data/<case>.rl from the committed snapshot JSONL files. */
-function storeFromSnapshot(caseId: string): string {
-  const dir = `${ROOT}data/snapshots/${caseId}`;
-  if (!existsSync(`${dir}/nodes.jsonl`)) throw new Error(`no snapshot for ${caseId}: run npm run build:data`);
-  const lines = (f: string) => readFileSync(`${dir}/${f}`, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
-  const nodes = lines("nodes.jsonl"), rels = lines("rels.jsonl");
-  const path = `${ROOT}data/${caseId}.rl`;
-  const { db, conn } = writeStore(path, {
-    terms: nodes.filter((n) => n.label === "Term"),
-    works: nodes.filter((n) => n.label === "Work"),
-    mentions: rels.filter((r) => r.type === "MENTIONS"),
-    edges: rels.filter((r) => r.type === "CO_OCCURS"),
-  });
-  conn.close();
-  db.close();
-  return path;
-}
-
-function openStore(caseId: string): { conn: any; db: any; kind: "full" | "compact"; path: string } {
-  const full = `${ROOT}data/raw/${caseId}-full.rl`;
-  const compact = `${ROOT}data/${caseId}.rl`;
-  if (!existsSync(full) && !existsSync(compact)) storeFromSnapshot(caseId);
-  const path = existsSync(full) ? full : compact;
-  const db = Database.open(path, { readOnly: true });
-  return { db, conn: db.connect(), kind: path === full ? "full" : "compact", path: path.replace(ROOT, "") };
-}
 
 function parseValue(v: string): unknown {
   if (/^-?\d+$/.test(v)) return Number(v);
