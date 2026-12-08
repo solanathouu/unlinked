@@ -1,0 +1,531 @@
+{
+  "case": "raynaud-fish-oil",
+  "command": "npm run build:data -- raynaud-fish-oil  (or, from the committed store: npm run swanson -- raynaud-fish-oil)",
+  "cutoff_year": 1985,
+  "a": {
+    "id": "mesh:D011928",
+    "name": "Raynaud Disease"
+  },
+  "c": {
+    "id": "mesh:D005395",
+    "name": "Fish Oils"
+  },
+  "closed": {
+    "candidates": 44,
+    "top10": [
+      {
+        "rank": 1,
+        "b": "mesh:D006973",
+        "name": "Hypertension",
+        "score": 0.107934992123,
+        "n_ab": 37,
+        "n_bc": 4,
+        "bridge": null,
+        "secondary": null
+      },
+      {
+        "rank": 2,
+        "b": "mesh:D001794",
+        "name": "Blood Pressure",
+        "score": 0.102008087691,
+        "n_ab": 72,
+        "n_bc": 4,
+        "bridge": null,
+        "secondary": null
+      },
+      {
+        "rank": 3,
+        "b": "mesh:D001809",
+        "name": "Blood Viscosity",
+        "score": 0.084732774132,
+        "n_ab": 37,
+        "n_bc": 2,
+        "bridge": "blood viscosity",
+        "secondary": null
+      },
+      {
+        "rank": 4,
+        "b": "mesh:D001161",
+        "name": "Arteriosclerosis",
+        "score": 0.083667571361,
+        "n_ab": 24,
+        "n_bc": 4,
+        "bridge": null,
+        "secondary": null
+      },
+      {
+        "rank": 5,
+        "b": "mesh:D011464",
+        "name": "Epoprostenol",
+        "score": 0.076581266747,
+        "n_ab": 17,
+        "n_bc": 3,
+        "bridge": null,
+        "secondary": "prostaglandins / prostacyclin / thromboxane"
+      },
+      {
+        "rank": 6,
+        "b": "mesh:D008180",
+        "name": "Lupus Erythematosus, Systemic",
+        "score": 0.075659678274,
+        "n_ab": 79,
+        "n_bc": 2,
+        "bridge": null,
+        "secondary": null
+      },
+      {
+        "rank": 7,
+        "b": "mesh:D001168",
+        "name": "Arthritis",
+        "score": 0.07348918355,
+        "n_ab": 21,
+        "n_bc": 2,
+        "bridge": null,
+        "secondary": null
+      },
+      {
+        "rank": 8,
+        "b": "mesh:D012867",
+        "name": "Skin",
+        "score": 0.055881134805,
+        "n_ab": 72,
+        "n_bc": 2,
+        "bridge": null,
+        "secondary": null
+      },
+      {
+        "rank": 9,
+        "b": "mesh:D011453",
+        "name": "Prostaglandins",
+        "score": 0.044699311487,
+        "n_ab": 12,
+        "n_bc": 8,
+        "bridge": null,
+        "secondary": "prostaglandins / prostacyclin / thromboxane"
+      },
+      {
+        "rank": 10,
+        "b": "mesh:D001792",
+        "name": "Blood Platelets",
+        "score": 0.03854944884,
+        "n_ab": 11,
+        "n_bc": 13,
+        "bridge": "platelet aggregation / platelet function",
+        "secondary": null
+      }
+    ],
+    "swanson_bridge_concepts": 3,
+    "bridge_concepts_in_top10": 2,
+    "bridge_or_secondary_concepts_in_top10": 3,
+    "gate_g1_passed": false,
+    "bridge_ranks": [
+      {
+        "concept": "blood viscosity",
+        "best_rank": 3,
+        "terms": [
+          "Blood Viscosity #3"
+        ]
+      },
+      {
+        "concept": "platelet aggregation / platelet function",
+        "best_rank": 10,
+        "terms": [
+          "Blood Platelets #10",
+          "Platelet Aggregation #16"
+        ]
+      },
+      {
+        "concept": "vascular reactivity / vasoconstriction",
+        "best_rank": null,
+        "terms": []
+      },
+      {
+        "concept": "prostaglandins / prostacyclin / thromboxane",
+        "best_rank": 5,
+        "terms": [
+          "Epoprostenol #5",
+          "Prostaglandins #9",
+          "6-Ketoprostaglandin F1 alpha #21",
+          "Thromboxane B2 #29"
+        ]
+      }
+    ],
+    "sensitivity": [
+      {
+        "variant": "headline: min support 2, idf",
+        "bridge_concepts_in_top10": 2
+      },
+      {
+        "variant": "min support 1 on each side, idf",
+        "bridge_concepts_in_top10": 1
+      },
+      {
+        "variant": "min support 2, no idf",
+        "bridge_concepts_in_top10": 1
+      }
+    ]
+  },
+  "open": {
+    "candidates": 1979,
+    "top10": [
+      {
+        "rank": 1,
+        "c": "mesh:D003326",
+        "name": "Coronary Circulation",
+        "score": 4.002513851418,
+        "n_paths": 95
+      },
+      {
+        "rank": 2,
+        "c": "mesh:D002560",
+        "name": "Cerebrovascular Circulation",
+        "score": 3.966778809226,
+        "n_paths": 94
+      },
+      {
+        "rank": 3,
+        "c": "mesh:D008638",
+        "name": "Mesenteric Arteries",
+        "score": 2.967900185217,
+        "n_paths": 49
+      },
+      {
+        "rank": 4,
+        "c": "mesh:D000804",
+        "name": "Angiotensin II",
+        "score": 2.709456527979,
+        "n_paths": 65
+      },
+      {
+        "rank": 5,
+        "c": "mesh:D002339",
+        "name": "Carotid Arteries",
+        "score": 2.426499292193,
+        "n_paths": 58
+      },
+      {
+        "rank": 6,
+        "c": "mesh:D007678",
+        "name": "Kidney Glomerulus",
+        "score": 2.242991196811,
+        "n_paths": 62
+      },
+      {
+        "rank": 7,
+        "c": "mesh:D004347",
+        "name": "Drug Interactions",
+        "score": 2.183837747214,
+        "n_paths": 58
+      },
+      {
+        "rank": 8,
+        "c": "mesh:D005080",
+        "name": "Exercise Test",
+        "score": 2.176875837611,
+        "n_paths": 45
+      },
+      {
+        "rank": 9,
+        "c": "mesh:D012083",
+        "name": "Renin",
+        "score": 2.159095917995,
+        "n_paths": 54
+      },
+      {
+        "rank": 10,
+        "c": "mesh:D013312",
+        "name": "Stress, Physiological",
+        "score": 2.124253123369,
+        "n_paths": 51
+      }
+    ],
+    "targets": [
+      {
+        "name": "Fish Oils",
+        "id": "mesh:D005395",
+        "works_with_a_by_cutoff": 0,
+        "open_corpus_works_by_cutoff": 1,
+        "first_year_with_a": 1986,
+        "rank": null,
+        "in_store": true,
+        "linked_to_a_before_cutoff": false
+      },
+      {
+        "name": "Eicosapentaenoic Acid",
+        "id": "mesh:D015118",
+        "works_with_a_by_cutoff": 0,
+        "open_corpus_works_by_cutoff": 1,
+        "first_year_with_a": 1989,
+        "rank": null,
+        "in_store": true,
+        "linked_to_a_before_cutoff": false
+      },
+      {
+        "name": "Fatty Acids, Omega-3",
+        "id": "mesh:D015525",
+        "works_with_a_by_cutoff": 0,
+        "open_corpus_works_by_cutoff": 0,
+        "first_year_with_a": null,
+        "rank": null,
+        "in_store": true,
+        "linked_to_a_before_cutoff": false
+      },
+      {
+        "name": "Dietary Fats, Unsaturated",
+        "id": "mesh:D004042",
+        "works_with_a_by_cutoff": 0,
+        "open_corpus_works_by_cutoff": 0,
+        "first_year_with_a": null,
+        "rank": null,
+        "in_store": true,
+        "linked_to_a_before_cutoff": false
+      }
+    ]
+  },
+  "cypher_check": {
+    "closed": {
+      "equal": true,
+      "compared": 30,
+      "mismatches": []
+    },
+    "open": {
+      "equal": true,
+      "compared": 50,
+      "mismatches": []
+    },
+    "open_top_paths": {
+      "equal": true,
+      "compared": 95
+    },
+    "edge_evidence": {
+      "edge": "mesh:D011928 - mesh:D006973",
+      "works": 12,
+      "n_ab": 37,
+      "equal": true
+    }
+  },
+  "coverage": {
+    "b": {
+      "works": 10551,
+      "with_mesh": 10220,
+      "with_abstract": 5199
+    },
+    "c": {
+      "works": 253,
+      "with_mesh": 233,
+      "with_abstract": 137
+    },
+    "a": {
+      "works": 2086,
+      "with_mesh": 1982,
+      "with_abstract": 1047
+    },
+    "reveal": {
+      "works": 2,
+      "with_mesh": 2,
+      "with_abstract": 1
+    }
+  },
+  "expanded_b": [
+    {
+      "id": "mesh:D012595",
+      "name": "Scleroderma, Systemic",
+      "query": "\"systemic scleroderma\"",
+      "fetched": 400
+    },
+    {
+      "id": "mesh:D005385",
+      "name": "Fingers",
+      "query": "\"fingers\"",
+      "fetched": 400
+    },
+    {
+      "id": "mesh:D003080",
+      "name": "Cold Temperature",
+      "query": "\"cold temperature\"",
+      "fetched": 240
+    },
+    {
+      "id": "mesh:D013562",
+      "name": "Sympathectomy",
+      "query": "\"sympathectomy\"",
+      "fetched": 400
+    },
+    {
+      "id": "mesh:D006225",
+      "name": "Hand",
+      "query": "\"hand\"",
+      "fetched": 400
+    },
+    {
+      "id": "mesh:D014732",
+      "name": "Vibration",
+      "query": "\"vibration\"",
+      "fetched": 400
+    },
+    {
+      "id": "mesh:D012881",
+      "name": "Skin Temperature",
+      "query": "\"skin temperature\"",
+      "fetched": 400
+    },
+    {
+      "id": "mesh:D009784",
+      "name": "Occupational Diseases",
+      "query": "\"occupational diseases\"",
+      "fetched": 400
+    },
+    {
+      "id": "mesh:D010991",
+      "name": "Plethysmography",
+      "query": "\"plethysmography\"",
+      "fetched": 400
+    },
+    {
+      "id": "mesh:D012039",
+      "name": "Regional Blood Flow",
+      "query": "\"regional blood flow\"",
+      "fetched": 400
+    },
+    {
+      "id": "mesh:D008180",
+      "name": "Lupus Erythematosus, Systemic",
+      "query": "\"systemic lupus erythematosus\"",
+      "fetched": 400
+    },
+    {
+      "id": "mesh:D000974",
+      "name": "Antibodies, Antinuclear",
+      "query": "\"antinuclear antibodies\"",
+      "fetched": 400
+    },
+    {
+      "id": "mesh:D003095",
+      "name": "Collagen Diseases",
+      "query": "\"collagen diseases\"",
+      "fetched": 400
+    },
+    {
+      "id": "mesh:D012594",
+      "name": "Scleroderma, Localized",
+      "query": "\"localized scleroderma\"",
+      "fetched": 102
+    },
+    {
+      "id": "mesh:D002114",
+      "name": "Calcinosis",
+      "query": "\"calcinosis\"",
+      "fetched": 400
+    },
+    {
+      "id": "mesh:D014652",
+      "name": "Vascular Diseases",
+      "query": "\"vascular diseases\"",
+      "fetched": 400
+    },
+    {
+      "id": "mesh:D012867",
+      "name": "Skin",
+      "query": "\"skin\"",
+      "fetched": 400
+    },
+    {
+      "id": "mesh:D000792",
+      "name": "Angiography",
+      "query": "\"angiography\"",
+      "fetched": 400
+    },
+    {
+      "id": "mesh:D001794",
+      "name": "Blood Pressure",
+      "query": "\"blood pressure\"",
+      "fetched": 400
+    },
+    {
+      "id": "mesh:D002196",
+      "name": "Capillaries",
+      "query": "\"capillaries\"",
+      "fetched": 400
+    },
+    {
+      "id": "mesh:D013577",
+      "name": "Syndrome",
+      "query": "\"syndrome\"",
+      "fetched": 400
+    },
+    {
+      "id": "mesh:D001676",
+      "name": "Biofeedback, Psychology",
+      "query": "\"psychology biofeedback\"",
+      "fetched": 0
+    },
+    {
+      "id": "mesh:D013684",
+      "name": "Telangiectasis",
+      "query": "\"telangiectasis\"",
+      "fetched": 303
+    },
+    {
+      "id": "mesh:D003937",
+      "name": "Diagnosis, Differential",
+      "query": "\"differential diagnosis\"",
+      "fetched": 400
+    },
+    {
+      "id": "mesh:D001809",
+      "name": "Blood Viscosity",
+      "query": "\"blood viscosity\"",
+      "fetched": 400
+    },
+    {
+      "id": "mesh:D013919",
+      "name": "Thromboangiitis Obliterans",
+      "query": "\"thromboangiitis obliterans\"",
+      "fetched": 378
+    },
+    {
+      "id": "mesh:D012110",
+      "name": "Reserpine",
+      "query": "\"reserpine\"",
+      "fetched": 400
+    },
+    {
+      "id": "mesh:D014661",
+      "name": "Vasoconstriction",
+      "query": "\"vasoconstriction\"",
+      "fetched": 400
+    },
+    {
+      "id": "mesh:D003450",
+      "name": "Cryoglobulins",
+      "query": "\"cryoglobulins\"",
+      "fetched": 400
+    },
+    {
+      "id": "mesh:D007511",
+      "name": "Ischemia",
+      "query": "\"ischemia\"",
+      "fetched": 400
+    }
+  ],
+  "filters": {
+    "a": "indexed_in:pubmed,title_and_abstract.search:raynaud,publication_year:<1986",
+    "c": "indexed_in:pubmed,title_and_abstract.search:\"fish oil\" OR \"fish oils\",publication_year:<1986",
+    "reveal": "indexed_in:pubmed,title_and_abstract.search:(raynaud) AND (\"fish oil\" OR \"fish oils\"),publication_year:1986-1989"
+  },
+  "background": {
+    "works_with_mesh": 8633,
+    "years": "1960-1987, kept <= 1985"
+  },
+  "snapshot_check": {
+    "closed": true,
+    "open": true,
+    "years": [
+      1981,
+      1982,
+      1983,
+      1984,
+      1985
+    ]
+  }
+}

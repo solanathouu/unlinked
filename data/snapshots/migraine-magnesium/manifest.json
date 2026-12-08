@@ -1,0 +1,39 @@
+{
+  "id": "migraine-magnesium",
+  "title": "Magnesium and migraine",
+  "subtitle": "Swanson 1988: eleven neglected connections",
+  "a": {
+    "id": "mesh:D008881",
+    "name": "Migraine Disorders"
+  },
+  "c": {
+    "id": "mesh:D008274",
+    "name": "Magnesium"
+  },
+  "cutoff_year": 1987,
+  "reveal_year": 1989,
+  "reveal_label": "1989: Ramadan et al. measure low brain magnesium in migraine (Headache); 1991: first prophylaxis trial (Facchinetti et al.)",
+  "year_range": [
+    1933,
+    1989
+  ],
+  "counts": {
+    "works": 3076,
+    "terms": 2606,
+    "mentions": 23954,
+    "co_occurs": 7081
+  },
+  "built_at": "2026-12-08T20:00:03.154Z",
+  "command": "npm run build:data -- migraine-magnesium",
+  "source": "OpenAlex",
+  "notes": [
+    "Ranking: transparent heuristic (closed: idf(B) * min(P(B|A), P(B|C)); open: idf(C) * sum over B of min(P(B|A), P(C|B))). No calibrated model yet: p, lo, hi are null and abstain is false.",
+    "Ranked years: 1983 to 1987. Literatures are fetched up to 1987; after it, only works matching both A and C (the reveal) are added, so counts after 1987 are not complete.",
+    "Terms are MeSH descriptors only (check tags and generic study-design descriptors removed); A and C also match by title pattern.",
+    "Open discovery counts only the open corpus (open_years: works retrieved through A, B or the reveal); the C literature is used by closed discovery only, so the known answer cannot leak into the open ranking.",
+    "IDF and hubs come from a seeded sample of PubMed-indexed works (9686 with MeSH up to 1987); a hub is a term in more than 2% of them.",
+    "wilson_ab and wilson_bc are 95% Wilson intervals of P(B|A) = n_ab / df_A and P(C|B) = n_bc / df_B (open corpus).",
+    "Evidence: at most 12 works per shown edge (earliest and most recent); titles only, most works before 1990 have no abstract.",
+    "Extra properties beyond the contract: Term.first_year, years, open_years, bg_df, idf, hub; CO_OCCURS.open_years; Work.lits, open."
+  ]
+}

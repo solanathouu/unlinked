@@ -1,0 +1,39 @@
+{
+  "id": "raynaud-fish-oil",
+  "title": "Fish oil and Raynaud's disease",
+  "subtitle": "Swanson 1986: two literatures that never cited each other",
+  "a": {
+    "id": "mesh:D011928",
+    "name": "Raynaud Disease"
+  },
+  "c": {
+    "id": "mesh:D005395",
+    "name": "Fish Oils"
+  },
+  "cutoff_year": 1985,
+  "reveal_year": 1989,
+  "reveal_label": "1989: DiGiacomo, Kremer and Shah, double-blind trial of fish-oil supplementation in Raynaud's phenomenon (Am J Med)",
+  "year_range": [
+    1945,
+    1989
+  ],
+  "counts": {
+    "works": 2442,
+    "terms": 1659,
+    "mentions": 18309,
+    "co_occurs": 4960
+  },
+  "built_at": "2026-12-08T19:59:54.773Z",
+  "command": "npm run build:data -- raynaud-fish-oil",
+  "source": "OpenAlex",
+  "notes": [
+    "Ranking: transparent heuristic (closed: idf(B) * min(P(B|A), P(B|C)); open: idf(C) * sum over B of min(P(B|A), P(C|B))). No calibrated model yet: p, lo, hi are null and abstain is false.",
+    "Ranked years: 1981 to 1985. Literatures are fetched up to 1985; after it, only works matching both A and C (the reveal) are added, so counts after 1985 are not complete.",
+    "Terms are MeSH descriptors only (check tags and generic study-design descriptors removed); A and C also match by title pattern.",
+    "Open discovery counts only the open corpus (open_years: works retrieved through A, B or the reveal); the C literature is used by closed discovery only, so the known answer cannot leak into the open ranking.",
+    "IDF and hubs come from a seeded sample of PubMed-indexed works (8633 with MeSH up to 1985); a hub is a term in more than 2% of them.",
+    "wilson_ab and wilson_bc are 95% Wilson intervals of P(B|A) = n_ab / df_A and P(C|B) = n_bc / df_B (open corpus).",
+    "Evidence: at most 12 works per shown edge (earliest and most recent); titles only, most works before 1990 have no abstract.",
+    "Extra properties beyond the contract: Term.first_year, years, open_years, bg_df, idf, hub; CO_OCCURS.open_years; Work.lits, open."
+  ]
+}
