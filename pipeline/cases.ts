@@ -12,6 +12,8 @@ export type BridgeConcept = {
 
 export type CaseDef = {
   id: string;
+  /** Protocol v2: the method is chosen on the development case, then frozen for held-out. */
+  role: "development" | "held-out";
   title: string;
   subtitle: string;
   a: Seed & { search: string };
@@ -36,6 +38,7 @@ export type CaseDef = {
 export const CASES: CaseDef[] = [
   {
     id: "raynaud-fish-oil",
+    role: "development",
     title: "Fish oil and Raynaud's disease",
     subtitle: "Swanson 1986: two literatures that never cited each other",
     a: {
@@ -70,6 +73,7 @@ export const CASES: CaseDef[] = [
   },
   {
     id: "migraine-magnesium",
+    role: "held-out",
     title: "Magnesium and migraine",
     subtitle: "Swanson 1988: eleven neglected connections",
     a: {
@@ -118,17 +122,22 @@ export function getCase(id: string): CaseDef {
   return c;
 }
 
-/** Retrieval settings shared by all cases (fixed before looking at results). */
+/** Retrieval settings shared by all cases (protocol v2, fixed before any v2 result). */
 export const RETRIEVAL = {
   /** Every literature filter is restricted to PubMed-indexed works. */
   baseFilter: "indexed_in:pubmed",
-  /** Number of B terms whose own literature is fetched for open discovery. */
-  expandTopB: 30,
-  /** Seeded sample size of each B literature (pre-cutoff). */
-  bSample: 400,
-  /** Background sample (PubMed-indexed works) for IDF and the hub cap. */
-  background: { sample: 10000, seed: 42, years: "1960-1987" },
+  /** Number of B terms whose complete literature is fetched for open discovery. */
+  expandTopB: 20,
+  /** A B literature larger than this (pre-cutoff) is skipped, not sampled. */
+  bMaxWorks: 4000,
+  bSelect: "id,title,publication_year,doi,mesh,abstract_inverted_index",
+  /** Unmerged title phrases are kept when at least this many works of the case mention them. */
+  titleMinDf: 5,
+  /** Background: seeded sample of PubMed-indexed works from 1960 to each case's cutoff. */
+  background: { sample: 10000, seed: 42, fromYear: 1960 },
   seed: 42,
+  /** Cap on the full-B-literature step across all cases (USD). */
+  bStepCapUsd: 0.40,
 };
 
 /**

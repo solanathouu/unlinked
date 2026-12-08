@@ -7,7 +7,7 @@ import { RANKING } from "./cases.ts";
 import type { Corpus, CorpusWork } from "./corpus.ts";
 import type { EdgeRec, GraphData, TermRec } from "./graph.ts";
 import { writeStore } from "./graph.ts";
-import { CLOSED_LIMIT, OPEN_LIMIT, closedDiscovery, compareRankings, openDiscovery, runQuery } from "./discovery.ts";
+import { CLOSED_LIMIT, FROZEN, OPEN_LIMIT, closedDiscovery, compareRankings, openDiscovery, runQuery } from "./discovery.ts";
 import { round, wilson } from "./stats.ts";
 
 const key = (x: string, y: string) => (x < y ? `${x}|${y}` : `${y}|${x}`);
@@ -27,9 +27,13 @@ export function writeSnapshot(c: CaseDef, corpus: Corpus, g: GraphData, fullConn
     if (e) edges.set(key(x, y), e);
   };
   // 1. Every edge of A (B candidates, "already linked" check, the A-C reveal edge).
-  for (const b of adjA.keys()) addEdge(A, b);
+  // Lossless reduction: an A neighbor matters only if it can be a B (edge with >= 2 works) or a
+  // C candidate / closed B under the semantic restriction (mech, or any term when it is off).
+  const useful = (x: string) => adjA.get(x)!.n >= 2 || !FROZEN.semantic || g.terms.get(x)!.mech;
+  const asB = (x: string) => adjA.get(x)!.n >= 2;
+  for (const b of adjA.keys()) if (useful(b)) addEdge(A, b);
   // 2. Every C-B edge with B a neighbor of A (closed discovery is then exact on the snapshot).
-  for (const b of adjA.keys()) addEdge(C, b);
+  for (const b of adjA.keys()) if (useful(b)) addEdge(C, b);
 
   const evidenceEdges = new Set<string>();
   if (adjA.has(C)) evidenceEdges.add(key(A, C));
@@ -40,7 +44,7 @@ export function writeSnapshot(c: CaseDef, corpus: Corpus, g: GraphData, fullConn
     for (const r of closed) { evidenceEdges.add(key(A, r.b)); evidenceEdges.add(key(r.b, C)); }
     for (const r of open) {
       // 3. Every B-C' edge of a ranked candidate C' (its score is then exact on the snapshot).
-      for (const b of adjA.keys()) addEdge(b, r.c);
+      for (const b of adjA.keys()) if (asB(b)) addEdge(b, r.c);
       for (const p of r.paths.slice(0, RANKING.pathsPerCandidate)) { evidenceEdges.add(key(A, p.b)); evidenceEdges.add(key(p.b, r.c)); }
     }
     byYear[String(year)] = {
@@ -79,7 +83,7 @@ export function writeSnapshot(c: CaseDef, corpus: Corpus, g: GraphData, fullConn
   for (const w of workList) for (const t of w.terms) if (termIds.has(t)) mentions.push({ from: w.id, to: t });
   const edgeList = [...edges.values()].sort((x, y) => (x.from + x.to).localeCompare(y.from + y.to));
 
-  const termRow = (t: TermRec) => ({ label: "Term", id: t.id, name: t.name, kind: t.kind, df: t.df, first_year: t.first_year, years: t.years, open_years: t.open_years, bg_df: t.bg_df, idf: round(t.idf, 12), hub: t.hub });
+  const termRow = (t: TermRec) => ({ label: "Term", id: t.id, name: t.name, kind: t.kind, df: t.df, first_year: t.first_year, years: t.years, open_years: t.open_years, bg_df: t.bg_df, idf: round(t.idf, 12), hub: t.hub, mech: t.mech });
   const nodes = [
     ...terms.map(termRow),
     ...workList.map((w) => ({ label: "Work", id: w.id, title: w.title, year: w.year, doi: w.doi, lits: w.lits, open: w.lits.some((l) => l !== "c") })),
@@ -111,12 +115,12 @@ export function writeSnapshot(c: CaseDef, corpus: Corpus, g: GraphData, fullConn
     notes: [
       "Ranking: transparent heuristic (closed: idf(B) * min(P(B|A), P(B|C)); open: idf(C) * sum over B of min(P(B|A), P(C|B))). No calibrated model yet: p, lo, hi are null and abstain is false.",
       `Ranked years: ${years[0]} to ${c.cutoff_year}. Literatures are fetched up to ${c.cutoff_year}; after it, only works matching both A and C (the reveal) are added, so counts after ${c.cutoff_year} are not complete.`,
-      "Terms are MeSH descriptors only (check tags and generic study-design descriptors removed); A and C also match by title pattern.",
+      `Method ${FROZEN.semantic ? "v2c" : "v2"} (docs/specs/2026-12-08-swanson-protocol.md): terms are MeSH descriptors (check tags and generic descriptors removed) plus title phrases (1 to 3 words, merged into MeSH when names match, unmerged ones kept if >= 5 works); A and C also match by title pattern. Complete B literatures for the top 20 B terms of A (<= 4000 works each).${FROZEN.semantic ? " Semantic restriction: B and C must be MeSH terms in tree categories D, G, F01, F02 or C23 (Term.mech)." : ""}`,
       "Open discovery counts only the open corpus (open_years: works retrieved through A, B or the reveal); the C literature is used by closed discovery only, so the known answer cannot leak into the open ranking.",
       `IDF and hubs come from a seeded sample of PubMed-indexed works (${corpus.background.n} with MeSH up to ${c.cutoff_year}); a hub is a term in more than ${RANKING.hubShare * 100}% of them.`,
       "wilson_ab and wilson_bc are 95% Wilson intervals of P(B|A) = n_ab / df_A and P(C|B) = n_bc / df_B (open corpus).",
       `Evidence: at most ${RANKING.evidencePerEdge} works per shown edge (earliest and most recent); titles only, most works before 1990 have no abstract.`,
-      "Extra properties beyond the contract: Term.first_year, years, open_years, bg_df, idf, hub; CO_OCCURS.open_years; Work.lits, open.",
+      "Extra properties beyond the contract: Term.first_year, years, open_years, bg_df, idf, hub, mech; CO_OCCURS.open_years; Work.lits, open.",
     ],
   };
   writeFileSync(`${dir}/manifest.json`, JSON.stringify(manifest, null, 2) + "\n");

@@ -1,14 +1,18 @@
 // npm run build:data [case-id ...]
-// Fetch (or read from the data/raw cache) the OpenAlex literatures of each case, build the
-// full Relate store data/raw/<case>-full.rl (gitignored), the browser snapshot
-// data/snapshots/<case>/ with replay.json, and the compact store data/<case>.rl built from the
-// snapshot (same answers to the named queries for the ranked years; committed).
-import { mkdirSync, writeFileSync, statSync } from "node:fs";
+// Fetch (or read from the data/raw cache) the OpenAlex literatures of each case (method v2,
+// docs/specs/2026-12-08-swanson-protocol.md), build the full Relate store
+// data/raw/<case>-full.rl (gitignored), the browser snapshot data/snapshots/<case>/ with
+// replay.json, and the compact store data/<case>.rl built from the snapshot (same answers to
+// the named queries for the ranked years; committed). replay.json keeps the frozen
+// "replay-v1" block untouched and rewrites "replay-v2".
+import { existsSync, mkdirSync, readFileSync, writeFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { CASES, getCase } from "./cases.ts";
+import { CASES, RETRIEVAL, getCase } from "./cases.ts";
 import { OpenAlexClient } from "./openalex.ts";
-import { buildCorpus, coverage, fetchBackground } from "./corpus.ts";
+import type { Budget } from "./corpus.ts";
+import { buildCorpus, coverage } from "./corpus.ts";
 import { buildGraphData, storeInputFromCorpus, writeStore } from "./graph.ts";
+import { ensureTrees, loadTree } from "./meshtree.ts";
 import { printReplay, replayCase } from "./replay.ts";
 import { writeSnapshot } from "./snapshot.ts";
 
@@ -21,20 +25,22 @@ const client = new OpenAlexClient({ cacheDir: `${ROOT}data/raw`, apiKey: process
 const ids = process.argv.slice(2);
 const cases = ids.length ? ids.map(getCase) : CASES;
 const t0 = Date.now();
-log("background sample...");
-const bg = await fetchBackground(client);
-log(`  ${bg.length} background works`);
+const budget: Budget = { bStepUsd: 0, capUsd: RETRIEVAL.bStepCapUsd };
+const treePath = `${ROOT}data/mesh-tree.json`;
 
 for (const c of cases) {
-  log(`\n# ${c.id}`);
-  const corpus = await buildCorpus(c, client, bg, log);
+  log(`\n# ${c.id} (${c.role})`);
+  const corpus = await buildCorpus(c, client, budget, log);
   const cov = coverage(corpus);
   log(`  works: ${corpus.works.length}; background works with MeSH <= ${c.cutoff_year}: ${corpus.background.n}`);
   for (const [lit, v] of Object.entries(cov)) {
     log(`  lit ${lit}: ${v.works} works, MeSH ${(100 * v.with_mesh / v.works).toFixed(1)}%, abstract ${(100 * v.with_abstract / v.works).toFixed(1)}%`);
   }
-  const g = buildGraphData(corpus, [c.a.id, c.c.id]);
-  log(`  graph: ${g.terms.size} terms, ${g.edges.length} co-occurrence pairs`);
+  const meshUis = new Set<string>();
+  for (const w of corpus.works) for (const t of w.terms) if (t.startsWith("mesh:")) meshUis.add(t.slice(5));
+  await ensureTrees([...meshUis], treePath, log);
+  const g = buildGraphData(corpus, [c.a.id, c.c.id], loadTree(treePath));
+  log(`  graph: ${g.terms.size} terms (${[...g.terms.values()].filter((t) => t.kind === "title").length} title), ${g.edges.length} co-occurrence pairs`);
   const storePath = `${ROOT}data/raw/${c.id}-full.rl`; // gitignored, too large to commit
   const t1 = Date.now();
   const { db, conn } = writeStore(storePath, storeInputFromCorpus(corpus, g));
@@ -45,18 +51,25 @@ for (const c of cases) {
   mkdirSync(snapDir, { recursive: true });
   const compactPath = `${ROOT}data/${c.id}.rl`;
   const snap = writeSnapshot(c, corpus, g, conn, snapDir, compactPath, log);
-  writeFileSync(`${snapDir}/replay.json`, JSON.stringify({
+  const replayPath = `${snapDir}/replay.json`;
+  const previous = existsSync(replayPath) ? JSON.parse(readFileSync(replayPath, "utf8")) : {};
+  const out: Record<string, unknown> = {};
+  if (previous["replay-v1"]) out["replay-v1"] = previous["replay-v1"];
+  out["replay-v2"] = {
     ...replay,
     command: `npm run build:data -- ${c.id}  (or, from the committed store: npm run swanson -- ${c.id})`,
     coverage: cov,
     expanded_b: corpus.expanded,
     filters: corpus.filters,
     background: { works_with_mesh: corpus.background.n, years: corpus.background.years },
+    b_step_cost_usd: Math.round(corpus.bStepCostUsd * 1e4) / 1e4,
     snapshot_check: snap.check,
-  }, null, 2) + "\n");
+  };
+  writeFileSync(replayPath, JSON.stringify(out, null, 2) + "\n");
   conn.close();
   db.close();
   log(`  full store ${(statSync(storePath).size / 1e6).toFixed(1)} MB (data/raw, not committed); compact store data/${c.id}.rl ${(statSync(compactPath).size / 1e6).toFixed(1)} MB`);
 }
 
-log(`\nOpenAlex: ${client.stats.calls} calls, ${client.stats.cacheHits} cache hits, cost $${client.stats.costUsd.toFixed(4)} (this run); ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+log(`\nFull-B-literature step: $${budget.bStepUsd.toFixed(4)} of $${budget.capUsd} cap`);
+log(`OpenAlex: ${client.stats.calls} calls, ${client.stats.cacheHits} cache hits, cost $${client.stats.costUsd.toFixed(4)} (this run); ${((Date.now() - t0) / 1000).toFixed(0)} s`);

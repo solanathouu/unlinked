@@ -30,12 +30,16 @@ function syntheticCorpus(): Corpus {
   const df = new Map<string, number>();
   for (let i = 0; i < 40; i++) df.set(noise[i], i % 7); // varied idf; no hubs
   df.set("mesh:N00", 200); // a hub (> 2% of 1000)
-  return { caseId: "synthetic", works, names, background: { n: 1000, df, years: "test" }, expanded: [], filters: {} };
+  return { caseId: "synthetic", works, names, kinds: new Map(), background: { n: 1000, df, years: "test" }, expanded: [], filters: {}, bStepCostUsd: 0 };
 }
 
 test("named Cypher queries give the same rankings as the TypeScript implementation", () => {
   const corpus = syntheticCorpus();
-  const g = buildGraphData(corpus, ["mesh:A", "mesh:C"]);
+  // Semantic categories: bridges and half of the noise terms are mechanism-like (G09).
+  const trees: Record<string, string[]> = { A: ["C14"], C: ["D10"] };
+  for (const b of ["B1", "B2", "B3", "B4"]) trees[b] = ["G09"];
+  for (let i = 0; i < 40; i++) trees[`N${String(i).padStart(2, "0")}`] = i % 2 ? ["C14"] : ["G09"];
+  const g = buildGraphData(corpus, ["mesh:A", "mesh:C"], trees);
   assert.ok(g.terms.get("mesh:N00")!.hub);
   const { db, conn } = writeStore(":memory:", storeInputFromCorpus(corpus, g));
   for (const year of [1980, 1985]) {

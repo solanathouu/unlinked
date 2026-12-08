@@ -80,3 +80,67 @@ export function meshNameToQuery(name: string): string {
   n = n.replace(/[",]/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
   return `"${n}"`;
 }
+
+// ---------------------------------------------------------------------------------------
+// Title terms (protocol v2, docs/specs/2026-12-08-swanson-protocol.md, item 2).
+
+/** English function words plus generic research words; an n-gram containing one is dropped. */
+export const STOP_WORDS: ReadonlySet<string> = new Set((
+  "a an the and or but nor not no of in on at to for from by with without within into onto over under " +
+  "between among during before after about against through via per than then as is are was were be been " +
+  "being has have had do doe did its it this that these those their there which who whom whose what when " +
+  "where why how all any both each few more most other some such only own same so too very can will " +
+  "may might must should would could also using use used versus vs new old non one two three four five " +
+  "first second third i ii iii iv v " +
+  // generic research words
+  "study studie effect influence role case report patient subject human man men woman women child " +
+  "children adult rat mouse mice dog cat rabbit animal treatment therapy result finding analysis " +
+  "evaluation assessment observation investigation experience review clinical experimental preliminary " +
+  "trial comparison comparative relation relationship association change level value factor aspect " +
+  "problem method technique measurement determination response action mechanism part type form " +
+  "group series note letter editorial comment reply further current recent possible significance " +
+  "following induced related associated certain various different increased decreased high low " +
+  "normal acute chronic primary secondary report reported year month day week"
+).split(/\s+/).filter(Boolean));
+
+/** Lemmatize one lower-cased token (protocol rule). */
+export function lemma(tok: string): string {
+  if (tok.length > 4 && tok.endsWith("ies")) return tok.slice(0, -3) + "y";
+  if (tok.endsWith("sses")) return tok.slice(0, -2);
+  if (tok.length > 3 && tok.endsWith("s") && !/(ss|us|is|as)$/.test(tok)) return tok.slice(0, -1);
+  return tok;
+}
+
+export function tokenize(text: string): string[] {
+  return text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map(lemma);
+}
+
+/** Distinct normalized 1- to 3-gram phrases of a title. */
+export function titlePhrases(title: string | null | undefined): string[] {
+  if (!title) return [];
+  const toks = tokenize(title);
+  const ok = toks.map((t) => !STOP_WORDS.has(t) && !/^\d+$/.test(t));
+  const out = new Set<string>();
+  for (let i = 0; i < toks.length; i++) {
+    for (let n = 1; n <= 3 && i + n <= toks.length; n++) {
+      let good = true;
+      for (let k = i; k < i + n; k++) if (!ok[k]) { good = false; break; }
+      if (!good) break;
+      if (n === 1 && toks[i].length < 3) continue;
+      out.add(toks.slice(i, i + n).join(" "));
+    }
+  }
+  return [...out];
+}
+
+/** Normalized MeSH name, comparable with title phrases ("Fatty Acids, Unsaturated" -> "unsaturated fatty acid"). */
+export function normalizeMeshName(name: string): string {
+  let n = name.replace(/\(.*?\)/g, " ").trim();
+  const parts = n.split(", ").map((s) => s.trim()).filter(Boolean);
+  if (parts.length === 2) n = `${parts[1]} ${parts[0]}`;
+  return tokenize(n).join(" ");
+}
+
+export function titleTermId(phrase: string): string {
+  return `title:${phrase}`;
+}

@@ -2,6 +2,7 @@
 // Graph model (docs/specs/2026-12-08-data-contract.md) plus these extra properties:
 //   Term.years / Term.open_years: one entry per mentioning work (all works / open corpus),
 //   Term.bg_df: works mentioning the term in the background sample; Term.idf, Term.hub derived from it,
+//   Term.mech: MeSH-backed and in a mechanism-like tree category (protocol v2),
 //   CO_OCCURS.open_years: like `years`, restricted to the open corpus (no C literature),
 //   Work.lits: retrieval routes ("a", "c", "b", "reveal"), Work.open: in the open corpus.
 import { createRequire } from "node:module";
@@ -10,6 +11,8 @@ import type { Corpus, CorpusWork } from "./corpus.ts";
 import { isOpen } from "./corpus.ts";
 import { RANKING } from "./cases.ts";
 import { idf } from "./stats.ts";
+import type { TreeMap } from "./meshtree.ts";
+import { isMechanism } from "./meshtree.ts";
 
 const require = createRequire(import.meta.url);
 export const { Database } = require("@relate/relate") as { Database: any };
@@ -27,6 +30,8 @@ export type TermRec = {
   idf: number;
   /** bg_df > RANKING.hubShare * bgN: never used as B or C */
   hub: boolean;
+  /** MeSH-backed term in a mechanism-like tree category (protocol v2 item 4) */
+  mech: boolean;
 };
 
 export type EdgeRec = {
@@ -51,7 +56,7 @@ export type GraphData = {
  * touch a seed (A or C): every ranking needs >= 2 works on each edge it uses, and the
  * "never linked to A" test reads the edges of A, which are all kept. Lossless for the queries.
  */
-export function buildGraphData(corpus: Corpus, seeds: string[]): GraphData {
+export function buildGraphData(corpus: Corpus, seeds: string[], trees: TreeMap = {}): GraphData {
   const terms = new Map<string, TermRec>();
   const pairs = new Map<string, EdgeRec>();
   for (const w of corpus.works) {
@@ -60,8 +65,9 @@ export function buildGraphData(corpus: Corpus, seeds: string[]): GraphData {
       let rec = terms.get(t);
       if (!rec) {
         rec = {
-          id: t, name: corpus.names.get(t) ?? t, kind: "mesh", df: 0, first_year: w.year,
+          id: t, name: corpus.names.get(t) ?? t, kind: corpus.kinds.get(t) ?? "mesh", df: 0, first_year: w.year,
           years: [], open_years: [], bg_df: corpus.background.df.get(t) ?? 0, idf: 0, hub: false,
+          mech: t.startsWith("mesh:") && isMechanism(trees[t.slice(5)]),
         };
         terms.set(t, rec);
       }
@@ -137,7 +143,7 @@ export function writeStore(path: string, input: StoreInput): any {
   const conn = db.connect();
   for (const s of SCHEMA) conn.query(s);
   batched(conn,
-    "UNWIND $rows AS r CREATE (:Term {id: r.id, name: r.name, kind: r.kind, df: r.df, first_year: r.first_year, years: r.years, open_years: r.open_years, bg_df: r.bg_df, idf: r.idf, hub: r.hub})",
+    "UNWIND $rows AS r CREATE (:Term {id: r.id, name: r.name, kind: r.kind, df: r.df, first_year: r.first_year, years: r.years, open_years: r.open_years, bg_df: r.bg_df, idf: r.idf, hub: r.hub, mech: r.mech})",
     input.terms);
   batched(conn,
     "UNWIND $rows AS r CREATE (:Work {id: r.id, title: r.title, year: r.year, doi: r.doi, lits: r.lits, open: r.open})",

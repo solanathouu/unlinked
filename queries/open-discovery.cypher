@@ -6,7 +6,9 @@
 //   score(C) = idf(C) * sum over B of min(P(B|A), P(C|B)), with
 //   P(B|A) = n_ab / df_a and P(C|B) = n_bc / df_b counted on the open corpus (open_years:
 //   works not retrieved only through the C literature), idf from a background PubMed sample.
-// Rules: B and C are not hubs; n_ab >= 2; n_bc >= 2; C mentioned in >= 3 works up to $year.
+// Rules: B and C are not hubs; C is a mechanism-like MeSH term (c.mech: tree D, G, F01, F02
+//   or C23; method v2c, docs/specs/2026-12-08-swanson-protocol.md); n_ab >= 2; n_bc >= 2;
+//   C mentioned in >= 3 works up to $year.
 MATCH (a:Term {id: $a})
 OPTIONAL MATCH (a)-[r0:CO_OCCURS]-(x:Term)
 WHERE r0.first_year <= $year
@@ -18,7 +20,7 @@ WITH a, linked, df_a, b, size([y IN r1.open_years WHERE y <= $year]) AS n_ab
 WHERE n_ab >= 2
 WITH a, linked, df_a, b, n_ab, size([y IN b.open_years WHERE y <= $year]) AS df_b
 MATCH (b)-[r2:CO_OCCURS]-(c:Term)
-WHERE c <> a AND r2.first_year <= $year AND NOT c.hub AND NOT c.id IN linked
+WHERE c <> a AND r2.first_year <= $year AND NOT c.hub AND c.mech AND NOT c.id IN linked
   AND size([y IN c.open_years WHERE y <= $year]) >= 3
 WITH df_a, b, n_ab, df_b, c, size([y IN r2.open_years WHERE y <= $year]) AS n_bc
 WHERE n_bc >= 2

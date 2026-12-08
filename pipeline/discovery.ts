@@ -35,11 +35,20 @@ export const OPEN_LIMIT = 50;
 
 export type ClosedRow = { b: string; name: string; score: number; n_ab: number; n_bc: number; p_ab: number; p_bc: number };
 
-/** Options exist only for the sensitivity diagnostics in replay.json; defaults = the query. */
-export function closedDiscovery(g: GraphData, a: string, c: string, year: number,
-  opts: { minSupport?: number; useIdf?: boolean } = {}): ClosedRow[] {
+/**
+ * The method frozen on the development case (protocol v2, "Freezing the method"); the named
+ * queries implement exactly this variant. `semantic` = variant c (B and C must be `mech`).
+ */
+export const FROZEN = { semantic: true };
+
+export type Scoring = "wl-idf" | "count" | "plain";
+export type ClosedOpts = { minSupport?: number; scoring?: Scoring; semantic?: boolean };
+
+/** Defaults = the frozen method; other options are variants and baselines for replay.json. */
+export function closedDiscovery(g: GraphData, a: string, c: string, year: number, opts: ClosedOpts = {}): ClosedRow[] {
   const minSupport = opts.minSupport ?? CLOSED_MIN_SUPPORT;
-  const useIdf = opts.useIdf ?? true;
+  const scoring = opts.scoring ?? "wl-idf";
+  const semantic = opts.semantic ?? FROZEN.semantic;
   const ta = g.terms.get(a), tc = g.terms.get(c);
   if (!ta || !tc) return [];
   const dfA = countUpTo(ta.years, year), dfC = countUpTo(tc.years, year);
@@ -50,11 +59,13 @@ export function closedDiscovery(g: GraphData, a: string, c: string, year: number
     const e2 = nbC.get(b);
     if (!e2 || b === c) continue;
     const tb = g.terms.get(b)!;
-    if (e1.first_year > year || e2.first_year > year || tb.hub) continue;
+    if (e1.first_year > year || e2.first_year > year || tb.hub || (semantic && !tb.mech)) continue;
     const nAB = countUpTo(e1.years, year), nBC = countUpTo(e2.years, year);
     if (nAB < minSupport || nBC < minSupport) continue;
     const pAB = nAB / dfA, pBC = nBC / dfC;
-    rows.push({ b, name: tb.name, score: round12((pAB < pBC ? pAB : pBC) * (useIdf ? tb.idf : 1)), n_ab: nAB, n_bc: nBC, p_ab: pAB, p_bc: pBC });
+    const wl = pAB < pBC ? pAB : pBC;
+    const score = scoring === "count" ? nAB + nBC : scoring === "plain" ? round12(wl) : round12(wl * tb.idf);
+    rows.push({ b, name: tb.name, score, n_ab: nAB, n_bc: nBC, p_ab: pAB, p_bc: pBC });
   }
   rows.sort((x, y) => y.score - x.score || (x.b < y.b ? -1 : 1));
   return rows;
@@ -64,7 +75,8 @@ export type OpenPath = { b: string; name: string; n_ab: number; n_bc: number; df
 export type OpenRow = { c: string; name: string; score: number; n_paths: number; paths: OpenPath[] };
 
 /** Full open-discovery list (no limit). Paths sorted by weakest link, strongest first. */
-export function openDiscovery(g: GraphData, a: string, year: number): OpenRow[] {
+export function openDiscovery(g: GraphData, a: string, year: number, opts: { semantic?: boolean } = {}): OpenRow[] {
+  const semantic = opts.semantic ?? FROZEN.semantic;
   const ta = g.terms.get(a);
   if (!ta) return [];
   const nbA = g.adj.get(a) ?? new Map<string, EdgeRec>();
@@ -81,7 +93,7 @@ export function openDiscovery(g: GraphData, a: string, year: number): OpenRow[] 
     for (const [c, e2] of g.adj.get(b)!) {
       if (c === a || e2.first_year > year || linked.has(c)) continue;
       const tc = g.terms.get(c)!;
-      if (tc.hub || countUpTo(tc.open_years, year) < OPEN_MIN_DF_C) continue;
+      if (tc.hub || (semantic && !tc.mech) || countUpTo(tc.open_years, year) < OPEN_MIN_DF_C) continue;
       const nBC = countUpTo(e2.open_years, year);
       if (nBC < OPEN_MIN_BC) continue;
       const pAB = nAB / dfA, pBC = nBC / dfB;
