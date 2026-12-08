@@ -40,3 +40,5 @@ One query per file, header comment with name, params and what it returns. The sa
 - `Work`: `lits` (which literatures it was fetched for), `open` (bool, part of the open corpus).
 - `rankings.json` open rows: `score`, `n_paths`. Wilson intervals are 95%.
 - Size caps: < 8 MB per snapshot, < 40 MB of committed data in total.
+- G1 v2 (2026-12-08): `Term.kind` may be `title` (id `title:<normalized phrase>`); `Term.mech` (bool) marks mechanism-like terms (MeSH tree categories, see docs/specs/2026-12-08-swanson-protocol.md); named queries filter B and C on `mech`.
+- `.rl` stores are not committed: `node pipeline/cli.ts store` rebuilds them from the snapshots, no key needed.
