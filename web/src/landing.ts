@@ -151,7 +151,8 @@ function frame(now = performance.now()) {
   const p = progress();
   shown += (p - shown) * (forced !== null || reduce ? 1 : 0.12);
   const year = yearAt(shown);
-  const phone = W < 760, out = Math.min(1, shown * 16);
+  // Reduced motion: the finished print beside the headline, nothing moves.
+  const phone = W < 760, out = reduce && forced === null ? 0 : Math.min(1, shown * 16);
   cx.globalCompositeOperation = "source-over";
   cx.fillStyle = cx.createPattern(paperPat, "repeat")!; cx.fillRect(0, 0, W, H);
 
@@ -160,9 +161,9 @@ function frame(now = performance.now()) {
   const cCtl = [(cStart[0] + cEnd[0]) / 2, Math.min(cStart[1], cEnd[1]) - IH * 0.34];
   const qb = (t: number, a: number, c: number, b: number) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * c + t * t * b;
   const cdx = qb(meet, cStart[0], cCtl[0], cEnd[0]), cdy = qb(meet, cStart[1], cCtl[1], cEnd[1]);
-  const minX = Math.min(0, IW * 0.52 + cdx), maxX = Math.max(IW * 0.5, IW * 0.99 + cdx), minY = 0, maxY = Math.max(IH, IH + cdy);
+  const minX = Math.min(0, IW * 0.52 + cdx), maxX = Math.max(IW * 0.5, IW * 0.99 + cdx), minY = 0, maxY = Math.max(IH, IH + cdy) + (phone ? IH * 0.26 : 0);
   const cw = maxX - minX, ch = maxY - minY;
-  const leadIn = ss(year, 1990.1, 1990.35);
+  const leadIn = reduce && forced === null ? 0 : ss(year, 1990.1, 1990.35);
   const box0 = phone ? { x: 10, y: out ? H * 0.17 : H * 0.62, w: W - 20, h: out ? H * 0.58 : H * 0.36 }
     : { x: lerp(W * 0.42, W * 0.05, out), y: lerp(108, 100, out), w: lerp(W * 0.56, W * 0.74, out), h: lerp(H - 170, H - 250, out) };
   const box = phone ? box0 : { x: lerp(box0.x, W * 0.03, leadIn), y: box0.y, w: lerp(box0.w, W * 0.58, leadIn), h: box0.h };
@@ -189,7 +190,7 @@ function frame(now = performance.now()) {
   // Shared terms (closed-discovery bridges with a rank), each appearing in the year it is first printed on both sides.
   const fs = phone ? 54 : 42;
   const pX = phone ? IW * 0.26 : IW * 0.17, pY = phone ? IH * 0.04 : IH * 0.03;
-  const bX = phone ? IW * 0.26 : IW * 0.80, bY = phone ? IH * 1.06 : IH * 1.04;
+  const bX = phone ? IW * 0.26 : IW * 0.80, bY = phone ? IH * 1.74 : IH * 1.04;
   const away = ss(meet, 0.05, 0.45), onto = ss(meet, 0.55, 0.95);
   const shared = D.bridges.filter((b) => b.shared_from !== null && b.term).sort((x, y) => x.shared_from! - y.shared_from!);
   shared.forEach((b, k) => {
@@ -242,7 +243,7 @@ function frame(now = performance.now()) {
   D.reveal.forEach((w, k) => {
     const a = ss(year, w.year + 0.2, w.year + 0.6); if (!a) return;
     const [x, y] = P(0);
-    const dx = x + 30 + k * (phone ? 110 : 60), dy = y + 30;
+    const dx = x + 30 + k * (phone ? 120 : 96), dy = y + 30;
     cx.globalCompositeOperation = "multiply"; cx.fillStyle = rgba(VIOLET, .95 * a);
     cx.beginPath(); cx.arc(dx, dy, 14, 0, Math.PI * 2); cx.fill();
     word(String(w.year), dx, dy + 44, 0, VIOLET, .95 * a, `500 ${phone ? 30 : 20}px "Martian Mono"`);
@@ -268,12 +269,12 @@ function frame(now = performance.now()) {
   const hero = $("hero");
   hero.style.opacity = String(1 - out); hero.style.transform = `translateY(${-out * 30}px)`; hero.style.pointerEvents = out > .5 ? "none" : "auto";
   hero.setAttribute("aria-hidden", out > .5 ? "true" : "false");
-  const lead = phone ? ss(year, 1990.38, 1990.55) : ss(year, 1990.1, 1990.35);
+  const lead = reduce && forced === null ? 0 : phone ? ss(year, 1990.38, 1990.55) : ss(year, 1990.1, 1990.35);
   $("clock").style.opacity = String(out * (1 - lead));
   const leadEl = $("lead");
   leadEl.style.opacity = String(lead); leadEl.style.pointerEvents = lead > .5 ? "auto" : "none";
   if (!phone) leadEl.style.transform = `translateY(calc(-50% + ${(1 - lead) * 24}px))`;
-  $("cap").style.opacity = String(1 - lead);
+  $("cap").style.opacity = String(reduce && forced === null ? 0 : 1 - lead);
   if (phone) $("cap").style.visibility = out < .5 ? "hidden" : "visible";
   if (!reduce && forced === null) requestAnimationFrame(frame);
 }
