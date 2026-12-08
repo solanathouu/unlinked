@@ -312,9 +312,10 @@ function renderList() {
     $("list-sub").innerHTML = `Terms printed with both ${esc(A().name)} and ${esc(C().name)} up to ${S.year}, at least 2 works on each side, ranked by idf times the weaker of P(B|A) and P(B|C).`;
     const meta = $("list-meta"); meta.replaceChildren();
     const left = document.createElement("span");
-    left.append(cy(plural(S.closed.length, "bridge"), () => closedSpec(`The ranked bridges as of ${S.year} (top 30), computed by the named query in this tab.`, null, null, null)), " shown, top 30");
+    left.append(cy(plural(S.closed.length, "bridge"), () => closedSpec(`The ranked bridges as of ${S.year} (top 30), computed by the named query in this tab.`, null, null, null)), " (top 30)");
     const right = document.createElement("span");
-    right.textContent = "method frozen before the held-out cases";
+    right.textContent = "frozen method";
+    right.title = "The ranking method was frozen on this case before the two held-out cases were run.";
     meta.append(left, right);
     // Swanson's own bridges, as the frozen replay ranked them at the cutoff
     const v = variant().closed;
@@ -363,7 +364,7 @@ function renderList() {
     const rows = S.rk!.by_year[String(S.year)]?.open;
     const ranked = Object.keys(S.rk!.by_year).sort();
     $("list-title").textContent = "Open discovery";
-    $("list-sub").innerHTML = `Topics never printed with ${esc(A().name)} up to ${S.year}, reached through shared terms. Model score: probability of being printed together within five years, with its 90% interval.`;
+    $("list-sub").innerHTML = `Topics never printed with ${esc(A().name)} up to ${S.year}, reached through shared terms. Ranked by the path score (right). The bar is the model score p with its 90% interval: the chance of being printed together within five years.`;
     const t = variant().open?.targets?.find((x) => x.id === C().id);
     $("list-meta").innerHTML = rows ? `<span>${plural(rows.length, "candidate")} shown, top 50</span><span>${plural(rows.filter((r) => r.abstain).length, "abstention")}</span>` : "";
     if (t) sw.innerHTML = t.rank === null
@@ -377,10 +378,8 @@ function renderList() {
         li.tabIndex = 0;
         li.className = (r.abstain ? "abs " : "") + (r.c === S.selC ? "sel" : "");
         li.innerHTML = `<span class="n">${r.rank}</span><span class="name">${esc(r.name)}</span><span class="p"></span>`
-          + (r.abstain || r.p === null ? `<div class="sub"><span>not enough evidence (${esc(r.reason.replace(/_/g, " "))})</span><span></span></div>` : intervalBar(r.lo!, r.hi!, r.p) + `<div class="sub"><span>${f2(r.lo!)} to ${f2(r.hi!)}</span><span></span></div>`);
-        const p = li.querySelector(".p")!;
-        if (r.p !== null && !r.abstain) p.append(cy(f3(r.p), () => openPSpec(r)));
-        else p.textContent = "abstains";
+          + (r.abstain || r.p === null ? `<div class="sub"><span>p: not enough evidence (${esc(r.reason.replace(/_/g, " "))})</span><span></span></div>` : intervalBar(r.lo!, r.hi!, r.p) + `<div class="sub"><span class="pp">p ${f3(r.p)} [${f2(r.lo!)}, ${f2(r.hi!)}]</span><span></span></div>`);
+        li.querySelector(".p")!.append(cy(f2(r.score), () => openPSpec(r)));
         li.querySelector(".sub span:last-child")!.append(cy(plural(r.n_paths, "path"), () => openPSpec(r)));
         li.addEventListener("click", () => selectOpen(r.c));
         li.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectOpen(r.c); } });
@@ -392,9 +391,9 @@ function renderList() {
 }
 const openPSpec = (r: OpenRow): Spec => ({
   title: r.name,
-  what: `The rank, score and path count come from this query, run here. <b>p and its interval are not Cypher</b>: they come from rankings.json, computed in Node by core/score-pairs.ts with eval/results/model-1985.json (${esc(S.rk!.model.interval)}).`,
+  what: `The rank, the path score and the path count come from this query, run here. <b>p and its interval are not Cypher</b>: they come from rankings.json, computed in Node by core/score-pairs.ts with eval/results/model-1985.json (${esc(S.rk!.model.interval)}).`,
   name: "open-discovery", params: { a: A().id, year: S.year },
-  check: (q) => { const row = q.rows.find((x) => x.c === r.c); return row ? `Row ${esc(r.c)}: n_paths = ${esc(cell(row.n_paths))}, the number shown is ${r.n_paths}.` : null; },
+  check: (q) => { const row = q.rows.find((x) => x.c === r.c); return row ? `Row ${esc(r.c)}: score = ${esc(cell(row.score))}, n_paths = ${esc(cell(row.n_paths))}; shown ${f2(r.score)} and ${r.n_paths}.` : null; },
 });
 
 // ---------------------------------------------------------------------------------------------------------

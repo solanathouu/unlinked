@@ -8,20 +8,21 @@ export const SCOREBOARD_URL = "https://github.com/solanathouu/unlinked/blob/main
 
 /** Pairs of claims shown on one ROC AUC axis: Unlinked against the named baseline of the same test. */
 const PAIRS: Array<{ label: string; sub: string; ours: string; base: string; baseName: string }> = [
-  { label: "Main benchmark", sub: "graph to 2014, links 2015 to 2019", ours: "main_auc", base: "main_pa_auc", baseName: "Preferential attachment" },
-  { label: "Hard set", sub: "popularity matched", ours: "main_hard_full", base: "main_hard_cosine", baseName: "Vector similarity" },
-  { label: "Swanson era", sub: "graph to 1979, links 1980 to 1984", ours: "era_auc", base: "era_pa_auc", baseName: "Preferential attachment" },
-  { label: "Robustness", sub: "graph to 2009, links 2010 to 2014", ours: "robust_auc", base: "", baseName: "" },
-  { label: "Transfer", sub: "vascular literature, model as is vs trained there", ours: "transfer_as_is", base: "transfer_trained", baseName: "Trained on that literature" },
+  { label: "Main benchmark", sub: "vs preferential attachment", ours: "main_auc", base: "main_pa_auc", baseName: "Preferential attachment" },
+  { label: "Hard set", sub: "vs vector similarity, popularity matched", ours: "main_hard_full", base: "main_hard_cosine", baseName: "Vector similarity" },
+  { label: "Swanson era", sub: "vs preferential attachment, 1980 to 1984", ours: "era_auc", base: "era_pa_auc", baseName: "Preferential attachment" },
+  { label: "Robustness", sub: "graph to 2009 (no baseline claim)", ours: "robust_auc", base: "", baseName: "" },
+  { label: "Transfer", sub: "as is vs trained on that literature", ours: "transfer_as_is", base: "transfer_trained", baseName: "Trained on that literature" },
 ];
 
 export const fmtClaim = (v: number) => Number.isInteger(v) ? String(v) : v < 0.1 ? v.toFixed(3) : v >= 2 ? v.toFixed(2) : v.toFixed(3);
 
 /** A dumbbell chart (SVG): one row per test, Unlinked in violet, the baseline hollow, 95% intervals in halftone. */
-export function dumbbell(claims: Claim[], width = 760): string {
+export function dumbbell(claims: Claim[], width = typeof matchMedia !== "undefined" && matchMedia("(max-width: 760px)").matches ? 470 : 760): string {
   const by = new Map(claims.map((c) => [c.id, c]));
   const rows = PAIRS.filter((p) => by.has(p.ours));
-  const lo = 0.6, hi = 1.0, left = 230, right = width - 20, rowH = 52, top = 52;
+  const narrow = width < 600;
+  const lo = 0.6, hi = 1.0, left = narrow ? 150 : 230, right = width - 20, rowH = 52, top = 52;
   const X = (v: number) => left + ((v - lo) / (hi - lo)) * (right - left);
   const H = top + rows.length * rowH + 10;
   let s = `<svg class="dumbbell" viewBox="0 0 ${width} ${H}" role="img" aria-label="ROC AUC of Unlinked against named baselines, with 95% intervals">`;
@@ -29,16 +30,18 @@ export function dumbbell(claims: Claim[], width = 760): string {
   for (let v = lo; v <= hi + 1e-9; v += 0.1) {
     s += `<line x1="${X(v)}" x2="${X(v)}" y1="${top - 8}" y2="${H - 8}" stroke="var(--rule)"/><text x="${X(v)}" y="${top - 14}" text-anchor="middle" class="tk">${v.toFixed(1)}</text>`;
   }
-  s += `<text x="${left}" y="14" class="tk">ROC AUC (higher is better), dots: value, halftone: 95% bootstrap interval. Violet: Unlinked; hollow: the comparison.</text>`;
+  s += narrow
+    ? `<text x="0" y="14" class="tk">ROC AUC, 95% interval. Violet: Unlinked; hollow: comparison.</text>`
+    : `<text x="${left}" y="14" class="tk">ROC AUC, higher is better. Violet: Unlinked. Hollow: the comparison named on the left. Halftone: 95% interval.</text>`;
   rows.forEach((r, i) => {
     const y = top + i * rowH + rowH / 2;
     const o = by.get(r.ours)!, b = r.base ? by.get(r.base) : undefined;
-    s += `<text x="0" y="${y - 3}" class="rl">${esc(r.label)}</text><text x="0" y="${y + 13}" class="rs">${esc(r.sub)}</text>`;
+    s += `<text x="0" y="${y - 3}" class="rl">${esc(r.label)}</text>` + (narrow ? "" : `<text x="0" y="${y + 13}" class="rs">${esc(r.sub)}</text>`);
     if (b) s += `<line x1="${X(Math.min(o.value, b.value))}" x2="${X(Math.max(o.value, b.value))}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-width="1.5"/>`;
     const dot = (c: Claim, ours: boolean, name: string) => {
       const ci = c.ci95 ? `<rect x="${X(c.ci95[0])}" y="${y - 7}" width="${Math.max(2, X(c.ci95[1]) - X(c.ci95[0]))}" height="14" fill="url(#${ours ? "ht" : "htb"})"/>` : "";
       const mark = ours ? `<circle cx="${X(c.value)}" cy="${y}" r="7" fill="var(--violet)"/>` : `<circle cx="${X(c.value)}" cy="${y}" r="6" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/>`;
-      const above = ours === (b ? o.value >= b.value : true);
+      const above = ours;
       const lab = `<text x="${X(c.value)}" y="${above ? y - 13 : y + 23}" text-anchor="middle" class="${ours ? "vo" : "vb"}">${fmtClaim(c.value)}</text>`;
       return `<a href="${SCOREBOARD_URL}"><title>${esc(name)}: ${fmtClaim(c.value)}${c.ci95 ? ` [${c.ci95[0].toFixed(3)}, ${c.ci95[1].toFixed(3)}]` : ""}. ${esc(c.path)}</title>${ci}${mark}${lab}</a>`;
     };

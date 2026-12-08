@@ -62,7 +62,7 @@ svg.g text { font-family: var(--sans); }
 .swanson b { color: var(--ink); font-weight: 600; }
 .swanson .sw { color: var(--violet); font-weight: 700; }
 .swanson details { margin-top: 3px; } .swanson summary { cursor: pointer; color: var(--ink); }
-ol.rank { list-style: none; flex: 1; overflow-y: auto; min-height: 0; scrollbar-width: thin; }
+ol.rank { list-style: none; flex: 1; overflow-y: auto; min-height: 0; scrollbar-width: thin; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); padding-bottom: 24px; }
 ol.rank li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; padding: 8px 18px 8px; border-bottom: 1px solid var(--rule); align-items: baseline; cursor: pointer; }
 ol.rank li:hover { background: oklch(0.955 0.02 340); }
 ol.rank li.sel { background: var(--sheet-hi); }
@@ -77,7 +77,8 @@ ol.rank li .bar .axis { position: absolute; left: 0; right: 0; top: 6px; height:
 ol.rank li .bar .iv { position: absolute; top: 0; height: 12px; background: radial-gradient(circle, oklch(0.40 0.16 300 / .85) 1.5px, transparent 1.8px) 0 0 / 5px 5px; }
 ol.rank li .bar .pt { position: absolute; top: -3px; width: 3px; height: 18px; background: var(--violet); }
 ol.rank li.abs .name { color: var(--ink-2); font-weight: 500; }
-ol.rank li.abs .p { font-size: 10.5px; color: var(--graphite); }
+ol.rank li.abs .p { font-size: 12px; color: var(--ink-2); }
+ol.rank li .sub .pp { color: var(--violet); }
 ol.rank li.empty { cursor: default; display: block; color: var(--ink-2); font-size: 13px; }
 .tag { font-family: var(--mono); font-stretch: 78%; font-size: 11px; font-weight: 500; padding: 0 5px; border-radius: 3px; white-space: nowrap; }
 .tag.sw { color: var(--paper); background: var(--violet); }
@@ -230,7 +231,7 @@ table.sb td.win .v { color: var(--violet); font-weight: 500; }
   .year .y { font-size: 64px; } .year p { max-width: 200px; font-size: 11.5px; }
   .legend { left: 12px; right: 12px; top: auto; bottom: 6px; flex-direction: row; flex-wrap: wrap; gap: 2px 10px; font-size: 10px; padding: 2px 4px; }
   .rail { border-left: 0; border-top: 1px solid var(--rule); overflow: visible; }
-  ol.rank { overflow: visible; }
+  ol.rank { overflow: visible; -webkit-mask-image: none; mask-image: none; padding-bottom: 0; }
   ol.rank.short li:nth-child(n+11):not(.more-btn) { display: none; }
   ol.rank li.more-btn { padding: 12px 18px; }
   .evbody { overflow: visible; }
