@@ -87,6 +87,7 @@ const S = {
   openPath: null as { b: string; name: string } | null,
   token: 0,
   showAll: false,
+  cutRanks: new Map<string, number>(),
 };
 const A = () => S.m!.a, C = () => S.m!.c!;
 const variant = () => { const r = S.replay!; return r.variants[r.frozen?.name ?? Object.keys(r.variants).pop()!]; };
@@ -377,7 +378,9 @@ function renderList() {
       li.setAttribute("aria-selected", String(r.b === S.selB));
       const c = conceptOf(r.name);
       const wa = wilson(r.n_ab, S.df.a), wc = wilson(r.n_bc, S.df.c);
-      li.innerHTML = `<span class="n">${i + 1}</span><span class="name">${esc(r.name)}${c ? `<span class="tag sw" title="${esc(c.concept)}">Swanson</span>` : ""}</span><span class="p"></span><div class="sub"><span class="a"></span><span class="c"></span></div>`;
+      const was = S.cutRanks.get(r.b), cy0 = S.m!.cutoff_year;
+      const delta = S.year === cy0 ? "" : was === undefined ? `<span class="dl new" title="not in the top 30 as of ${cy0}">new since ${cy0}</span>` : was !== i + 1 ? `<span class="dl ${was > i + 1 ? "up" : "down"}" title="rank ${was} as of ${cy0}">${was > i + 1 ? "up" : "down"} ${Math.abs(was - i - 1)} since ${cy0}</span>` : "";
+      li.innerHTML = `<span class="n">${i + 1}</span><span class="name">${esc(r.name)}${c ? `<span class="tag sw" title="${esc(c.concept)}">Swanson</span>` : ""}${delta}</span><span class="p"></span><div class="sub"><span class="a"></span><span class="c"></span></div>`;
       li.querySelector(".p")!.append(cy(f3(r.score), () => closedSpec(`Score of <b>${esc(r.name)}</b>: idf(B) times min(P(B|A), P(B|C)), as of ${S.year}.`, r.b, "score", r.score)));
       const sa = li.querySelector(".sub .a")!, sc = li.querySelector(".sub .c")!;
       sa.append("A ", cy(String(r.n_ab), () => closedSpec(`Works mentioning both <b>${esc(A().name)}</b> and <b>${esc(r.name)}</b> up to ${S.year} (n<sub>ab</sub>).`, r.b, "n_ab", r.n_ab)), ` [${f3(wa[0])}, ${f3(wa[1])}]`);
@@ -645,7 +648,10 @@ async function renderBrief() {
           open.className = "cy"; open.textContent = `${id} via ${bt.name}`; open.title = `Show the path ${A().name}, ${bt.name}, ${C().name} in the graph`;
           open.addEventListener("click", () => { S.evMode = "evidence"; $("ev-tab-evidence").click(); selectBridge(bt.id); });
           const replay = cy("replay", () => ({ title: `Path ${id}`, what: `The counts this sentence relies on, replayed on the store in this tab: ${esc(A().name)}, <b>${esc(bt.name)}</b>, ${esc(C().name)} as of ${S.year}.`, name: "path-replay", params: { a: A().id, b: bt.id, c: C().id, year: S.year } }));
-          cites.append(open, " ", replay, " ");
+          const chip = document.createElement("span");
+          chip.className = "chip";
+          chip.append(replay, " ", open);
+          cites.append(chip, " ");
         }
         body.append(cites);
         p.append(mark, body);
@@ -788,6 +794,9 @@ async function openCase(c: Case, want: URLSearchParams | null) {
   renderStatus();
   const yrs = await runCypher(Q_YEARS, { a: m.a.id, c: m.c!.id });
   S.years = { a: (yrs.rows.find((r) => r.id === m.a.id)?.years as number[]) ?? [], c: (yrs.rows.find((r) => r.id === m.c!.id)?.years as number[]) ?? [] };
+  // Ranks at the cutoff, so other years can show how a bridge moved.
+  const cut = await runQuery("closed-discovery", { a: m.a.id, c: m.c!.id, year: m.cutoff_year });
+  S.cutRanks = new Map((cut.rows as unknown as ClosedRow[]).map((r, i) => [r.b, i + 1]));
   const [y0, y1] = yearRange();
   const slider = $<HTMLInputElement>("year");
   slider.min = String(y0); slider.max = String(y1);

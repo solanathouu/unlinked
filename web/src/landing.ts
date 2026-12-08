@@ -8,7 +8,7 @@ import { claimList, dumbbell, type Claim } from "./claims.ts";
 type Bridge = { concept: string; term: string | null; b: string | null; rank: number | null; count_rank: number | null; n_ab: number | null; n_bc: number | null; shared_from: number | null };
 type Pair = { p: number | null; lo: number | null; hi: number | null; abstain: boolean; reason: string; after_cutoff: boolean };
 type Landing = {
-  case: string; cutoff: number; reveal_year: number; reveal_label: string; command: string; method: string;
+  case: string; cutoff: number; relate_version: string; store: { nodes: number; relationships: number }; reveal_year: number; reveal_label: string; command: string; method: string;
   a: { id: string; name: string; years: number[] }; c: { id: string; name: string; years: number[] };
   candidates: number; recall_at_10: number; count_recall_at_10: number | null; bridges: Bridge[];
   open_target: { rank: number | null; open_corpus_works_by_cutoff: number; works_with_a_by_cutoff: number; first_year_with_a: number | null } | null;
@@ -306,7 +306,7 @@ function frame(now = performance.now()) {
   leadEl.style.opacity = String(lead); leadEl.style.pointerEvents = lead > .5 ? "auto" : "none";
   if (!phone) leadEl.style.transform = `translateY(calc(-50% + ${(1 - lead) * 24}px))`;
   $("cap").style.opacity = String(reduce && forced === null ? 0 : 1 - lead);
-  if (phone) $("cap").style.visibility = out < .5 ? "hidden" : "visible";
+  $("cap").style.visibility = out < .5 && !(reduce && forced === null) ? "hidden" : "visible"; // the hero owns the first screen
   if (!reduce && forced === null) requestAnimationFrame(frame);
 }
 
@@ -318,6 +318,7 @@ function appLink(extra = "") {
 }
 
 function fillStatic() {
+  $("engine").innerHTML = `<b>Relate ${esc(D.relate_version)}</b>, compiled to WebAssembly, runs the app in your tab. This case: <b>${D.store.nodes.toLocaleString("en-US")}</b> nodes, <b>${D.store.relationships.toLocaleString("en-US")}</b> relationships. Every count in the app opens its Cypher.`;
   for (const id of ["cta", "cta2"]) ($(id) as HTMLAnchorElement).href = appLink();
   ($("lead-cta") as HTMLAnchorElement).href = appLink("&play=1"); // the last card hands its climax to the app: it plays the years
   const pair = D.pair_by_year[String(D.cutoff)];

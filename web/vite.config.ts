@@ -96,6 +96,8 @@ function landingData() {
     .sort((x, y) => x.year - y.year);
   const sb = readJson(scoreboard);
   return {
+    relate_version: relateVersion,
+    store: { nodes: nodes.length, relationships: rels.length },
     case: HERO_CASE,
     built_at: m.built_at,
     command: m.command,
