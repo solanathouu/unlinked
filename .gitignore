@@ -1,0 +1,9 @@
+node_modules/
+.env
+.env.*
+.cache/
+dist/
+web/dist/
+*.log
+.DS_Store
+data/raw/
