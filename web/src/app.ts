@@ -260,7 +260,7 @@ function renderGraph() {
     svg("circle", { cx: bx - 1.5, cy: by(i), r: rad, fill: sel ? "var(--sheet)" : "var(--paper)", stroke: "var(--pink)", "stroke-width": sel ? 3.5 : 2.4 }, node);
     svg("circle", { cx: bx + 1.5, cy: by(i) + 1, r: rad, fill: "none", stroke: "var(--blue)", "stroke-width": sel ? 3.5 : 2.4, style: "mix-blend-mode:multiply" }, node);
     const c = conceptOf(r.name);
-    const label = svg("text", { x: bx + rad + 9, y: by(i) + 4, "font-size": sel ? 14 : 12.5, "font-weight": sel || c ? 700 : 500, fill: S.selB && !sel ? "var(--ink-2)" : "var(--ink)", "paint-order": "stroke", stroke: "var(--paper)", "stroke-width": 4, "stroke-linejoin": "round" }, node);
+    const label = svg("text", { x: bx + rad + 9, y: by(i) + 4, "font-size": (sel ? 14 : 12.5) + (phone ? 1.5 : 0), "font-weight": sel || c ? 700 : 500, fill: S.selB && !sel ? "var(--ink-2)" : "var(--ink)", "paint-order": "stroke", stroke: "var(--paper)", "stroke-width": 4, "stroke-linejoin": "round" }, node);
     label.textContent = `${i + 1}. ${r.name}${c ? "  (Swanson)" : ""}`;
     const was = S.cutRanks.get(r.b);
     if (S.year !== S.m!.cutoff_year && was !== undefined && was !== i + 1) {
@@ -318,10 +318,10 @@ function renderGraph() {
     for (const w of words) { const last = lines[lines.length - 1]; if (last && (last + " " + w).length <= 14) lines[lines.length - 1] = last + " " + w; else lines.push(w); }
     const lh = phone ? 15 : 18;
     lines.forEach((l, i) => {
-      const a = svg("text", { x, y: y + i * lh, "text-anchor": anchor, "font-size": phone ? 13 : 16, "font-weight": 700, fill: "var(--ink)", "paint-order": "stroke", stroke: "var(--paper)", "stroke-width": 5 }, g);
+      const a = svg("text", { x, y: y + i * lh, "text-anchor": anchor, "font-size": phone ? 14 : 16, "font-weight": 700, fill: "var(--ink)", "paint-order": "stroke", stroke: "var(--paper)", "stroke-width": 5 }, g);
       a.textContent = l;
     });
-    const b = svg("text", { x, y: y + lines.length * lh, "text-anchor": anchor, "font-size": 11, "font-family": "Martian Mono, monospace", fill: "var(--ink-2)", "paint-order": "stroke", stroke: "var(--paper)", "stroke-width": 4 }, g);
+    const b = svg("text", { x, y: y + lines.length * lh, "text-anchor": anchor, "font-size": phone ? 12 : 11, "font-family": "Martian Mono, monospace", fill: "var(--ink-2)", "paint-order": "stroke", stroke: "var(--paper)", "stroke-width": 4 }, g);
     b.textContent = sub;
   };
   if (phone) {

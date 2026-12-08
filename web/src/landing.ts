@@ -217,7 +217,8 @@ function frame(now = performance.now()) {
   void firstA; void away; void onto; void lineGap;
   // The mechanism: Swanson's bridges B as printed nodes between the plates. Each ink path is a row of dots,
   // one per paper that names A and B (pink, from the hands) or B and C (blue, to the fish), printed in its year.
-  const gone = 1; // the bridges stay: in 1989 their rings print in both inks
+  // The bridges stay: in 1989 their rings print in both inks. While the 1986 keyline is drawn, their paths step back.
+  const gone = 1 - 0.7 * ss(year, 1986.0, 1986.6) * (1 - ss(year, 1988.9, 1989.4));
   const hA = [IW * 0.40 - off, IH * 0.48 - off * 0.4], fC = [IW * 0.76 + cdx + off, IH * 0.45 + cdy + off * 0.4];
   const mid = [(hA[0] + fC[0]) / 2, (hA[1] + fC[1]) / 2];
   const len = Math.hypot(fC[0] - hA[0], fC[1] - hA[1]) || 1;
@@ -241,7 +242,7 @@ function frame(now = performance.now()) {
     };
     row(hA, node, b.ab_years, PINK);
     row(node, fC, b.bc_years, BLUE);
-    const a = ss(year, b.shared_from!, b.shared_from! + 0.8) * gone;
+    const a = ss(year, b.shared_from!, b.shared_from! + 0.8); // the node keeps full ink; only its paths step back in 1986 to 1988
     if (a > 0) {
       cx.globalCompositeOperation = "source-over"; cx.fillStyle = `rgba(246,241,229,${a})`;
       cx.beginPath(); cx.arc(node[0], node[1], 13 * u, 0, Math.PI * 2); cx.fill();
@@ -253,8 +254,9 @@ function frame(now = performance.now()) {
       if (meet > 0) { cx.fillStyle = rgba(VIOLET, .9 * meet * a); cx.beginPath(); cx.arc(node[0], node[1], 7 * u, 0, Math.PI * 2); cx.fill(); }
       const lab = phone ? `#${b.rank}` : `${b.term!.toUpperCase()}, BRIDGE #${b.rank}`;
       const ly = node[1] + (side < 0 ? -22 : 30) * u, lf = monoFont(phone ? 13 : 12.5);
-      const la = a * (1 - ss(meet, 0, 0.4)); // labels give way to the stamp when the plates meet
+      const la = a * (1 - ss(meet, 0, 0.4)); // full labels give way to short ones when the plates meet
       if (la > 0.01) { knock(lab, node[0], ly, lf, la); word(lab, node[0], ly, 0, [50, 40, 60], .95 * la, lf); }
+      if (meet > 0.4) { const sh = `#${b.rank}`; knock(sh, node[0], ly, monoFont(13), a * ss(meet, 0.4, 0.8)); word(sh, node[0], ly, 0, VIOLET, .95 * a * ss(meet, 0.4, 0.8), monoFont(13)); }
       if (!phone && la > 0.01) { const cnt = `${nAB} | ${nBC} PAPERS`; knock(cnt, node[0], ly + 16 * u, monoFont(11.5), la); word(cnt, node[0], ly + 16 * u, 0, [50, 40, 60], .85 * la, monoFont(11.5)); }
     }
   });
@@ -292,7 +294,7 @@ function frame(now = performance.now()) {
   D.reveal.forEach((w, k) => {
     const a = ss(year, w.year + 0.2, w.year + 0.6); if (!a) return;
     const [x, y] = P(0);
-    const dx = x + 20 * u + k * 46 * u, dy = y - 70 * u;
+    const dx = x - 70 * u + k * 46 * u, dy = y - 120 * u;
     cx.globalCompositeOperation = "multiply"; cx.fillStyle = rgba(VIOLET, .95 * a);
     cx.beginPath(); cx.arc(dx, dy, 8 * u, 0, Math.PI * 2); cx.fill();
     cx.globalCompositeOperation = "source-over"; cx.fillStyle = `rgba(246,241,229,${.92 * a})`;
@@ -318,8 +320,10 @@ function frame(now = performance.now()) {
 
   const yshow = year >= 1984.5 && year < 1986.2 ? D.cutoff : year >= 1988.95 ? D.reveal_year : Math.min(Math.floor(year), 1988);
   $("year").textContent = String(yshow); $("year").className = "y" + (year >= 1988.95 ? " ink" : "");
-  const bothNow = D.reveal.filter((w) => w.year <= Math.floor(year)).length;
-  $("ylbl").textContent = year < 1984.5 ? `papers printed up to this year; with both inks: ${bothNow}` : year < 1986.2 ? "31 December: Unlinked reads up to here" : year < 1988.95 ? "inferred: a keyline, not yet a trial" : "printed together";
+  const bothNow = D.reveal.filter((w) => w.year <= Math.floor(yshow)).length;
+  $("both").textContent = String(bothNow);
+  $("both").className = bothNow ? "ink" : "";
+  $("ylbl").textContent = year < 1984.5 ? "papers printed up to this year" : year < 1986.2 ? "31 December: Unlinked reads up to here" : year < 1988.95 ? "inferred: a keyline, not yet a trial" : "printed together";
   caption(year < 1988.95 ? Math.min(year, 1988.6) : 1989);
   const hero = $("hero");
   hero.style.opacity = String(1 - out); hero.style.transform = `translateY(${-out * 30}px)`; hero.style.pointerEvents = out > .5 ? "none" : "auto";
