@@ -7,6 +7,7 @@ import { buildCorpus, sliceAt } from "./corpus.ts";
 import { buildEraBundle } from "./era.ts";
 import { lightExperiment } from "./experiment.ts";
 import { writeReport } from "./report.ts";
+import { buildScoreboard } from "./scoreboard.ts";
 
 const cmd = process.argv[2] ?? "all";
 if (!["all", "main", "transfer", "robustness", "era", "report"].includes(cmd)) {
@@ -98,7 +99,9 @@ if (cmd === "all" || cmd === "era") {
 const read = (p: string) => (existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : null);
 const main = read(RESULTS.main);
 if (main) {
-  writeReport(main, "eval/results/REPORT.md", { transfer: read(RESULTS.transfer), robustness: read(RESULTS.robustness), era: read(RESULTS.era) });
-  log("wrote eval/results/REPORT.md");
+  const extra = { transfer: read(RESULTS.transfer), robustness: read(RESULTS.robustness), era: read(RESULTS.era) };
+  writeReport(main, "eval/results/REPORT.md", extra);
+  writeFileSync("eval/results/scoreboard.json", JSON.stringify(buildScoreboard({ main, ...extra })) + "\n");
+  log("wrote eval/results/REPORT.md and eval/results/scoreboard.json");
 }
 log(`done in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
