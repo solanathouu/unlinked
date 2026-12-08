@@ -19,7 +19,7 @@ function syntheticCorpus(): Corpus {
   const bridges = ["mesh:B1", "mesh:B2", "mesh:B3", "mesh:B4"];
   const add = (terms: string[], lit: Lit, year: number) => {
     const id = `W${works.length + 1}`;
-    works.push({ id, title: id, year, doi: null, terms: [...new Set(terms)].sort(), lits: [lit], hasMesh: true, hasAbstract: false });
+    works.push({ id, title: id, year, doi: null, terms: [...new Set(terms)].sort(), lits: [lit], hasMesh: true, hasAbstract: false, abstract: null });
   };
   for (let i = 0; i < 120; i++) add(["mesh:A", ...pick(2, bridges.slice(0, 3)), ...pick(3, noise)], "a", 1975 + Math.floor(r() * 11));
   for (let i = 0; i < 80; i++) add(["mesh:C", ...pick(2, bridges.slice(1)), ...pick(3, noise)], "c", 1975 + Math.floor(r() * 11));
@@ -86,4 +86,21 @@ test("workTermIds drops check tags, dedupes descriptors and folds seeds by title
 test("meshNameToQuery inverts comma names", () => {
   assert.equal(meshNameToQuery("Fatty Acids, Unsaturated"), '"unsaturated fatty acids"');
   assert.equal(meshNameToQuery("Blood Viscosity"), '"blood viscosity"');
+});
+
+test("edge-evidence returns the evidence sentence and its term offsets", () => {
+  const { db, conn } = writeStore(":memory:", {
+    terms: [
+      { id: "mesh:A", name: "A", kind: "mesh", df: 1, first_year: 1984, years: [1984], open_years: [1984], bg_df: 0, idf: 1, hub: false, mech: true },
+      { id: "mesh:B", name: "B", kind: "mesh", df: 1, first_year: 1984, years: [1984], open_years: [1984], bg_df: 0, idf: 1, hub: false, mech: true },
+    ],
+    works: [{ id: "W1", title: "t", year: 1984, doi: null, lits: ["a"], sentence: "A raises B.", sentence_terms: ["0:1:mesh:A", "9:10:mesh:B"] }],
+    mentions: [{ from: "W1", to: "mesh:A" }, { from: "W1", to: "mesh:B" }],
+    edges: [],
+  });
+  const rows = runQuery(conn, "edge-evidence", { from: "mesh:A", to: "mesh:B", year: 1985 });
+  assert.equal(rows[0].sentence, "A raises B.");
+  assert.deepEqual(rows[0].sentence_terms, ["0:1:mesh:A", "9:10:mesh:B"]);
+  conn.close();
+  db.close();
 });

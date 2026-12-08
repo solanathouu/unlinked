@@ -11,6 +11,7 @@ import { hasAbstract, shortId } from "./openalex.ts";
 import type { Seed } from "./terms.ts";
 import { isStopDescriptor, meshNameToQuery, meshTermId, normalizeMeshName, titlePhrases, titleTermId } from "./terms.ts";
 import { idf } from "./stats.ts";
+import { reconstructAbstract } from "./sentences.ts";
 
 export type Lit = "a" | "c" | "b" | "reveal";
 
@@ -23,6 +24,8 @@ export type CorpusWork = {
   lits: Lit[];
   hasMesh: boolean;
   hasAbstract: boolean;
+  /** Abstract text rebuilt from OpenAlex's inverted index (for evidence sentences), or null. */
+  abstract: string | null;
 };
 
 export type Background = { n: number; df: Map<string, number>; years: string };
@@ -215,6 +218,7 @@ export async function buildCorpus(c: CaseDef, client: OpenAlexClient, budget: Bu
       lits: [...lits].sort() as Lit[],
       hasMesh: (raw.mesh ?? []).length > 0,
       hasAbstract: hasAbstract(raw),
+      abstract: reconstructAbstract(raw.abstract_inverted_index),
     });
   }
   works.sort((x, y) => x.id.localeCompare(y.id));
