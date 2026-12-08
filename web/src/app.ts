@@ -261,8 +261,12 @@ function renderGraph() {
     svg("circle", { cx: bx + 1.5, cy: by(i) + 1, r: rad, fill: "none", stroke: "var(--blue)", "stroke-width": sel ? 3.5 : 2.4, style: "mix-blend-mode:multiply" }, node);
     const c = conceptOf(r.name);
     const label = svg("text", { x: bx + rad + 9, y: by(i) + 4, "font-size": sel ? 14 : 12.5, "font-weight": sel || c ? 700 : 500, fill: S.selB && !sel ? "var(--ink-2)" : "var(--ink)", "paint-order": "stroke", stroke: "var(--paper)", "stroke-width": 4, "stroke-linejoin": "round" }, node);
-    const was = S.cutRanks.get(r.b), moved = S.year !== S.m!.cutoff_year && was !== undefined && was !== i + 1 ? `  ${was > i + 1 ? "up" : "down"} ${Math.abs(was - i - 1)}` : "";
-    label.textContent = `${i + 1}. ${r.name}${c ? "  (Swanson)" : ""}${moved}`;
+    label.textContent = `${i + 1}. ${r.name}${c ? "  (Swanson)" : ""}`;
+    const was = S.cutRanks.get(r.b);
+    if (S.year !== S.m!.cutoff_year && was !== undefined && was !== i + 1) {
+      const t = svg("tspan", { dx: 8, "font-family": "Martian Mono, monospace", "font-size": 10.5, "font-weight": 500, fill: was > i + 1 ? "var(--violet)" : "var(--ink-2)" }, label);
+      t.textContent = `${was > i + 1 ? "up" : "down"} ${Math.abs(was - i - 1)} since ${S.m!.cutoff_year}`;
+    }
     node.addEventListener("click", () => selectBridge(r.b));
     node.addEventListener("keydown", (e) => { if ((e as KeyboardEvent).key === "Enter" || (e as KeyboardEvent).key === " ") { e.preventDefault(); selectBridge(r.b); } });
   });

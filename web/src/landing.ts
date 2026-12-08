@@ -209,28 +209,15 @@ function frame(now = performance.now()) {
   const counting = year < 1986.2 ? ss(year, START + 1, START + 3) * (1 - ss(year, 1985.6, 1986.2)) : 0;
   const yc = Math.min(Math.floor(year), D.cutoff);
   const m = phone ? 11 : 12.5, lineGap = m * u * 1.9;
-  const head = (name: string, years: number[]) => {
-    const n = counting > 0.02 ? `${countUpTo(years, yc)} ${name.toUpperCase()} PAPERS` : "";
-    const t = firstA > 0.02 ? "SHARED TERMS" : "";
-    return n && t ? `${n}. ${t}:` : n || (t ? `${t}:` : "");
-  };
+  // One count line per plate; the bridges themselves are drawn as nodes below.
+  const head = (name: string, years: number[]) => counting > 0.02 ? `${countUpTo(years, yc)} ${name.toUpperCase()} PAPERS` : "";
   const ha = head(D.a.name, D.a.years), hb = head(D.c.name, D.c.years);
-  const ah = Math.max(counting, firstA);
-  if (ha) { knock(ha, pX, pY - fs * 0.95 - lineGap * 0.2, monoFont(m), ah); word(ha, pX, pY - fs * 0.95 - lineGap * 0.2, 0, PINK, .92 * ah, monoFont(m)); }
-  if (hb && away < 1) { knock(hb, bX, bY - fs * 0.95 - lineGap * 0.2, monoFont(m), ah * (1 - away)); word(hb, bX, bY - fs * 0.95 - lineGap * 0.2, 0, BLUE, .92 * ah * (1 - away), monoFont(m)); }
-  shared.forEach((b, k) => {
-    const a = ss(year, b.shared_from!, b.shared_from! + 1.2); if (!a) return;
-    const t = b.term!.toUpperCase();
-    const ly = pY + lineGap * 0.4 + k * fs * 1.08, lb = bY + lineGap * 0.4 + k * fs * 1.08;
-    const tf = `800 ${fs}px "Big Shoulders Display"`;
-    knock(t, pX, ly, tf, a);
-    word(t, pX - off * 0.4, ly, fs, PINK, .95 * a);
-    if (away < 1) { knock(t, bX, lb, tf, a * (1 - away)); word(t, bX + off * 0.4, lb, fs, BLUE, .95 * a * (1 - away)); }
-    if (onto > 0) word(t, pX, ly, fs, BLUE, .95 * onto);
-  });
+  if (ha) { knock(ha, pX, pY, monoFont(m), counting); word(ha, pX, pY, 0, PINK, .92 * counting, monoFont(m)); }
+  if (hb) { knock(hb, bX, bY - fs, monoFont(m), counting); word(hb, bX, bY - fs, 0, BLUE, .92 * counting, monoFont(m)); }
+  void firstA; void away; void onto; void lineGap;
   // The mechanism: Swanson's bridges B as printed nodes between the plates. Each ink path is a row of dots,
   // one per paper that names A and B (pink, from the hands) or B and C (blue, to the fish), printed in its year.
-  const gone = 1 - ss(year, 1988.95, 1989.3);
+  const gone = 1; // the bridges stay: in 1989 their rings print in both inks
   const hA = [IW * 0.40 - off, IH * 0.48 - off * 0.4], fC = [IW * 0.76 + cdx + off, IH * 0.45 + cdy + off * 0.4];
   const mid = [(hA[0] + fC[0]) / 2, (hA[1] + fC[1]) / 2];
   const len = Math.hypot(fC[0] - hA[0], fC[1] - hA[1]) || 1;
@@ -246,7 +233,7 @@ function frame(now = performance.now()) {
       const ctl = [(from[0] + to[0]) / 2 + perp[0] * side * IH * 0.05, (from[1] + to[1]) / 2 + perp[1] * side * IH * 0.05];
       const at = (t: number) => [qb(t, from[0], ctl[0], to[0]), qb(t, from[1], ctl[1], to[1])];
       const printed = sorted.filter((y) => y <= year).length;
-      cx.globalCompositeOperation = "source-over"; cx.strokeStyle = `rgba(246,241,229,${0.8 * gone * Math.min(1, printed / Math.max(3, N * 0.3))})`; cx.lineWidth = 11 * u; cx.lineCap = "round";
+      cx.globalCompositeOperation = "source-over"; cx.strokeStyle = `rgba(246,241,229,${0.45 * gone * Math.min(1, printed / Math.max(3, N * 0.3))})`; cx.lineWidth = 11 * u; cx.lineCap = "round";
       cx.beginPath(); for (let i = 0; i <= 30; i++) { const [x, y] = at(i / 30); if (i) cx.lineTo(x, y); else cx.moveTo(x, y); } cx.stroke();
       cx.globalCompositeOperation = "multiply"; cx.fillStyle = rgba(col, .95 * gone); cx.beginPath();
       sorted.forEach((y, i) => { if (y > year) return; const [x, yy] = at((i + 1) / (N + 1)); cx.moveTo(x + 2.6 * u, yy); cx.arc(x, yy, 2.6 * u, 0, Math.PI * 2); });
@@ -260,22 +247,17 @@ function frame(now = performance.now()) {
       cx.beginPath(); cx.arc(node[0], node[1], 13 * u, 0, Math.PI * 2); cx.fill();
       cx.lineWidth = 3 * u;
       cx.globalCompositeOperation = "multiply";
-      cx.strokeStyle = rgba(PINK, a); cx.beginPath(); cx.arc(node[0] - 1.6 * u, node[1], 11 * u, 0, Math.PI * 2); cx.stroke();
-      cx.strokeStyle = rgba(BLUE, a); cx.beginPath(); cx.arc(node[0] + 1.6 * u, node[1] + 1 * u, 11 * u, 0, Math.PI * 2); cx.stroke();
-      const lab = phone ? `#${b.rank}` : `${b.term!.toUpperCase()}, BRIDGE #${b.rank}`, cnt = phone ? `${nAB} | ${nBC}` : `${nAB} | ${nBC} PAPERS`;
-      const ly = node[1] + (side < 0 ? -22 : 30) * u;
-      knock(lab, node[0], ly, monoFont(phone ? 11 : 12.5), a); word(lab, node[0], ly, 0, [50, 40, 60], .95 * a, monoFont(phone ? 11 : 12.5));
-      knock(cnt, node[0], ly + 16 * u, monoFont(phone ? 10.5 : 11.5), a); word(cnt, node[0], ly + 16 * u, 0, [50, 40, 60], .85 * a, monoFont(phone ? 10.5 : 11.5));
+      const reg = 1.6 * u * (1 - meet); // misregistered until 1989, then in register: pink over blue prints violet
+      cx.strokeStyle = rgba(PINK, a); cx.beginPath(); cx.arc(node[0] - reg, node[1], 11 * u, 0, Math.PI * 2); cx.stroke();
+      cx.strokeStyle = rgba(BLUE, a); cx.beginPath(); cx.arc(node[0] + reg, node[1] + reg * 0.6, 11 * u, 0, Math.PI * 2); cx.stroke();
+      if (meet > 0) { cx.fillStyle = rgba(VIOLET, .9 * meet * a); cx.beginPath(); cx.arc(node[0], node[1], 7 * u, 0, Math.PI * 2); cx.fill(); }
+      const lab = phone ? `#${b.rank}` : `${b.term!.toUpperCase()}, BRIDGE #${b.rank}`;
+      const ly = node[1] + (side < 0 ? -22 : 30) * u, lf = monoFont(phone ? 13 : 12.5);
+      const la = a * (1 - ss(meet, 0, 0.4)); // labels give way to the stamp when the plates meet
+      if (la > 0.01) { knock(lab, node[0], ly, lf, la); word(lab, node[0], ly, 0, [50, 40, 60], .95 * la, lf); }
+      if (!phone && la > 0.01) { const cnt = `${nAB} | ${nBC} PAPERS`; knock(cnt, node[0], ly + 16 * u, monoFont(11.5), la); word(cnt, node[0], ly + 16 * u, 0, [50, 40, 60], .85 * la, monoFont(11.5)); }
     }
   });
-  if (counting > 0 && !phone) {
-    const nx = mid[0], ny = mid[1] - 10 * u, ink = [60, 40, 90];
-    const both = D.reveal.filter((w) => w.year <= yc).length;
-    knock("BOTH INKS ON ONE PAPER", nx, ny, monoFont(13), counting);
-    word("BOTH INKS ON ONE PAPER", nx, ny, 0, ink, .9 * counting, monoFont(13));
-    knock(String(both), nx, ny + 26 * u, monoFont(20), counting);
-    word(String(both), nx, ny + 26 * u, 0, ink, .9 * counting, monoFont(20));
-  }
   // 1986: Swanson's inference, a keyline from the fingertips along the fish's path; behind the fish it prints violet in 1989.
   const key = ss(year, 1986.2, 1987.4), trail = 1 - ss(year, 1989.6, 1990.0);
   const M = [IW * 0.555, IH * 0.64];
@@ -293,7 +275,7 @@ function frame(now = performance.now()) {
     }
     if (key > .9 && meet < .05) {
       const pair = D.pair_by_year[String(D.cutoff)];
-      const tx0 = phone ? IW * 0.26 : IW * 0.56, ty0 = phone ? IH * 0.02 : IH * 0.05;
+      const tx0 = phone ? IW * 0.26 : IW * 0.20, ty0 = phone ? IH * 0.02 : IH * 0.06;
       const lines = ["INFERRED, NOT YET A TRIAL"];
       if (pair?.p != null) lines.push(`AS OF ${D.cutoff}: MODEL SCORE ${f3(pair.p)}`, `90% INTERVAL ${f3(pair.lo!)} TO ${f3(pair.hi!)}`);
       const fsz = (phone ? 11.5 : 13.5) * u, lh = fsz * 1.45;
@@ -336,7 +318,8 @@ function frame(now = performance.now()) {
 
   const yshow = year >= 1984.5 && year < 1986.2 ? D.cutoff : year >= 1988.95 ? D.reveal_year : Math.min(Math.floor(year), 1988);
   $("year").textContent = String(yshow); $("year").className = "y" + (year >= 1988.95 ? " ink" : "");
-  $("ylbl").textContent = year < 1984.5 ? "papers printed up to this year" : year < 1986.2 ? "31 December: Unlinked reads up to here" : year < 1988.95 ? "inferred: a keyline, not yet a trial" : "printed together";
+  const bothNow = D.reveal.filter((w) => w.year <= Math.floor(year)).length;
+  $("ylbl").textContent = year < 1984.5 ? `papers printed up to this year; with both inks: ${bothNow}` : year < 1986.2 ? "31 December: Unlinked reads up to here" : year < 1988.95 ? "inferred: a keyline, not yet a trial" : "printed together";
   caption(year < 1988.95 ? Math.min(year, 1988.6) : 1989);
   const hero = $("hero");
   hero.style.opacity = String(1 - out); hero.style.transform = `translateY(${-out * 30}px)`; hero.style.pointerEvents = out > .5 ? "none" : "auto";
