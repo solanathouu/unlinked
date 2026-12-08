@@ -41,12 +41,12 @@
     </section>
 
     <section class="rail list" aria-label="Ranked bridges">
-      <div class="seg" role="tablist" aria-label="Discovery mode">
-        <button role="tab" id="mode-closed" aria-selected="true">Closed discovery</button>
-        <button role="tab" id="mode-open" aria-selected="false">Open discovery</button>
-      </div>
       <div class="lhead">
-        <h2 id="list-title">Bridges</h2>
+        <div class="lt"><h2 id="list-title">Bridges</h2>
+          <div class="switch" role="group" aria-label="Discovery mode">
+            <button id="mode-closed" aria-pressed="true">Closed</button><button id="mode-open" aria-pressed="false">Open</button>
+          </div>
+        </div>
         <p id="list-sub"></p>
         <div class="lmeta" id="list-meta"></div>
       </div>
@@ -69,7 +69,7 @@
     <div class="l">
       <label class="k" for="year">Time machine</label>
       <div class="d" id="tm-date"></div>
-      <p id="tm-note">Drag or use the arrow keys. Years after the handle are not counted.</p>
+      <p id="tm-note">Drag, or focus and use the arrow keys. Nothing after the handle is counted.</p>
     </div>
     <div class="track">
       <svg id="tm" aria-hidden="true"></svg>
@@ -83,7 +83,8 @@
 <div class="view page" id="view-method" role="tabpanel" aria-labelledby="tab-method" hidden></div>
 <div class="view page" id="view-code" role="tabpanel" aria-labelledby="tab-code" hidden></div>
 
-<aside class="sheet" id="sheet" aria-label="Cypher behind a number" hidden>
+<div class="backdrop" id="backdrop" hidden></div>
+<aside class="sheet misreg" id="sheet" aria-label="Cypher behind a number" hidden>
   <div class="sh-head">
     <div><div class="k">Show the Cypher</div><h3 id="sh-title"></h3></div>
     <button class="x" id="sh-close" aria-label="Close">Close</button>

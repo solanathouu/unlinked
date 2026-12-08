@@ -33,8 +33,8 @@
       </div>
     </div>
     <div class="clock" id="clock" aria-hidden="true"><div class="y" id="year"></div><div class="lbl" id="ylbl"></div></div>
-    <div class="cap hidden" id="cap" aria-live="polite"><div class="k" id="capk"></div><p id="capt"></p></div>
-    <div class="lead" id="lead">
+    <div class="cap misreg hidden" id="cap" aria-live="polite"><div class="k" id="capk"></div><p id="capt"></p></div>
+    <div class="lead misreg" id="lead">
       <div class="k" id="lead-k"></div>
       <div class="pair"><b id="lead-p"></b><span id="lead-iv"></span></div>
       <p class="note" id="lead-note"></p>
@@ -49,6 +49,8 @@
   <section class="blk" id="how">
     <div class="yr v">A, B, C</div>
     <h2>Two ways to read a literature</h2>
+    <figure class="abc" id="abc"></figure>
+    <p class="t small">As of 31 December, the year Swanson read: each dot on an edge is one paper that names both of its ends. The counts are the ones the app recomputes in Cypher.</p>
     <div class="cols">
       <div>
         <h3>Closed discovery</h3>
@@ -66,7 +68,7 @@
   <section class="blk" id="bench">
     <div class="yr b">Benchmark</div>
     <h2>One famous case proves little. So we froze whole fields.</h2>
-    <p class="t">Which pairs of terms, never printed together before a cutoff year, were printed together in the five years after it? Unlinked against named baselines, with 95% bootstrap intervals. Where a baseline wins, the line says so. Every figure below is a claim from <a href="https://github.com/solanathouu/unlinked/blob/main/eval/results/scoreboard.json">eval/results/scoreboard.json</a>, linked to its path in that file.</p>
+    <p class="t">Which pairs of terms, never printed together before a cutoff year, were printed together in the five years after it? Unlinked against named baselines, with 95% bootstrap intervals. Where a baseline wins, the line says so. Every figure below is a claim from <a href="https://github.com/solanathouu/unlinked/blob/main/eval/results/scoreboard.json">eval/results/scoreboard.json</a>; hover a value for its path in that file.</p>
     <div class="claims" id="claims"></div>
     <p class="t small" id="bench-cmd"></p>
   </section>
@@ -75,7 +77,7 @@
     <div class="yr p">Run it yourself</div>
     <h2>The same queries, in the page, the terminal and your assistant</h2>
     <p class="t">Relate runs in this tab, compiled to WebAssembly. The named Cypher queries in <a href="https://github.com/solanathouu/unlinked/tree/main/queries">queries/</a> answer the same way in the relate CLI and through a read-only MCP server.</p>
-    <div class="bench">
+    <div class="bench misreg">
       <div>
         <h3>In the page</h3>
         <pre id="q-edge"></pre>

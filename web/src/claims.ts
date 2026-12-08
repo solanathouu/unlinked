@@ -1,0 +1,57 @@
+import "./claims.css";
+// Benchmark claims from eval/results/scoreboard.json, drawn the same way on the landing and in the app.
+// Only the `claims` array is read: each value links to the file and carries its JSON path in a tooltip.
+export type Claim = { id: string; text: string; path: string; value: number; ci95_path: string | null; ci95: [number, number] | null };
+
+const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+export const SCOREBOARD_URL = "https://github.com/solanathouu/unlinked/blob/main/eval/results/scoreboard.json";
+
+/** Pairs of claims shown on one ROC AUC axis: Unlinked against the named baseline of the same test. */
+const PAIRS: Array<{ label: string; sub: string; ours: string; base: string; baseName: string }> = [
+  { label: "Main benchmark", sub: "graph to 2014, links 2015 to 2019", ours: "main_auc", base: "main_pa_auc", baseName: "Preferential attachment" },
+  { label: "Hard set", sub: "popularity matched", ours: "main_hard_full", base: "main_hard_cosine", baseName: "Vector similarity" },
+  { label: "Swanson era", sub: "graph to 1979, links 1980 to 1984", ours: "era_auc", base: "era_pa_auc", baseName: "Preferential attachment" },
+  { label: "Robustness", sub: "graph to 2009, links 2010 to 2014", ours: "robust_auc", base: "", baseName: "" },
+  { label: "Transfer", sub: "vascular literature, model as is vs trained there", ours: "transfer_as_is", base: "transfer_trained", baseName: "Trained on that literature" },
+];
+
+export const fmtClaim = (v: number) => Number.isInteger(v) ? String(v) : v < 0.1 ? v.toFixed(3) : v >= 2 ? v.toFixed(2) : v.toFixed(3);
+
+/** A dumbbell chart (SVG): one row per test, Unlinked in violet, the baseline hollow, 95% intervals in halftone. */
+export function dumbbell(claims: Claim[], width = 760): string {
+  const by = new Map(claims.map((c) => [c.id, c]));
+  const rows = PAIRS.filter((p) => by.has(p.ours));
+  const lo = 0.6, hi = 1.0, left = 230, right = width - 20, rowH = 52, top = 52;
+  const X = (v: number) => left + ((v - lo) / (hi - lo)) * (right - left);
+  const H = top + rows.length * rowH + 10;
+  let s = `<svg class="dumbbell" viewBox="0 0 ${width} ${H}" role="img" aria-label="ROC AUC of Unlinked against named baselines, with 95% intervals">`;
+  s += `<defs><pattern id="ht" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1.4" fill="oklch(0.40 0.16 300 / .8)"/></pattern><pattern id="htb" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1.4" fill="oklch(0.44 0.02 262 / .55)"/></pattern></defs>`;
+  for (let v = lo; v <= hi + 1e-9; v += 0.1) {
+    s += `<line x1="${X(v)}" x2="${X(v)}" y1="${top - 8}" y2="${H - 8}" stroke="var(--rule)"/><text x="${X(v)}" y="${top - 14}" text-anchor="middle" class="tk">${v.toFixed(1)}</text>`;
+  }
+  s += `<text x="${left}" y="14" class="tk">ROC AUC (higher is better), dots: value, halftone: 95% bootstrap interval. Violet: Unlinked; hollow: the comparison.</text>`;
+  rows.forEach((r, i) => {
+    const y = top + i * rowH + rowH / 2;
+    const o = by.get(r.ours)!, b = r.base ? by.get(r.base) : undefined;
+    s += `<text x="0" y="${y - 3}" class="rl">${esc(r.label)}</text><text x="0" y="${y + 13}" class="rs">${esc(r.sub)}</text>`;
+    if (b) s += `<line x1="${X(Math.min(o.value, b.value))}" x2="${X(Math.max(o.value, b.value))}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-width="1.5"/>`;
+    const dot = (c: Claim, ours: boolean, name: string) => {
+      const ci = c.ci95 ? `<rect x="${X(c.ci95[0])}" y="${y - 7}" width="${Math.max(2, X(c.ci95[1]) - X(c.ci95[0]))}" height="14" fill="url(#${ours ? "ht" : "htb"})"/>` : "";
+      const mark = ours ? `<circle cx="${X(c.value)}" cy="${y}" r="7" fill="var(--violet)"/>` : `<circle cx="${X(c.value)}" cy="${y}" r="6" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/>`;
+      const above = ours === (b ? o.value >= b.value : true);
+      const lab = `<text x="${X(c.value)}" y="${above ? y - 13 : y + 23}" text-anchor="middle" class="${ours ? "vo" : "vb"}">${fmtClaim(c.value)}</text>`;
+      return `<a href="${SCOREBOARD_URL}"><title>${esc(name)}: ${fmtClaim(c.value)}${c.ci95 ? ` [${c.ci95[0].toFixed(3)}, ${c.ci95[1].toFixed(3)}]` : ""}. ${esc(c.path)}</title>${ci}${mark}${lab}</a>`;
+    };
+    if (b) s += dot(b, false, r.baseName);
+    s += dot(o, true, "Unlinked");
+  });
+  return s + "</svg>";
+}
+
+/** The claim sentences, each value linked to scoreboard.json with its path as a tooltip. */
+export function claimList(claims: Claim[]): string {
+  return `<ol class="claimlist">${claims.map((c) => {
+    const loss = /loses/i.test(c.text);
+    return `<li class="${loss ? "loss" : ""}"><a class="cv" href="${SCOREBOARD_URL}" title="${esc(c.path)}">${fmtClaim(c.value)}</a><p>${loss ? "<b>Where we lose.</b> " : ""}${esc(c.text)}${c.ci95 ? ` <span class="ci">95% CI ${c.ci95[0].toFixed(3)} to ${c.ci95[1].toFixed(3)}</span>` : ""}</p></li>`;
+  }).join("")}</ol>`;
+}

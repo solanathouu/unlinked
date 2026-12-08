@@ -2,6 +2,7 @@
 // link and the Cypher behind every number. Every count on screen comes from a named query run in the worker
 // (queries/*.cypher) or from a precomputed file shipped with the snapshot (rankings.json, replay.json),
 // and the panel that opens on a number says which.
+import { claimList, dumbbell, type Claim } from "./claims.ts";
 import { loadCase, onPhase, persist, runCypher, runQuery, type LoadResult, type Params, type QueryResult } from "./client.ts";
 
 // ---------------------------------------------------------------------------------------------------------
@@ -121,6 +122,7 @@ async function openSheet(spec: Spec, btn: HTMLElement) {
   $("sh-cypher").innerHTML = spec.cypher ? hiCypher(spec.cypher) : "Loading the query text...";
   $<HTMLTextAreaElement>("sh-params").value = JSON.stringify(spec.params, null, 1).replace(/\n\s*/g, " ");
   $("sheet").hidden = false;
+  $("backdrop").hidden = false;
   await runSheet();
 }
 async function runSheet() {
@@ -146,7 +148,7 @@ async function runSheet() {
   }
 }
 const cell = (v: unknown) => v === null || v === undefined ? "null" : typeof v === "object" ? JSON.stringify(v) : typeof v === "number" && !Number.isInteger(v) ? String(Math.round(v * 1e6) / 1e6) : String(v);
-function closeSheet() { $("sheet").hidden = true; sheetBtn?.classList.remove("on"); sheetBtn?.focus(); sheetBtn = null; sheetSpec = null; }
+function closeSheet() { $("sheet").hidden = true; $("backdrop").hidden = true; sheetBtn?.classList.remove("on"); sheetBtn?.focus(); sheetBtn = null; sheetSpec = null; }
 
 // Specs for the numbers the app shows
 const closedSpec = (what: string, b: string | null, col: keyof ClosedRow | null, shown: number | null): Spec => ({
@@ -227,23 +229,35 @@ function renderGraph() {
   const w = (n: number) => 1 + Math.min(6, Math.log2(1 + n));
   top.forEach((r, i) => {
     const sel = r.b === S.selB;
-    const op = S.selB && !sel ? .32 : .9;
-    svg("path", { d: `M${ax} ${midY} L${bx} ${by(i)}`, stroke: "var(--pink)", "stroke-width": w(r.n_ab), fill: "none", opacity: op, style: "mix-blend-mode:multiply" }, g);
-    svg("path", { d: `M${bx} ${by(i)} L${cxp} ${midY}`, stroke: "var(--blue)", "stroke-width": w(r.n_bc), fill: "none", opacity: op, style: "mix-blend-mode:multiply" }, g);
+    const op = sel ? .35 : S.selB ? .3 : .9;
+    svg("path", { d: `M${ax} ${midY} L${bx} ${by(i)}`, stroke: "var(--pink)", "stroke-width": sel ? 1.2 : w(r.n_ab), fill: "none", opacity: op, style: "mix-blend-mode:multiply" }, g);
+    svg("path", { d: `M${bx} ${by(i)} L${cxp} ${midY}`, stroke: "var(--blue)", "stroke-width": sel ? 1.2 : w(r.n_bc), fill: "none", opacity: op, style: "mix-blend-mode:multiply" }, g);
   });
-  // counts on the selected bridge's two edges
+  // The selected bridge: each edge becomes a row of dots, one dot per paper (as on the landing), with its count.
   const si = top.findIndex((r) => r.b === S.selB);
   if (si >= 0) {
     const r = top[si];
+    const row = (x1: number, y1: number, x2: number, y2: number, n: number, col: string) => {
+      const shown = Math.min(n, 90);
+      const len = Math.hypot(x2 - x1, y2 - y1), rad = Math.max(1.6, Math.min(4.2, (len / (shown + 1)) * 0.42));
+      for (let i = 0; i < shown; i++) {
+        const t = (i + 1) / (shown + 1);
+        svg("circle", { cx: x1 + (x2 - x1) * t, cy: y1 + (y2 - y1) * t, r: rad, fill: col, style: "mix-blend-mode:multiply" }, g);
+      }
+    };
+    row(ax, midY, bx, by(si), r.n_ab, "var(--pink)");
+    row(bx, by(si), cxp, midY, r.n_bc, "var(--blue)");
     const chip = (x: number, y: number, t: string, col: string) => {
       const gg = svg("g", {}, g);
-      const wdt = 10 + t.length * 7.4;
-      svg("rect", { x: x - wdt / 2, y: y - 10, width: wdt, height: 18, rx: 3, fill: "var(--paper)", stroke: col, "stroke-width": 1.5 }, gg);
-      const tx = svg("text", { x, y: y + 3.5, "text-anchor": "middle", "font-size": 11, "font-family": "Martian Mono, monospace", fill: "var(--ink)" }, gg);
+      const wdt = 14 + t.length * 7;
+      svg("rect", { x: x - wdt / 2, y: y - 11, width: wdt, height: 19, fill: "var(--paper)", stroke: col, "stroke-width": 1.5 }, gg);
+      const tx = svg("text", { x, y: y + 3.5, "text-anchor": "middle", "font-size": 11.5, "font-family": "Martian Mono, monospace", fill: "var(--ink)" }, gg);
       tx.textContent = t;
     };
-    chip((ax + bx) / 2, (midY + by(si)) / 2, String(r.n_ab), "var(--pink)");
-    chip((bx + cxp) / 2, (midY + by(si)) / 2, String(r.n_bc), "var(--blue)");
+    const at = (x1: number, y1: number, x2: number, y2: number, t: number) => [x1 + (x2 - x1) * t, y1 + (y2 - y1) * t - 16];
+    const [x1, y1] = at(ax, midY, bx, by(si), 0.4), [x2, y2] = at(bx, by(si), cxp, midY, 0.8);
+    chip(x1, y1, `${r.n_ab} papers`, "var(--pink)");
+    chip(x2, y2, `${r.n_bc} papers`, "var(--blue)");
   }
   top.forEach((r, i) => {
     const sel = r.b === S.selB;
@@ -286,8 +300,8 @@ function intervalBar(lo: number, hi: number, p: number | null, max = 1) {
 
 function renderList() {
   const m = S.m!;
-  $("mode-closed").setAttribute("aria-selected", String(S.mode === "closed"));
-  $("mode-open").setAttribute("aria-selected", String(S.mode === "open"));
+  $("mode-closed").setAttribute("aria-pressed", String(S.mode === "closed"));
+  $("mode-open").setAttribute("aria-pressed", String(S.mode === "open"));
   const ol = $("rank");
   ol.replaceChildren();
   const sw = $("swanson");
@@ -300,7 +314,7 @@ function renderList() {
     const left = document.createElement("span");
     left.append(cy(plural(S.closed.length, "bridge"), () => closedSpec(`The ranked bridges as of ${S.year} (top 30), computed by the named query in this tab.`, null, null, null)), " shown, top 30");
     const right = document.createElement("span");
-    right.textContent = `method ${S.replay!.frozen?.name ?? ""}`;
+    right.textContent = "method frozen before the held-out cases";
     meta.append(left, right);
     // Swanson's own bridges, as the frozen replay ranked them at the cutoff
     const v = variant().closed;
@@ -418,7 +432,7 @@ async function edgeBlock(from: string, to: string, fromName: string, toName: str
     const rows = (r.rows as unknown as Work[]).slice().sort((x, y) => Number(!!y.sentence) - Number(!!x.sentence) || y.year - x.year);
     const w = document.createElement("span");
     w.className = "w";
-    w.append(n !== null ? `${plural(n, "work")} up to ${S.year}, ` : "", cy(`${rows.length} listed`, () => ({ ...spec, check: (q) => `${q.rows.length} rows, ${rows.length} listed here.` })), ", sentences first");
+    w.append(n !== null ? `${plural(n, "work")} up to ${S.year}, ` : "", cy(`${rows.length} listed`, () => ({ ...spec, check: (q) => `${q.rows.length} rows, ${rows.length} listed here.` })), ", those with an abstract sentence first");
     head.append(w);
     div.lastElementChild!.outerHTML = r.error ? `<p class="err">${esc(r.error)}</p>` : papers(rows, n ?? rows.length, ids);
   }).catch((e) => { div.lastElementChild!.outerHTML = `<p class="err">${esc(e.message)}</p>`; });
@@ -626,9 +640,9 @@ function renderTM() {
   ht.textContent = String(S.year);
   $("tm-date").textContent = `31 Dec ${S.year}`;
   const nA = S.years.a.filter((y) => y <= S.year).length, nC = S.years.c.filter((y) => y <= S.year).length;
-  $("tm-legend").innerHTML = `<div class="row"><span class="sw" style="background:var(--pink)"></span>${esc(A().name)} papers per year: ${fmtInt(nA)} to date</div>`
-    + `<div class="row"><span class="sw" style="background:var(--blue)"></span>${esc(C().name)} papers per year: ${fmtInt(nC)} to date</div>`
-    + `<div class="row"><span class="sw" style="background:url(#);border:1px solid var(--rule)"></span>after ${m.cutoff_year}: only papers naming both were fetched</div>`;
+  $("tm-legend").innerHTML = `<div class="row"><span class="sw" style="background:var(--pink)"></span>${esc(A().name)}: ${fmtInt(nA)} papers</div>`
+    + `<div class="row"><span class="sw" style="background:var(--blue)"></span>${esc(C().name)}: ${fmtInt(nC)} papers</div>`
+    + `<div class="row"><span class="sw" style="background:repeating-linear-gradient(45deg,var(--rule) 0 1.5px,transparent 1.5px 4px)"></span>after ${m.cutoff_year}: papers naming both only</div>`;
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -709,7 +723,7 @@ async function openCase(c: Case, want: URLSearchParams | null) {
 // Pages: scoreboard, method, code
 type Metric = { value: number; ci95: [number, number] };
 type Setting = { label: string; source_file: string; command: string; corpus: { label: string; works: number }; scorers: Record<string, Record<string, Metric>>; reliability: Record<string, Array<{ mean_predicted: number; observed_rate: number; n: number }>>; mean_predicted_over_observed?: Record<string, number>; abstention?: { rule: string; test_at_threshold: { coverage: number; positives_retained: number } } };
-type Scoreboard = { about: string; protocol: string; command: string; claims: Array<{ id: string; text: string; path: string; value: number; ci95: [number, number] | null }>; settings: Record<string, Setting> };
+type Scoreboard = { about: string; protocol: string; command: string; claims: Claim[]; settings: Record<string, Setting> };
 const SCORER: Record<string, string> = { full: "Unlinked", full_cos: "Unlinked + vector (post hoc)", no_path: "without paths (ablation)", no_idf: "without IDF (ablation)", pa: "Preferential attachment", cn: "Common neighbors", aa: "Adamic-Adar", cosine: "Vector similarity", headache_as_is: "Unlinked, headache model as is", vascular_trained: "Unlinked, trained on vascular", era_full: "Unlinked, era model" };
 const OURS = new Set(["full", "headache_as_is", "vascular_trained", "era_full"]);
 const METRICS: Array<[string, string]> = [["roc_auc", "ROC AUC"], ["pr_auc", "PR AUC"], ["hard_roc_auc", "Hard set AUC"], ["mrr", "MRR"], ["hit_at_10", "Hit@10"]];
@@ -719,14 +733,8 @@ async function renderScoreboard() {
   if (sbCache) return;
   v.innerHTML = `<p>Loading eval/results/scoreboard.json...</p>`;
   const sb = sbCache = await fetchJson<Scoreboard>("eval/scoreboard.json");
-  const url = `${REPO}/blob/main/eval/results/scoreboard.json`;
-  let html = `<h1>Scoreboard</h1><p>${esc(sb.about)} Rebuild it with <code>${esc(sb.command)}</code>; the protocol was written before the results: <a href="${REPO}/blob/main/${esc(sb.protocol)}">${esc(sb.protocol)}</a>. Intervals are 95% bootstrap. Where a baseline wins, the line says so.</p><h2>Claims</h2>`;
-  for (const c of sb.claims) {
-    const isAuc = c.path.endsWith("roc_auc.value") && c.ci95;
-    const x = (v: number) => `${((v - 0.5) / 0.5) * 100}%`;
-    const val = Number.isInteger(c.value) ? String(c.value) : c.value < 0.1 ? f3(c.value) : c.value >= 2 ? f2(c.value) : f3(c.value);
-    html += `<div class="claimrow${/loses/i.test(c.text) ? " loss" : ""}"><p>${esc(c.text)}</p>${isAuc ? `<div class="ax"><div class="line"></div><div class="ci" style="left:${x(c.ci95![0])};width:calc(${x(c.ci95![1])} - ${x(c.ci95![0])})"></div><div class="pt" style="left:${x(c.value)}"></div><span class="t" style="left:0">0.5</span><span class="t" style="left:100%">1</span></div>` : `<div></div>`}<a class="v" href="${url}" title="${esc(c.path)}"><b>${val}</b><span>${c.ci95 ? `95% CI ${f3(c.ci95[0])} to ${f3(c.ci95[1])}` : ""}</span><span>${esc(c.path).replace(/\./g, ".<wbr>")}</span></a></div>`;
-  }
+  let html = `<h1>Scoreboard</h1><p>${esc(sb.about)} Rebuild it with <code>${esc(sb.command)}</code>; the protocol was written before the results: <a href="${REPO}/blob/main/${esc(sb.protocol)}">${esc(sb.protocol)}</a>. Intervals are 95% bootstrap. Where a baseline wins, the line says so; hover a value for its path in the file.</p><h2>Claims</h2>`;
+  html += `<div class="claims">${dumbbell(sb.claims as Claim[])}${claimList(sb.claims as Claim[])}</div>`;
   for (const [key, s] of Object.entries(sb.settings)) {
     html += `<h2>${esc(s.label)}</h2><p>${esc(s.corpus.label)}, ${fmtInt(s.corpus.works)} works. Source: <a href="${REPO}/blob/main/${esc(s.source_file)}">${esc(s.source_file)}</a>, <code>${esc(s.command)}</code>.${s.mean_predicted_over_observed ? ` Mean predicted over observed: ${Object.entries(s.mean_predicted_over_observed).map(([k, v]) => `${esc(SCORER[k] ?? k)} ${f2(v)}`).join(", ")}.` : ""}${s.abstention ? ` Abstention (${esc(s.abstention.rule)}): coverage ${f3(s.abstention.test_at_threshold.coverage)}, ${fmtInt(s.abstention.test_at_threshold.positives_retained)} positives kept.` : ""}</p>`;
     const best: Record<string, number> = {};
@@ -835,6 +843,7 @@ async function main() {
   $("ev-tab-brief").addEventListener("click", () => { S.evMode = "brief"; $("ev-tab-brief").setAttribute("aria-selected", "true"); $("ev-tab-evidence").setAttribute("aria-selected", "false"); $("evidence").hidden = true; $("brief").hidden = false; void renderBrief(); });
   $("year").addEventListener("input", (e) => { void setYear(Number((e.target as HTMLInputElement).value)).catch(fail); });
   $("sh-close").addEventListener("click", closeSheet);
+  $("backdrop").addEventListener("click", closeSheet);
   $("sh-run").addEventListener("click", () => void runSheet());
   addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("sheet").hidden) closeSheet(); });
   new ResizeObserver(() => { if (S.m) { renderGraph(); renderTM(); } }).observe($("g").parentElement!);

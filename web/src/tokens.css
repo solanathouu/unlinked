@@ -37,6 +37,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .btn:hover { box-shadow: 6px 6px 0 var(--pink); }
 .btn:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--pink); }
+/* Misregistered print: a card is printed twice, pink a hair up-left, blue a hair down-right. */
+.misreg { box-shadow: -4px -3px 0 oklch(0.68 0.235 355 / .85), 5px 4px 0 oklch(0.66 0.13 235 / .9); }
 .wordmark {
   font-family: var(--display); font-weight: 900; text-transform: uppercase; text-decoration: none;
   letter-spacing: .01em; text-shadow: 2px 1px 0 var(--pink);

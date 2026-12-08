@@ -3,10 +3,10 @@
 // One dot = one paper of the case corpus, printed in its publication year: the pink plate holds every
 // work mentioning A, the blue plate every work mentioning C, violet dots the works mentioning both.
 import wasmUrl from "@relate/relate-wasm/relate_bg.wasm?url";
+import { claimList, dumbbell, type Claim } from "./claims.ts";
 
 type Bridge = { concept: string; term: string | null; b: string | null; rank: number | null; count_rank: number | null; n_ab: number | null; n_bc: number | null; shared_from: number | null };
 type Pair = { p: number | null; lo: number | null; hi: number | null; abstain: boolean; reason: string; after_cutoff: boolean };
-type Claim = { id: string; text: string; path: string; value: number; ci95_path: string | null; ci95: [number, number] | null };
 type Landing = {
   case: string; cutoff: number; reveal_year: number; reveal_label: string; command: string; method: string;
   a: { id: string; name: string; years: number[] }; c: { id: string; name: string; years: number[] };
@@ -161,36 +161,39 @@ function frame(now = performance.now()) {
   const cCtl = [(cStart[0] + cEnd[0]) / 2, Math.min(cStart[1], cEnd[1]) - IH * 0.34];
   const qb = (t: number, a: number, c: number, b: number) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * c + t * t * b;
   const cdx = qb(meet, cStart[0], cCtl[0], cEnd[0]), cdy = qb(meet, cStart[1], cCtl[1], cEnd[1]);
-  const minX = Math.min(0, IW * 0.52 + cdx), maxX = Math.max(IW * 0.5, IW * 0.99 + cdx), minY = 0, maxY = Math.max(IH, IH + cdy) + (phone ? IH * 0.26 : 0);
+  const minX = Math.min(0, IW * 0.52 + cdx), maxX = Math.max(IW * 0.5, IW * 0.99 + cdx), minY = 0, maxY = Math.max(IH, IH + cdy) + (phone ? IH * 0.26 : IH * 0.16);
   const cw = maxX - minX, ch = maxY - minY;
   const leadIn = reduce && forced === null ? 0 : ss(year, 1990.1, 1990.35);
-  const box0 = phone ? { x: 10, y: out ? H * 0.17 : H * 0.62, w: W - 20, h: out ? H * 0.58 : H * 0.36 }
-    : { x: lerp(W * 0.42, W * 0.05, out), y: lerp(108, 100, out), w: lerp(W * 0.56, W * 0.74, out), h: lerp(H - 170, H - 250, out) };
+  const box0 = phone ? { x: 6, y: out ? H * 0.15 : H * 0.62, w: W - 12, h: out ? H * 0.62 : H * 0.36 }
+    : { x: lerp(W * 0.42, W * 0.05, out), y: lerp(108, 96, out), w: lerp(W * 0.56, W * 0.74, out), h: lerp(H - 170, H - 200, out) };
   const box = phone ? box0 : { x: lerp(box0.x, W * 0.03, leadIn), y: box0.y, w: lerp(box0.w, W * 0.58, leadIn), h: box0.h };
   const hold = ss(year, 1989.5, 1990.1);
   const sc = Math.min(box.w / cw, box.h / ch) * (1 + 0.04 * meet + 0.03 * hold);
+  const u = 1 / sc; // one screen pixel in plate units: labels keep a readable size at every scale
   const ox = box.x + (box.w - cw * sc) / 2 - minX * sc, oy = box.y + (box.h - ch * sc) / 2 - minY * sc + (phone ? 0 : 22 * meet);
   const jit = reduce || forced !== null ? 0 : Math.sin((now - t0) / 650) * 0.9;
   const off = 5 * (1 - meet) + jit;
+  const monoFont = (px: number) => `500 ${px * u}px "Martian Mono"`;
 
   cx.save(); cx.translate(ox, oy); cx.scale(sc, sc);
-  cx.globalCompositeOperation = "multiply";
-  for (const [list, col, dx, dy] of [[dotsA, PINK, -off, -off * 0.4], [dotsC, BLUE, cdx + off, cdy + off * 0.4]] as const) {
+  // The plates themselves, unprinted: a faint guide so the two pictures read before many papers exist.
+  cx.globalCompositeOperation = "multiply"; cx.globalAlpha = 0.085;
+  cx.drawImage(plateA, -off, -off * 0.4); cx.drawImage(plateC, cdx + off, cdy + off * 0.4); cx.globalAlpha = 1;
+  for (const [list, col, dx, dy, grow] of [[dotsA, PINK, -off, -off * 0.4, 1], [dotsC, BLUE, cdx + off, cdy + off * 0.4, 1 + 0.35 * meet]] as const) {
     cx.fillStyle = rgba(col, .95); cx.beginPath();
     for (const d of list) {
       const age = year - d.yr; if (age < 0) continue;
-      const s = d.s * Math.min(1, 0.35 + age * 1.6);
+      const s = d.s * Math.min(1, 0.35 + age * 1.6) * grow;
       cx.moveTo(d.x + dx + s, d.y + dy); cx.arc(d.x + dx, d.y + dy, s, 0, Math.PI * 2);
     }
     cx.fill();
   }
-  // The fish plate's outline stays faint until it is printed: a light keyline of the unprinted sheet.
-  if (year < 1975) { cx.globalAlpha = 0.05 * (1 - ss(year, 1960, 1975)); cx.drawImage(plateA, 0, 0); cx.drawImage(plateC, cdx, cdy); cx.globalAlpha = 1; }
 
-  // Shared terms (closed-discovery bridges with a rank), each appearing in the year it is first printed on both sides.
-  const fs = phone ? 54 : 42;
+  // Shared terms (Swanson's bridges with a closed-discovery rank), each appearing in the year it is first printed on both sides:
+  // a pink copy by the A plate, a blue copy by the C plate; in 1989 the blue ink prints onto the pink copy, in register.
+  const fs = (phone ? 17 : 26) * u;
   const pX = phone ? IW * 0.26 : IW * 0.17, pY = phone ? IH * 0.04 : IH * 0.03;
-  const bX = phone ? IW * 0.26 : IW * 0.80, bY = phone ? IH * 1.74 : IH * 1.04;
+  const bX = phone ? IW * 0.26 : IW * 0.80, bY = phone ? IH * 1.74 : IH * 1.06;
   const away = ss(meet, 0.05, 0.45), onto = ss(meet, 0.55, 0.95);
   const shared = D.bridges.filter((b) => b.shared_from !== null && b.term).sort((x, y) => x.shared_from! - y.shared_from!);
   shared.forEach((b, k) => {
@@ -204,62 +207,71 @@ function frame(now = performance.now()) {
   if (year < 1986.2) {
     const c = ss(year, START + 1, START + 3) * (1 - ss(year, 1985.6, 1986.2));
     const yc = Math.min(Math.floor(year), D.cutoff);
-    const mono = `500 ${phone ? 28 : 22}px "Martian Mono"`;
-    word(`${D.a.name.toUpperCase()}: ${countUpTo(D.a.years, yc)} PAPERS`, pX, pY + Math.max(1, shared.length) * fs * 1.05 + fs * 0.6, 0, PINK, .95 * c, mono);
-    word(`${D.c.name.toUpperCase()}: ${countUpTo(D.c.years, yc)} PAPERS`, bX, bY + Math.max(1, shared.length) * fs * 1.05 + fs * 0.6, 0, BLUE, .95 * c, mono);
-    const nx = IW * 0.56, ny = IH * 0.24;
-    const both = D.reveal.filter((w) => w.year <= yc).length;
-    if (!phone) word("BOTH INKS", nx, ny, 0, [60, 40, 90], .9 * c, mono); if (!phone) word("ON ONE PAPER", nx, ny + 30, 0, [60, 40, 90], .9 * c, mono); if (!phone) word(String(both), nx, ny + 64, 0, [60, 40, 90], .9 * c, `500 ${phone ? 36 : 30}px "Martian Mono"`);
+    const m = phone ? 11 : 13;
+    const below = Math.max(1, shared.length) * fs * 1.05 + m * u * 0.6;
+    word(`${D.a.name.toUpperCase()}: ${countUpTo(D.a.years, yc)} PAPERS`, pX, pY + below, 0, PINK, .95 * c, monoFont(m));
+    word(`${D.c.name.toUpperCase()}: ${countUpTo(D.c.years, yc)} PAPERS`, bX, bY + below, 0, BLUE, .95 * c, monoFont(m));
+    if (!phone) {
+      const nx = IW * 0.56, ny = IH * 0.24, ink = [60, 40, 90];
+      const both = D.reveal.filter((w) => w.year <= yc).length;
+      word("BOTH INKS", nx, ny, 0, ink, .9 * c, monoFont(13)); word("ON ONE PAPER", nx, ny + 18 * u, 0, ink, .9 * c, monoFont(13));
+      word(String(both), nx, ny + 42 * u, 0, ink, .9 * c, monoFont(20));
+    }
   }
-  // 1986: Swanson's inference, a keyline from the fingertips to the fish; behind the fish it prints violet in 1989.
+  // 1986: Swanson's inference, a keyline from the fingertips along the fish's path; behind the fish it prints violet in 1989.
   const key = ss(year, 1986.2, 1987.4), trail = 1 - ss(year, 1989.6, 1990.0);
   const M = [IW * 0.555, IH * 0.64];
   const P = (t: number) => [M[0] + qb(t, cStart[0], cCtl[0], cEnd[0]), M[1] + qb(t, cStart[1], cCtl[1], cEnd[1])];
   if (key > 0 && trail > 0) {
     const n = 90;
-    cx.globalCompositeOperation = "multiply"; cx.setLineDash([22, 13]); cx.lineWidth = 7; cx.strokeStyle = "rgba(50,40,60,.85)";
+    cx.globalCompositeOperation = "multiply"; cx.setLineDash([22, 13]); cx.lineWidth = Math.max(7, 3 * u); cx.strokeStyle = "rgba(50,40,60,.85)";
     cx.beginPath(); let first = true;
     for (let i = 0; i <= n; i++) { const t = 1 - i / n; if (i / n > key || t < meet) break; const [x, y] = P(t); if (first) cx.moveTo(x, y); else cx.lineTo(x, y); first = false; }
     cx.stroke(); cx.setLineDash([]);
     if (meet > 0) {
-      cx.lineWidth = 9; cx.lineCap = "round"; cx.strokeStyle = rgba(VIOLET, .9 * trail); cx.beginPath();
+      cx.lineWidth = Math.max(9, 4 * u); cx.lineCap = "round"; cx.strokeStyle = rgba(VIOLET, .9 * trail); cx.beginPath();
       for (let i = 0; i <= n; i++) { const t = i / n; if (t > meet) break; const [x, y] = P(t); if (i) cx.lineTo(x, y); else cx.moveTo(x, y); }
       cx.stroke();
     }
     if (key > .9 && meet < .05) {
       const pair = D.pair_by_year[String(D.cutoff)];
-      const tx0 = phone ? IW * 0.26 : IW * 0.47, ty0 = phone ? IH * 0.70 : IH * 0.13;
+      const tx0 = phone ? IW * 0.26 : IW * 0.47, ty0 = phone ? IH * 0.74 : IH * 0.13;
       const lines = ["INFERRED, NOT YET A TRIAL"];
       if (pair?.p != null) lines.push(`AS OF ${D.cutoff}: MODEL SCORE ${f3(pair.p)}`, `90% INTERVAL ${f3(pair.lo!)} TO ${f3(pair.hi!)}`);
-      const fsz = phone ? 26 : 24;
-      cx.font = `500 ${fsz}px "Martian Mono"`;
+      const fsz = (phone ? 11.5 : 13.5) * u, lh = fsz * 1.45;
+      cx.font = monoFont(phone ? 11.5 : 13.5);
       const wmax = Math.max(...lines.map((l) => cx.measureText(l).width));
-      cx.globalCompositeOperation = "source-over"; cx.fillStyle = "rgba(246,241,229,.94)";
-      cx.fillRect(tx0 - wmax / 2 - 14, ty0 - fsz - 8, wmax + 28, lines.length * (fsz + 10) + 16);
-      lines.forEach((l, i) => word(l, tx0, ty0 + i * (fsz + 10), 0, [50, 40, 60], .95, `500 ${fsz}px "Martian Mono"`));
+      cx.globalCompositeOperation = "source-over"; cx.fillStyle = "rgba(246,241,229,.96)";
+      cx.fillRect(tx0 - wmax / 2 - 10 * u, ty0 - fsz - 6 * u, wmax + 20 * u, lines.length * lh + 10 * u);
+      cx.strokeStyle = "rgba(50,40,60,.9)"; cx.lineWidth = 1.5 * u;
+      cx.strokeRect(tx0 - wmax / 2 - 10 * u, ty0 - fsz - 6 * u, wmax + 20 * u, lines.length * lh + 10 * u);
+      lines.forEach((l, i) => word(l, tx0, ty0 + i * lh, 0, [50, 40, 60], .95, monoFont(phone ? 11.5 : 13.5)));
     }
   }
-  // Violet dots: the papers that name both, near the fingertips, each in its year.
+  // Violet dots: the papers that name both, above the fingertips, each in its year.
   D.reveal.forEach((w, k) => {
     const a = ss(year, w.year + 0.2, w.year + 0.6); if (!a) return;
     const [x, y] = P(0);
-    const dx = x + 30 + k * (phone ? 120 : 96), dy = y + 30;
+    const dx = x + 20 * u + k * 46 * u, dy = y - 70 * u;
     cx.globalCompositeOperation = "multiply"; cx.fillStyle = rgba(VIOLET, .95 * a);
-    cx.beginPath(); cx.arc(dx, dy, 14, 0, Math.PI * 2); cx.fill();
-    word(String(w.year), dx, dy + 44, 0, VIOLET, .95 * a, `500 ${phone ? 30 : 20}px "Martian Mono"`);
+    cx.beginPath(); cx.arc(dx, dy, 8 * u, 0, Math.PI * 2); cx.fill();
+    word(String(w.year), dx, dy - 14 * u, 0, VIOLET, .95 * a, monoFont(phone ? 11 : 12.5));
   });
   if (hold > 0) {
-    const hit = Math.min(1, hold * 3);
-    cx.save(); cx.translate(phone ? IW * 0.26 : IW * 0.56 + cdx * 0.15, phone ? IH * 0.92 : IH * 0.80); cx.rotate(-0.12); cx.scale(1.35 - 0.35 * hit, 1.35 - 0.35 * hit);
-    cx.globalCompositeOperation = "multiply"; cx.globalAlpha = hit < 1 ? 0 : 1; cx.strokeStyle = rgba(VIOLET, 1); cx.fillStyle = rgba(VIOLET, 1); cx.lineWidth = 5;
+    const hit = Math.min(1, hold * 3), k = (phone ? 1.7 : 1) * (1.35 - 0.35 * hit);
+    cx.save(); cx.translate(phone ? IW * 0.26 : IW * 0.56 + cdx * 0.15, phone ? IH * 0.92 : IH * 0.80); cx.rotate(-0.12); cx.scale(k, k);
+    cx.globalAlpha = hit < 1 ? 0 : 1;
+    cx.globalCompositeOperation = "source-over"; cx.fillStyle = "rgba(246,241,229,.86)"; cx.fillRect(-220, -48, 440, 96);
+    cx.globalCompositeOperation = "multiply"; cx.strokeStyle = rgba(VIOLET, 1); cx.fillStyle = rgba(VIOLET, 1); cx.lineWidth = 5;
     cx.strokeRect(-230, -58, 460, 116); cx.lineWidth = 2; cx.strokeRect(-220, -48, 440, 96);
     cx.textAlign = "center"; cx.font = '800 46px "Big Shoulders Display"'; cx.fillText("PRINTED TOGETHER", 0, -2);
     cx.font = '500 20px "Martian Mono"'; cx.fillText(`${D.reveal_year} · DOUBLE-BLIND TRIAL`, 0, 32); cx.restore(); cx.globalAlpha = 1;
   }
   cx.restore();
 
-  for (const [x, y] of [[ox + cw * sc + minX * sc + 70, oy + ch * sc * 0.45], [ox + cw * sc + minX * sc + 70, oy + ch * sc - 40]]) {
-    regMark(x, y, -off * 2, PINK); regMark(x, y, off * 2, BLUE);
+  // Registration marks at two corners of the sheet: apart until the plates meet in register.
+  if (!phone) {
+    for (const [x, y] of [[box.x + 6, box.y + 18], [box.x + box.w - 6, box.y + box.h - 10]]) { regMark(x, y, -off * 2, PINK); regMark(x, y, off * 2, BLUE); }
   }
 
   const yshow = year >= 1984.5 && year < 1986.2 ? D.cutoff : year >= 1988.95 ? D.reveal_year : Math.min(Math.floor(year), 1988);
@@ -301,7 +313,7 @@ function fillStatic() {
   const list = $("lead-bridges");
   list.replaceChildren();
   const head = document.createElement("li");
-  head.innerHTML = `<b>Swanson's bridges, closed discovery</b><span class="r">rank of ${D.candidates}</span><small>Method ${esc(D.method)} frozen before the run. Count baseline in brackets.</small>`;
+  head.innerHTML = `<b>Swanson's published bridges</b><span class="r">rank of ${D.candidates}</span><small>Closed discovery, method frozen before the held-out cases. In brackets: the rank when bridges are sorted by paper count.</small>`;
   list.append(head);
   for (const b of D.bridges) {
     const li = document.createElement("li");
@@ -320,33 +332,9 @@ function fillStatic() {
     ? `From ${esc(D.a.name)} alone, ${esc(D.c.name)} is <b>not</b> an open-discovery candidate in this corpus: <b>${t.open_corpus_works_by_cutoff}</b> works of the open corpus mention it by ${D.cutoff}. The app shows the open ranking as it is.`
     : t ? `From ${esc(D.a.name)} alone, ${esc(D.c.name)} ranks #${t.rank} in open discovery.` : "";
 
-  // Benchmark claims, grouped, each value linked to its path in scoreboard.json.
-  const groups: Array<[string, (id: string) => boolean]> = [
-    ["Main benchmark: graph frozen at the end of 2014, links 2015 to 2019", (id) => id.startsWith("main_") && !id.startsWith("main_ratio")],
-    ["Calibration", (id) => id.startsWith("main_ratio") || id === "era_ratio" || id === "transfer_ratio"],
-    ["Robustness, transfer and the Swanson era", (id) => ["robust_auc", "transfer_as_is", "transfer_trained", "era_auc", "era_pa_auc"].includes(id)],
-    ["Relate check", (id) => id.startsWith("relate_")],
-  ];
-  const box = $("claims");
-  const sbUrl = `${REPO}/blob/main/eval/results/scoreboard.json`;
-  for (const [title, pick] of groups) {
-    const items = D.scoreboard.claims.filter((c) => pick(c.id));
-    if (!items.length) continue;
-    const h = document.createElement("h3"); h.textContent = title; box.append(h);
-    for (const c of items) {
-      const row = document.createElement("div");
-      row.className = "claim" + (/loses/i.test(c.text) ? " loss" : "");
-      const isAuc = c.path.endsWith("roc_auc.value") && c.ci95;
-      const x = (v: number) => `${((v - 0.5) / 0.5) * 100}%`;
-      const ax = isAuc
-        ? `<div class="ax" aria-hidden="true"><div class="line"></div><div class="ci" style="left:${x(c.ci95![0])};width:calc(${x(c.ci95![1])} - ${x(c.ci95![0])})"></div><div class="pt" style="left:${x(c.value)}"></div><span class="t" style="left:0">0.5</span><span class="t" style="left:50%">0.75</span><span class="t" style="left:100%">1</span></div>`
-        : `<div class="ax" aria-hidden="true"></div>`;
-      const shown = Number.isInteger(c.value) ? String(c.value) : c.value < 0.1 ? c.value.toFixed(3) : c.value >= 2 ? c.value.toFixed(2) : c.value.toFixed(3);
-      const ci = c.ci95 ? `95% CI ${c.ci95[0].toFixed(3)} to ${c.ci95[1].toFixed(3)}` : "";
-      row.innerHTML = `<p>${esc(c.text)}</p>${ax}<a class="v" href="${sbUrl}" title="${esc(c.path)}"><b>${shown}</b><span>${ci}</span><span>${esc(c.path).replace(/\./g, ".<wbr>")}</span></a>`;
-      box.append(row);
-    }
-  }
+  // Benchmark: the claims of eval/results/scoreboard.json, as a chart and as sentences.
+  $("claims").innerHTML = dumbbell(D.scoreboard.claims) + claimList(D.scoreboard.claims);
+  $("abc").innerHTML = abcDiagram();
   $("bench-cmd").innerHTML = `Reproduce: <code>${esc(D.scoreboard.command)}</code> rebuilds the file from the frozen results in <a href="${REPO}/tree/main/eval/results">eval/results/</a>. Protocol written before the results: <a href="${REPO}/blob/main/${esc(D.scoreboard.protocol)}">${esc(D.scoreboard.protocol)}</a>. Full report: <a href="${REPO}/blob/main/eval/results/REPORT.md">REPORT.md</a>.`;
 
   $("cmds").innerHTML = [
@@ -385,6 +373,36 @@ function prefetch() {
   if ("requestIdleCallback" in window) (window as any).requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 2500);
 }
 
+/** A, the ranked Swanson bridges, C as of the cutoff: every edge is a row of dots, one dot per paper. */
+function abcDiagram() {
+  const W = 1100, H = 330, ax = 90, bx = 560, cxp = 1010, my = 150;
+  const ranked = D.bridges.filter((b) => b.rank !== null && b.n_ab !== null && b.n_bc !== null);
+  const by = (i: number) => ranked.length <= 1 ? my : 70 + (i * 160) / (ranked.length - 1);
+  const dots = (x1: number, y1: number, x2: number, y2: number, n: number, col: string) => {
+    let s = "";
+    const shown = Math.min(n, 60);
+    for (let i = 0; i < shown; i++) {
+      const t = (i + 1) / (shown + 1);
+      s += `<circle cx="${(x1 + (x2 - x1) * t).toFixed(1)}" cy="${(y1 + (y2 - y1) * t).toFixed(1)}" r="4.2" fill="${col}" style="mix-blend-mode:multiply"/>`;
+    }
+    return s;
+  };
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(D.a.name)} and ${esc(D.c.name)} as of ${D.cutoff}, through Swanson's bridges; one dot per paper">`;
+  const nA = countUpTo(D.a.years, D.cutoff), nC = countUpTo(D.c.years, D.cutoff);
+  s += `<path d="M${ax} ${my + 26} C ${ax + 120} ${H + 10}, ${cxp - 120} ${H + 10}, ${cxp} ${my + 26}" fill="none" stroke="var(--graphite)" stroke-width="2.4" stroke-dasharray="9 7"/>`;
+  s += `<text x="${(ax + cxp) / 2}" y="${H - 18}" text-anchor="middle" class="dl">no paper names both by ${D.cutoff}: inferred</text>`;
+  ranked.forEach((b, i) => {
+    s += dots(ax, my, bx, by(i), b.n_ab!, "var(--pink)") + dots(bx, by(i), cxp, my, b.n_bc!, "var(--blue)");
+    s += `<circle cx="${bx - 2}" cy="${by(i)}" r="11" fill="var(--paper)" stroke="var(--pink)" stroke-width="3"/><circle cx="${bx + 2}" cy="${by(i) + 1}" r="11" fill="none" stroke="var(--blue)" stroke-width="3" style="mix-blend-mode:multiply"/>`;
+    s += `<text x="${bx}" y="${by(i) - 20}" text-anchor="middle" class="bn">${esc(b.term!)} <tspan class="dm">#${b.rank}</tspan></text>`;
+    s += `<text x="${(ax + bx) / 2}" y="${(my + by(i)) / 2 - 10}" text-anchor="middle" class="dn p">${b.n_ab} papers</text>`;
+    s += `<text x="${(bx + cxp) / 2}" y="${(my + by(i)) / 2 - 10}" text-anchor="middle" class="dn b">${b.n_bc} papers</text>`;
+  });
+  s += `<circle cx="${ax}" cy="${my}" r="22" fill="var(--pink)"/><text x="${ax}" y="${my + 50}" text-anchor="middle" class="an">${esc(D.a.name)}</text><text x="${ax}" y="${my + 68}" text-anchor="middle" class="dm">A, ${nA} papers</text>`;
+  s += `<circle cx="${cxp}" cy="${my}" r="22" fill="var(--blue)"/><text x="${cxp}" y="${my + 50}" text-anchor="middle" class="an">${esc(D.c.name)}</text><text x="${cxp}" y="${my + 68}" text-anchor="middle" class="dm">C, ${nC} papers</text>`;
+  return s + "</svg>";
+}
+
 // Capture hook for recordings: window.__setP(p) renders one exact frame.
 (window as any).__setP = (p: number) => { forced = p; frame(); };
 
@@ -402,6 +420,8 @@ async function main() {
   const tint = (m: HTMLImageElement, col: number[]) => {
     const c = document.createElement("canvas"); c.width = IW; c.height = IH; const g = c.getContext("2d")!;
     g.fillStyle = rgba(col, 1); g.fillRect(0, 0, IW, IH); g.globalCompositeOperation = "destination-in"; g.drawImage(m, 0, 0, IW, IH);
+    g.globalCompositeOperation = "destination-out";
+    if (col === PINK) g.fillRect(IW * 0.535, 0, IW, IH); // the pink plate's stray ink on the fish side, as in alphaOf
     const img = new Image(); img.src = c.toDataURL(); return img;
   };
   plateA = tint(mA, PINK); plateC = tint(mC, BLUE);

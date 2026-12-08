@@ -1,0 +1,18 @@
+/* The benchmark chart and claim list, shared by the landing and the app's Scoreboard tab. */
+svg.dumbbell { width: 100%; max-width: 980px; height: auto; display: block; border-top: 3px solid var(--ink); padding-top: 8px; }
+svg.dumbbell .tk { font-family: var(--mono); font-stretch: 78%; font-size: 11px; fill: var(--ink-2); }
+svg.dumbbell .rl { font-family: var(--display); font-weight: 800; font-size: 21px; text-transform: uppercase; fill: var(--ink); }
+svg.dumbbell .rs { font-size: 12.5px; fill: var(--ink-2); }
+svg.dumbbell .vo { font-family: var(--mono); font-stretch: 78%; font-size: 13px; font-weight: 500; fill: var(--violet); }
+svg.dumbbell .vb { font-family: var(--mono); font-stretch: 78%; font-size: 12px; fill: var(--ink-2); }
+svg.dumbbell a:hover circle { stroke: var(--pink); stroke-width: 3; }
+.claimlist { list-style: none; margin-top: 22px; columns: 2; column-gap: 40px; }
+.claimlist li { break-inside: avoid; display: grid; grid-template-columns: 76px 1fr; gap: 12px; padding: 10px 0; border-top: 1.5px solid var(--rule); }
+.claimlist .cv { font-family: var(--display); font-weight: 900; font-size: 30px; line-height: 1; text-decoration: none; color: var(--ink); }
+.claimlist .cv:hover { color: var(--violet); }
+.claimlist p { font-size: 15px; line-height: 1.4; color: var(--ink); }
+.claimlist .ci { font-family: var(--mono); font-stretch: 78%; font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+.claimlist li.loss .cv { color: var(--error); }
+.claimlist li.loss b { color: var(--error); }
+@media (max-width: 980px) { .claimlist { columns: 1; } }
+@media (max-width: 760px) { svg.dumbbell .rl { font-size: 26px; } svg.dumbbell .rs { font-size: 16px; } svg.dumbbell .tk, svg.dumbbell .vo, svg.dumbbell .vb { font-size: 15px; } }
