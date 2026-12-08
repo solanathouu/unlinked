@@ -283,7 +283,14 @@ function renderGraph() {
       const tx = svg("text", { x, y: y + 3.5, "text-anchor": "middle", "font-size": 11.5, "font-family": "Martian Mono, monospace", fill: "var(--ink)" }, gg);
       tx.textContent = t;
     };
-    const at = (x1: number, y1: number, x2: number, y2: number, t: number) => [x1 + (x2 - x1) * t, y1 + (y2 - y1) * t - 26]; // above the line, clear of its dots
+    // Labels sit off the line, along its upward normal, so they never cover a dot or the line.
+    const at = (x1: number, y1: number, x2: number, y2: number, t: number) => {
+      const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+      let nx = -dy / len, ny = dx / len;
+      if (ny > 0) { nx = -nx; ny = -ny; }
+      const d = 16 + 34 * Math.abs(nx); // more room when the line is steep (the label is wide)
+      return [x1 + dx * t + nx * d, y1 + dy * t + ny * d];
+    };
     const [x1, y1] = at(ax, midY, bx, by(si), 0.4), [x2, y2] = at(bx, by(si), cxp, midY, 0.8);
     chip(x1, y1, `${r.n_ab} papers`, "var(--pink)");
     chip(x2, y2, `${r.n_bc} papers`, "var(--blue)");
@@ -616,7 +623,7 @@ async function renderBrief() {
       out.replaceChildren();
       const head = document.createElement("div");
       head.className = "tally";
-      head.innerHTML = `<b>${ok}</b> supported <b class="${struck ? "bad" : ""}">${struck}</b> struck <span>${res.brief.queries} Cypher replays in this tab. ${res.source === "llm" ? `Written by ${esc(res.model)}${res.usage ? `, ${res.usage.cost_usd.toFixed(4)} USD` : ""}.` : "Template brief, no model called."}</span>`;
+      head.innerHTML = `<b>${ok}</b> supported <b class="${struck ? "bad" : ""}">${struck}</b> struck <span>${res.brief.queries} Cypher replays in this tab; underlined numbers were matched by them. ${res.source === "llm" ? `Written by ${esc(res.model)}${res.usage ? `, ${res.usage.cost_usd.toFixed(4)} USD` : ""}.` : "Template brief, no model called."}</span>`;
       out.append(head);
       if (res.notice && !/^No API key/.test(res.notice)) out.append(Object.assign(document.createElement("p"), { className: "notice", textContent: res.notice }));
       for (const x of res.brief.sentences) {
@@ -625,9 +632,12 @@ async function renderBrief() {
         const mark = document.createElement("span");
         mark.className = "mark"; mark.textContent = x.status === "verified" ? "checked" : "struck";
         const body = document.createElement("div");
-        body.innerHTML = x.status === "verified" ? esc(x.text) : `<s>${esc(x.text)}</s><span class="why">${esc(x.reasons.join("; "))}</span>`;
+        body.innerHTML = x.status === "verified"
+          ? x.text.split(/((?<![\w.\-])\d(?:[\d,]*\d)?(?![\w\-]))/).map((part, i) => i % 2 ? `<span class="num-ok" title="matched by the replay">${esc(part)}</span>` : esc(part)).join("")
+          : `<s>${esc(x.text)}</s><span class="why">${esc(x.reasons.join("; "))}</span>`;
         const cites = document.createElement("div");
         cites.className = "cites";
+        if (x.path_ids.length) cites.append(Object.assign(document.createElement("span"), { className: "lbl", textContent: "checked against " }));
         for (const id of x.path_ids) {
           const bt = paths.get(id);
           if (!bt) continue;
@@ -737,7 +747,7 @@ function stopPlay() { playing = false; $("play").setAttribute("aria-pressed", "f
 async function play() {
   const [y0, y1] = yearRange();
   playing = true;
-  $("play").setAttribute("aria-pressed", "true"); $("play").innerHTML = `<i aria-hidden="true"></i>Stop`; $("play").setAttribute("aria-label", "Stop");
+  $("play").setAttribute("aria-pressed", "true"); $("play").innerHTML = `<i aria-hidden="true"></i>Pause`; $("play").setAttribute("aria-label", "Pause");
   for (let y = S.year >= y1 ? y0 : S.year; y <= y1 && playing; y++) {
     await setYear(y).catch(fail);
     await new Promise((r) => setTimeout(r, y === S.m!.cutoff_year || y === S.link.first_year ? 1400 : 650));
@@ -933,6 +943,8 @@ async function main() {
   const tab = q.get("tab");
   if (tab && ["scoreboard", "method", "code"].includes(tab)) showTab(tab);
   await openCase(first, q);
+  // Arriving from the landing's last card: play the years once (never under reduced motion).
+  if (q.get("play") === "1" && !matchMedia("(prefers-reduced-motion: reduce)").matches) setTimeout(() => void play(), 900);
   if (tab && ["method", "code"].includes(tab)) showTab(tab);
 }
 main().catch(fail);

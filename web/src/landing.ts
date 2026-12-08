@@ -172,7 +172,7 @@ function frame(now = performance.now()) {
   const minX = Math.min(0, IW * 0.52 + cdx), maxX = Math.max(IW * 0.5, IW * 0.99 + cdx), minY = -IH * 0.1, maxY = Math.max(IH, IH + cdy) + (phone ? IH * 0.26 : IH * 0.16);
   const cw = maxX - minX, ch = maxY - minY;
   const leadIn = reduce && forced === null ? 0 : ss(year, 1990.1, 1990.35);
-  const box0 = phone ? { x: 6, y: lerp(H * 0.68, H * 0.13, out), w: W - 12, h: lerp(H * 0.32, H * 0.64, out) } // on a phone the print starts under the headline and grows as you scroll
+  const box0 = phone ? { x: 6, y: lerp(H * 0.63, H * 0.13, out), w: W - 12, h: lerp(H * 0.37, H * 0.64, out) } // on a phone the print starts under the headline and grows as you scroll
     : { x: lerp(W * 0.42, W * 0.05, out), y: lerp(108, 96, out), w: lerp(W * 0.56, W * 0.74, out), h: lerp(H - 170, H - 200, out) };
   const box = phone ? box0 : { x: lerp(box0.x, W * 0.03, leadIn), y: box0.y, w: lerp(box0.w, W * 0.58, leadIn), h: box0.h };
   const hold = ss(year, 1989.5, 1990.1);
@@ -318,7 +318,8 @@ function appLink(extra = "") {
 }
 
 function fillStatic() {
-  for (const id of ["cta", "cta2", "lead-cta"]) ($(id) as HTMLAnchorElement).href = appLink();
+  for (const id of ["cta", "cta2"]) ($(id) as HTMLAnchorElement).href = appLink();
+  ($("lead-cta") as HTMLAnchorElement).href = appLink("&play=1"); // the last card hands its climax to the app: it plays the years
   const pair = D.pair_by_year[String(D.cutoff)];
   $("lead-k").textContent = `Unlinked, graph as of 31 Dec ${D.cutoff}: ${D.a.name} and ${D.c.name}`;
   if (pair?.p != null) {
