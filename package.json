@@ -8,6 +8,17 @@
   "engines": {
     "node": ">=22.18"
   },
+  "bin": {
+    "unlinked": "bin/unlinked.js"
+  },
+  "files": [
+    "bin/",
+    "mcp/",
+    "pipeline/*.ts",
+    "!pipeline/*.test.ts",
+    "queries/",
+    "data/snapshots/"
+  ],
   "scripts": {
     "build:data": "node pipeline/build-all.ts",
     "swanson": "node pipeline/cli.ts swanson",
@@ -16,7 +27,9 @@
     "typecheck": "tsc --noEmit -p .",
     "dev": "vite web",
     "build:web": "vite build web",
-    "preview": "vite preview web"
+    "preview": "vite preview web",
+    "cli": "node bin/unlinked.js",
+    "mcp:smoke": "node mcp/smoke.ts"
   },
   "dependencies": {
     "@relate/relate": "1.6.0",

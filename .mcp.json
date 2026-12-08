@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "unlinked": {
+      "command": "relate",
+      "args": ["serve", "--mcp", "stdio", "--database", "data/raynaud-fish-oil.rl", "--read-only"]
+    }
+  }
+}
