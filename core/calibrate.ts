@@ -114,3 +114,30 @@ export function reliability(
   }
   return { bins, ece };
 }
+
+/**
+ * ECE with adaptive bins on a precomputed ascending order of p (fast path for the bootstrap).
+ * Bins hold equal weighted mass; ties may straddle a bin edge here (unlike `reliability`).
+ */
+export function eceSorted(order: Int32Array, p: ArrayLike<number>, y: ArrayLike<number>, w: ArrayLike<number>, nBins = 15): number {
+  let W = 0;
+  for (let k = 0; k < order.length; k++) W += w[order[k]];
+  if (W === 0) return NaN;
+  let ece = 0, bin = 0, sw = 0, sp = 0, sy = 0, cum = 0;
+  for (let k = 0; k < order.length; k++) {
+    const i = order[k];
+    const wi = w[i];
+    if (wi === 0) continue;
+    sw += wi;
+    sp += wi * p[i];
+    sy += wi * y[i];
+    cum += wi;
+    if (cum >= (W * (bin + 1)) / nBins - 1e-9 || k === order.length - 1) {
+      ece += Math.abs(sp - sy) / W;
+      sw = sp = sy = 0;
+      bin++;
+    }
+  }
+  if (sw > 0) ece += Math.abs(sp - sy) / W;
+  return ece;
+}

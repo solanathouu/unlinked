@@ -113,3 +113,15 @@ test("bootstrap CI covers the mean", () => {
   const m = x.reduce((a, b) => a + b, 0) / 200;
   assert.ok(lo < m && m < hi && hi - lo < 0.2);
 });
+
+test("eceSorted agrees with reliability without ties", async () => {
+  const { eceSorted, reliability } = await import("./calibrate.ts");
+  const { sortAsc } = await import("./metrics.ts");
+  const rng = makeRng(9);
+  const p = Array.from({ length: 3000 }, () => rng.next());
+  const y = p.map((x) => (rng.next() < x * 0.8 ? 1 : 0));
+  const w = p.map(() => 1);
+  const a = eceSorted(sortAsc(p), p, y, w);
+  const b = reliability(p, y).ece;
+  assert.ok(Math.abs(a - b) < 1e-9, `${a} ${b}`);
+});

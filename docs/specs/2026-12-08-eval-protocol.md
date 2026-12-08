@@ -110,4 +110,10 @@ The co-occurrence graph is loaded into a Relate 1.6.0 store following the data c
 
 ## Amendments
 
-None yet.
+### A1, 2026-12-08, after the first full test run (results of that run are kept in the report)
+
+The first run showed three problems; each fix below is written before its results are computed, and the pre-registered variant stays in the report next to it.
+
+1. Interval centring. The raw replicate percentiles exclude the point estimate for about a third of the test pairs: resampling the supporting works can only remove distinct edges, never add them, so replicate degrees are biased downward. Fix: the reported interval is centred on the point estimate on the logit scale, `lo = sigmoid(logit(p) + logit(q05) - logit(q50))`, `hi = sigmoid(logit(p) + logit(q95) - logit(q50))`, where q are the replicate percentiles. The share of pairs whose raw interval excluded p is reported.
+2. Abstention on the logit scale. With the absolute width `hi - lo`, the widest intervals are the highest probabilities, so the pre-registered rule abstains on the best candidates. Added rule: abstain when `logit(q95) - logit(q05) > w*_logit`, `w*_logit` chosen on validation by the same criterion (maximum retained weighted PR AUC with coverage >= 0.8). The bundle exported for the pipeline uses the logit rule if its retained validation PR AUC is at least that of the absolute rule, otherwise the absolute rule.
+3. Post hoc feature set. On the hard set the vector baseline (cosine) beats the registered model. Added variant `full_cos` = registered features + cosine, fitted and calibrated exactly like the registered model. It was defined after seeing test results, so its test numbers are reported as post hoc and the registered model stays the headline. The exported model remains the registered one.

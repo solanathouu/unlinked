@@ -62,6 +62,7 @@ export interface FitOptions {
   maxIter?: number;
   tol?: number;
   scaler?: Scaler | null; // null = no standardisation
+  init?: { coef: number[]; intercept: number }; // warm start (bootstrap refits)
 }
 
 export function fitLogReg(X: Float64Array, y: ArrayLike<number>, n: number, d: number, opts: FitOptions = {}): LogReg {
@@ -70,7 +71,7 @@ export function fitLogReg(X: Float64Array, y: ArrayLike<number>, n: number, d: n
   const tol = opts.tol ?? 1e-10;
   const scaler = opts.scaler === null ? { mean: new Array(d).fill(0), std: new Array(d).fill(1) } : (opts.scaler ?? fitScaler(X, n, d));
   const D = d + 1; // last = intercept
-  let beta = new Array<number>(D).fill(0);
+  let beta = opts.init ? [...opts.init.coef, opts.init.intercept] : new Array<number>(D).fill(0);
   const z = new Float64Array(D);
   let W = 0;
   for (let i = 0; i < n; i++) W += opts.weights ? opts.weights[i] : 1;

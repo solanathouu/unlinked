@@ -1,0 +1,52 @@
+// Benchmark corpus fetch (cached in data/raw/, gitignored) through the pipeline's OpenAlex client.
+import { existsSync } from "node:fs";
+import { OpenAlexClient } from "../pipeline/openalex.ts";
+import { workTermIds } from "../pipeline/terms.ts";
+import type { BenchWork } from "./corpus.ts";
+
+export const TOPICS: Array<[string, string]> = [
+  ["T10498", "Migraine and Headache Studies"],
+  ["T12193", "Trigeminal Neuralgia and Treatments"],
+  ["T11274", "Botulinum Toxin and Related Neurological Disorders"],
+  ["T12569", "Restless Legs Syndrome Research"],
+  ["T10954", "Peripheral Nerve Disorders"],
+  ["T11735", "Peripheral Neuropathies and Disorders"],
+];
+export const YEARS: [number, number] = [1995, 2019];
+export const FILTER = `publication_year:${YEARS[0]}-${YEARS[1]},has_pmid:true,primary_topic.id:${TOPICS.map((t) => t[0]).join("|")}`;
+export const SELECT = "id,publication_year,mesh";
+export const CACHE_DIR = "data/raw/eval-openalex";
+
+export interface LoadedCorpus {
+  works: BenchWork[];
+  names: Map<string, string>;
+  fetched: number;
+  withMesh: number;
+  metaCount: number;
+  openalex: { calls: number; cache_hits: number; cost_usd: number };
+}
+
+export async function loadBenchmarkWorks(log: (s: string) => void): Promise<LoadedCorpus> {
+  if (existsSync(".env")) process.loadEnvFile(".env");
+  const client = new OpenAlexClient({ cacheDir: CACHE_DIR, apiKey: process.env.OPENALEX_API_KEY, log });
+  const metaCount = await client.count(FILTER);
+  log(`corpus filter matches ${metaCount} works; fetching (cached pages are reused)`);
+  const raw = await client.fetchAll(FILTER, { select: SELECT });
+  const names = new Map<string, string>();
+  const works: BenchWork[] = [];
+  let withMesh = 0;
+  for (const w of raw) {
+    if (w.mesh && w.mesh.length > 0) withMesh++;
+    works.push({ year: w.publication_year, terms: workTermIds({ title: null, mesh: w.mesh }, [], names) });
+  }
+  const s = client.stats;
+  log(`openalex: ${s.calls} calls, ${s.cacheHits} cache hits, $${s.costUsd.toFixed(4)}`);
+  return {
+    works,
+    names,
+    fetched: raw.length,
+    withMesh,
+    metaCount,
+    openalex: { calls: s.calls, cache_hits: s.cacheHits, cost_usd: s.costUsd },
+  };
+}

@@ -4,7 +4,7 @@
 // the pair replaced by a Poisson(n) draw, i.e. a bootstrap resample of the supporting works).
 import { type CoGraph, type FeatureName, NF, pairFeatures, transform } from "./features.ts";
 import { type LogReg, logit } from "./logreg.ts";
-import { type Platt, applyPlatt } from "./calibrate.ts";
+import { type Platt, type Isotonic, applyPlatt, applyIsotonic } from "./calibrate.ts";
 import { type Rng, makeRng } from "./rng.ts";
 import { quantile } from "./bootstrap.ts";
 
@@ -12,6 +12,7 @@ export interface CalibratedModel {
   cols: FeatureName[];
   lr: LogReg;
   platt: Platt;
+  iso?: Isotonic; // used instead of Platt when present
 }
 
 /** Everything the pipeline needs to fill p / lo / hi / abstain (serialisable as JSON). */
@@ -29,7 +30,8 @@ export interface ModelBundle {
 const raw = new Float64Array(NF);
 
 export function scoreRaw(m: CalibratedModel, rawFeatures: Float64Array): number {
-  return applyPlatt(m.platt, logit(m.lr, transform(rawFeatures, m.cols)));
+  const s = logit(m.lr, transform(rawFeatures, m.cols));
+  return m.iso ? applyIsotonic(m.iso, s) : applyPlatt(m.platt, s);
 }
 
 export function scorePair(g: CoGraph, u: number, v: number, m: CalibratedModel): number {
