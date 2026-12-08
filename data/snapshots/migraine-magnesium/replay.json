@@ -1,567 +1,570 @@
 {
-  "case": "migraine-magnesium",
-  "command": "npm run build:data -- migraine-magnesium  (or, from the committed store: npm run swanson -- migraine-magnesium)",
-  "cutoff_year": 1987,
-  "a": {
-    "id": "mesh:D008881",
-    "name": "Migraine Disorders"
-  },
-  "c": {
-    "id": "mesh:D008274",
-    "name": "Magnesium"
-  },
-  "closed": {
-    "candidates": 514,
-    "top10": [
-      {
-        "rank": 1,
-        "b": "mesh:D009119",
-        "name": "Muscle Contraction",
-        "score": 0.083390834452,
-        "n_ab": 68,
-        "n_bc": 43,
-        "bridge": null,
-        "secondary": null
-      },
-      {
-        "rank": 2,
-        "b": "mesh:D001921",
-        "name": "Brain",
-        "score": 0.075286768052,
-        "n_ab": 118,
-        "n_bc": 50,
-        "bridge": null,
-        "secondary": null
-      },
-      {
-        "rank": 3,
-        "b": "mesh:D006973",
-        "name": "Hypertension",
-        "score": 0.070885884507,
-        "n_ab": 70,
-        "n_bc": 41,
-        "bridge": null,
-        "secondary": null
-      },
-      {
-        "rank": 4,
-        "b": "mesh:D001794",
-        "name": "Blood Pressure",
-        "score": 0.063428368135,
-        "n_ab": 72,
-        "n_bc": 40,
-        "bridge": null,
-        "secondary": null
-      },
-      {
-        "rank": 5,
-        "b": "mesh:D004032",
-        "name": "Diet",
-        "score": 0.046108113494,
-        "n_ab": 38,
-        "n_bc": 106,
-        "bridge": null,
-        "secondary": null
-      },
-      {
-        "rank": 6,
-        "b": "mesh:D001792",
-        "name": "Blood Platelets",
-        "score": 0.04525532454,
-        "n_ab": 121,
-        "n_bc": 22,
-        "bridge": "platelet aggregation / platelet activity",
-        "secondary": null
-      },
-      {
-        "rank": 7,
-        "b": "mesh:D009638",
-        "name": "Norepinephrine",
-        "score": 0.03978058479,
-        "n_ab": 59,
-        "n_bc": 22,
-        "bridge": null,
-        "secondary": null
-      },
-      {
-        "rank": 8,
-        "b": "mesh:D000284",
-        "name": "Administration, Oral",
-        "score": 0.039651399216,
-        "n_ab": 31,
-        "n_bc": 19,
-        "bridge": null,
-        "secondary": null
-      },
-      {
-        "rank": 9,
-        "b": "mesh:D012701",
-        "name": "Serotonin",
-        "score": 0.03547756772,
-        "n_ab": 230,
-        "n_bc": 17,
-        "bridge": "serotonin",
-        "secondary": null
-      },
-      {
-        "rank": 10,
-        "b": "mesh:D002908",
-        "name": "Chronic Disease",
-        "score": 0.032626912547,
-        "n_ab": 73,
-        "n_bc": 19,
-        "bridge": null,
-        "secondary": null
-      }
-    ],
-    "swanson_bridge_concepts": 11,
-    "bridge_concepts_in_top10": 2,
-    "bridge_or_secondary_concepts_in_top10": 2,
-    "gate_g1_passed": false,
-    "bridge_ranks": [
-      {
-        "concept": "type A personality / stress",
-        "best_rank": null,
-        "terms": []
-      },
-      {
-        "concept": "vascular tone and reactivity",
-        "best_rank": 24,
-        "terms": [
-          "Muscle, Smooth, Vascular #24",
-          "Vascular Resistance #61",
-          "Vasoconstriction #179"
-        ]
-      },
-      {
-        "concept": "calcium channel blockers",
-        "best_rank": 46,
-        "terms": [
-          "Calcium Channel Blockers #46"
-        ]
-      },
-      {
-        "concept": "spreading cortical depression",
-        "best_rank": null,
-        "terms": []
-      },
-      {
-        "concept": "epilepsy",
-        "best_rank": 11,
-        "terms": [
-          "Seizures #11",
-          "Epilepsy #121"
-        ]
-      },
-      {
-        "concept": "serotonin",
-        "best_rank": 9,
-        "terms": [
-          "Serotonin #9"
-        ]
-      },
-      {
-        "concept": "inflammation",
-        "best_rank": 381,
-        "terms": [
-          "Inflammation #381"
-        ]
-      },
-      {
-        "concept": "prostaglandins",
-        "best_rank": 114,
-        "terms": [
-          "Prostaglandins #114",
-          "Epoprostenol #284"
-        ]
-      },
-      {
-        "concept": "platelet aggregation / platelet activity",
-        "best_rank": 6,
-        "terms": [
-          "Blood Platelets #6",
-          "Platelet Aggregation #144"
-        ]
-      },
-      {
-        "concept": "brain hypoxia",
-        "best_rank": 280,
-        "terms": [
-          "Hypoxia #280"
-        ]
-      },
-      {
-        "concept": "substance P",
-        "best_rank": null,
-        "terms": []
-      }
-    ],
-    "sensitivity": [
-      {
-        "variant": "headline: min support 2, idf",
-        "bridge_concepts_in_top10": 2
-      },
-      {
-        "variant": "min support 1 on each side, idf",
-        "bridge_concepts_in_top10": 2
-      },
-      {
-        "variant": "min support 2, no idf",
-        "bridge_concepts_in_top10": 1
-      }
-    ]
-  },
-  "open": {
-    "candidates": 1632,
-    "top10": [
-      {
-        "rank": 1,
-        "c": "mesh:D009200",
-        "name": "Myocardial Contraction",
-        "score": 1.977969913553,
-        "n_paths": 72
-      },
-      {
-        "rank": 2,
-        "c": "mesh:D006584",
-        "name": "Hexamethonium Compounds",
-        "score": 1.821649009002,
-        "n_paths": 49
-      },
-      {
-        "rank": 3,
-        "c": "mesh:D003331",
-        "name": "Coronary Vessels",
-        "score": 1.71211649685,
-        "n_paths": 65
-      },
-      {
-        "rank": 4,
-        "c": "mesh:D014316",
-        "name": "Tritium",
-        "score": 1.70441672926,
-        "n_paths": 86
-      },
-      {
-        "rank": 5,
-        "c": "mesh:D002548",
-        "name": "Cerebral Revascularization",
-        "score": 1.702550233693,
-        "n_paths": 28
-      },
-      {
-        "rank": 6,
-        "c": "mesh:D001667",
-        "name": "Binding, Competitive",
-        "score": 1.659432499668,
-        "n_paths": 55
-      },
-      {
-        "rank": 7,
-        "c": "mesh:D004983",
-        "name": "Ethanolamines",
-        "score": 1.534977346111,
-        "n_paths": 39
-      },
-      {
-        "rank": 8,
-        "c": "mesh:D002302",
-        "name": "Cardiac Output",
-        "score": 1.491905095857,
-        "n_paths": 59
-      },
-      {
-        "rank": 9,
-        "c": "mesh:D006145",
-        "name": "Guanethidine",
-        "score": 1.488216552862,
-        "n_paths": 43
-      },
-      {
-        "rank": 10,
-        "c": "mesh:D011814",
-        "name": "Quipazine",
-        "score": 1.45804800735,
-        "n_paths": 32
-      }
-    ],
-    "targets": [
-      {
-        "name": "Magnesium",
-        "id": "mesh:D008274",
-        "works_with_a_by_cutoff": 1,
-        "open_corpus_works_by_cutoff": 35,
-        "first_year_with_a": 1973,
-        "rank": null,
-        "in_store": true,
-        "linked_to_a_before_cutoff": true
-      },
-      {
-        "name": "Magnesium Deficiency",
-        "id": "mesh:D008275",
-        "works_with_a_by_cutoff": 0,
-        "open_corpus_works_by_cutoff": 4,
-        "first_year_with_a": 1988,
-        "rank": 1391,
-        "in_store": true,
-        "linked_to_a_before_cutoff": false
-      },
-      {
-        "name": "Magnesium Sulfate",
-        "id": "mesh:D008278",
-        "works_with_a_by_cutoff": 0,
-        "open_corpus_works_by_cutoff": 2,
-        "first_year_with_a": null,
-        "rank": null,
-        "in_store": true,
-        "linked_to_a_before_cutoff": false
-      }
-    ]
-  },
-  "cypher_check": {
+  "replay-v1": {
+    "case": "migraine-magnesium",
+    "command": "npm run build:data -- migraine-magnesium  (or, from the committed store: npm run swanson -- migraine-magnesium)",
+    "cutoff_year": 1987,
+    "a": {
+      "id": "mesh:D008881",
+      "name": "Migraine Disorders"
+    },
+    "c": {
+      "id": "mesh:D008274",
+      "name": "Magnesium"
+    },
     "closed": {
-      "equal": true,
-      "compared": 30,
-      "mismatches": []
+      "candidates": 514,
+      "top10": [
+        {
+          "rank": 1,
+          "b": "mesh:D009119",
+          "name": "Muscle Contraction",
+          "score": 0.083390834452,
+          "n_ab": 68,
+          "n_bc": 43,
+          "bridge": null,
+          "secondary": null
+        },
+        {
+          "rank": 2,
+          "b": "mesh:D001921",
+          "name": "Brain",
+          "score": 0.075286768052,
+          "n_ab": 118,
+          "n_bc": 50,
+          "bridge": null,
+          "secondary": null
+        },
+        {
+          "rank": 3,
+          "b": "mesh:D006973",
+          "name": "Hypertension",
+          "score": 0.070885884507,
+          "n_ab": 70,
+          "n_bc": 41,
+          "bridge": null,
+          "secondary": null
+        },
+        {
+          "rank": 4,
+          "b": "mesh:D001794",
+          "name": "Blood Pressure",
+          "score": 0.063428368135,
+          "n_ab": 72,
+          "n_bc": 40,
+          "bridge": null,
+          "secondary": null
+        },
+        {
+          "rank": 5,
+          "b": "mesh:D004032",
+          "name": "Diet",
+          "score": 0.046108113494,
+          "n_ab": 38,
+          "n_bc": 106,
+          "bridge": null,
+          "secondary": null
+        },
+        {
+          "rank": 6,
+          "b": "mesh:D001792",
+          "name": "Blood Platelets",
+          "score": 0.04525532454,
+          "n_ab": 121,
+          "n_bc": 22,
+          "bridge": "platelet aggregation / platelet activity",
+          "secondary": null
+        },
+        {
+          "rank": 7,
+          "b": "mesh:D009638",
+          "name": "Norepinephrine",
+          "score": 0.03978058479,
+          "n_ab": 59,
+          "n_bc": 22,
+          "bridge": null,
+          "secondary": null
+        },
+        {
+          "rank": 8,
+          "b": "mesh:D000284",
+          "name": "Administration, Oral",
+          "score": 0.039651399216,
+          "n_ab": 31,
+          "n_bc": 19,
+          "bridge": null,
+          "secondary": null
+        },
+        {
+          "rank": 9,
+          "b": "mesh:D012701",
+          "name": "Serotonin",
+          "score": 0.03547756772,
+          "n_ab": 230,
+          "n_bc": 17,
+          "bridge": "serotonin",
+          "secondary": null
+        },
+        {
+          "rank": 10,
+          "b": "mesh:D002908",
+          "name": "Chronic Disease",
+          "score": 0.032626912547,
+          "n_ab": 73,
+          "n_bc": 19,
+          "bridge": null,
+          "secondary": null
+        }
+      ],
+      "swanson_bridge_concepts": 11,
+      "bridge_concepts_in_top10": 2,
+      "bridge_or_secondary_concepts_in_top10": 2,
+      "gate_g1_passed": false,
+      "bridge_ranks": [
+        {
+          "concept": "type A personality / stress",
+          "best_rank": null,
+          "terms": []
+        },
+        {
+          "concept": "vascular tone and reactivity",
+          "best_rank": 24,
+          "terms": [
+            "Muscle, Smooth, Vascular #24",
+            "Vascular Resistance #61",
+            "Vasoconstriction #179"
+          ]
+        },
+        {
+          "concept": "calcium channel blockers",
+          "best_rank": 46,
+          "terms": [
+            "Calcium Channel Blockers #46"
+          ]
+        },
+        {
+          "concept": "spreading cortical depression",
+          "best_rank": null,
+          "terms": []
+        },
+        {
+          "concept": "epilepsy",
+          "best_rank": 11,
+          "terms": [
+            "Seizures #11",
+            "Epilepsy #121"
+          ]
+        },
+        {
+          "concept": "serotonin",
+          "best_rank": 9,
+          "terms": [
+            "Serotonin #9"
+          ]
+        },
+        {
+          "concept": "inflammation",
+          "best_rank": 381,
+          "terms": [
+            "Inflammation #381"
+          ]
+        },
+        {
+          "concept": "prostaglandins",
+          "best_rank": 114,
+          "terms": [
+            "Prostaglandins #114",
+            "Epoprostenol #284"
+          ]
+        },
+        {
+          "concept": "platelet aggregation / platelet activity",
+          "best_rank": 6,
+          "terms": [
+            "Blood Platelets #6",
+            "Platelet Aggregation #144"
+          ]
+        },
+        {
+          "concept": "brain hypoxia",
+          "best_rank": 280,
+          "terms": [
+            "Hypoxia #280"
+          ]
+        },
+        {
+          "concept": "substance P",
+          "best_rank": null,
+          "terms": []
+        }
+      ],
+      "sensitivity": [
+        {
+          "variant": "headline: min support 2, idf",
+          "bridge_concepts_in_top10": 2
+        },
+        {
+          "variant": "min support 1 on each side, idf",
+          "bridge_concepts_in_top10": 2
+        },
+        {
+          "variant": "min support 2, no idf",
+          "bridge_concepts_in_top10": 1
+        }
+      ]
     },
     "open": {
-      "equal": true,
-      "compared": 50,
-      "mismatches": []
+      "candidates": 1632,
+      "top10": [
+        {
+          "rank": 1,
+          "c": "mesh:D009200",
+          "name": "Myocardial Contraction",
+          "score": 1.977969913553,
+          "n_paths": 72
+        },
+        {
+          "rank": 2,
+          "c": "mesh:D006584",
+          "name": "Hexamethonium Compounds",
+          "score": 1.821649009002,
+          "n_paths": 49
+        },
+        {
+          "rank": 3,
+          "c": "mesh:D003331",
+          "name": "Coronary Vessels",
+          "score": 1.71211649685,
+          "n_paths": 65
+        },
+        {
+          "rank": 4,
+          "c": "mesh:D014316",
+          "name": "Tritium",
+          "score": 1.70441672926,
+          "n_paths": 86
+        },
+        {
+          "rank": 5,
+          "c": "mesh:D002548",
+          "name": "Cerebral Revascularization",
+          "score": 1.702550233693,
+          "n_paths": 28
+        },
+        {
+          "rank": 6,
+          "c": "mesh:D001667",
+          "name": "Binding, Competitive",
+          "score": 1.659432499668,
+          "n_paths": 55
+        },
+        {
+          "rank": 7,
+          "c": "mesh:D004983",
+          "name": "Ethanolamines",
+          "score": 1.534977346111,
+          "n_paths": 39
+        },
+        {
+          "rank": 8,
+          "c": "mesh:D002302",
+          "name": "Cardiac Output",
+          "score": 1.491905095857,
+          "n_paths": 59
+        },
+        {
+          "rank": 9,
+          "c": "mesh:D006145",
+          "name": "Guanethidine",
+          "score": 1.488216552862,
+          "n_paths": 43
+        },
+        {
+          "rank": 10,
+          "c": "mesh:D011814",
+          "name": "Quipazine",
+          "score": 1.45804800735,
+          "n_paths": 32
+        }
+      ],
+      "targets": [
+        {
+          "name": "Magnesium",
+          "id": "mesh:D008274",
+          "works_with_a_by_cutoff": 1,
+          "open_corpus_works_by_cutoff": 35,
+          "first_year_with_a": 1973,
+          "rank": null,
+          "in_store": true,
+          "linked_to_a_before_cutoff": true
+        },
+        {
+          "name": "Magnesium Deficiency",
+          "id": "mesh:D008275",
+          "works_with_a_by_cutoff": 0,
+          "open_corpus_works_by_cutoff": 4,
+          "first_year_with_a": 1988,
+          "rank": 1391,
+          "in_store": true,
+          "linked_to_a_before_cutoff": false
+        },
+        {
+          "name": "Magnesium Sulfate",
+          "id": "mesh:D008278",
+          "works_with_a_by_cutoff": 0,
+          "open_corpus_works_by_cutoff": 2,
+          "first_year_with_a": null,
+          "rank": null,
+          "in_store": true,
+          "linked_to_a_before_cutoff": false
+        }
+      ]
     },
-    "open_top_paths": {
-      "equal": true,
-      "compared": 72
+    "cypher_check": {
+      "closed": {
+        "equal": true,
+        "compared": 30,
+        "mismatches": []
+      },
+      "open": {
+        "equal": true,
+        "compared": 50,
+        "mismatches": []
+      },
+      "open_top_paths": {
+        "equal": true,
+        "compared": 72
+      },
+      "edge_evidence": {
+        "edge": "mesh:D008881 - mesh:D009119",
+        "works": 12,
+        "n_ab": 68,
+        "equal": true
+      }
     },
-    "edge_evidence": {
-      "edge": "mesh:D008881 - mesh:D009119",
-      "works": 12,
-      "n_ab": 68,
-      "equal": true
-    }
-  },
-  "coverage": {
-    "c": {
-      "works": 4000,
-      "with_mesh": 3803,
-      "with_abstract": 2098
+    "coverage": {
+      "c": {
+        "works": 4000,
+        "with_mesh": 3803,
+        "with_abstract": 2098
+      },
+      "b": {
+        "works": 10334,
+        "with_mesh": 10085,
+        "with_abstract": 5014
+      },
+      "a": {
+        "works": 4821,
+        "with_mesh": 4672,
+        "with_abstract": 2248
+      },
+      "reveal": {
+        "works": 4,
+        "with_mesh": 4,
+        "with_abstract": 3
+      }
     },
-    "b": {
-      "works": 10334,
-      "with_mesh": 10085,
-      "with_abstract": 5014
+    "expanded_b": [
+      {
+        "id": "mesh:D006261",
+        "name": "Headache",
+        "query": "\"headache\"",
+        "fetched": 400
+      },
+      {
+        "id": "mesh:D004878",
+        "name": "Ergotamine",
+        "query": "\"ergotamine\"",
+        "fetched": 400
+      },
+      {
+        "id": "mesh:D014653",
+        "name": "Vascular Headaches",
+        "query": "\"vascular headaches\"",
+        "fetched": 332
+      },
+      {
+        "id": "mesh:D008784",
+        "name": "Methysergide",
+        "query": "\"methysergide\"",
+        "fetched": 400
+      },
+      {
+        "id": "mesh:D004569",
+        "name": "Electroencephalography",
+        "query": "\"electroencephalography\"",
+        "fetched": 400
+      },
+      {
+        "id": "mesh:D012701",
+        "name": "Serotonin",
+        "query": "\"serotonin\"",
+        "fetched": 400
+      },
+      {
+        "id": "mesh:D002560",
+        "name": "Cerebrovascular Circulation",
+        "query": "\"cerebrovascular circulation\"",
+        "fetched": 159
+      },
+      {
+        "id": "mesh:D001676",
+        "name": "Biofeedback, Psychology",
+        "query": "\"psychology biofeedback\"",
+        "fetched": 0
+      },
+      {
+        "id": "mesh:D004876",
+        "name": "Ergot Alkaloids",
+        "query": "\"ergot alkaloids\"",
+        "fetched": 400
+      },
+      {
+        "id": "mesh:D003027",
+        "name": "Cluster Headache",
+        "query": "\"cluster headache\"",
+        "fetched": 400
+      },
+      {
+        "id": "mesh:D011433",
+        "name": "Propranolol",
+        "query": "\"propranolol\"",
+        "fetched": 400
+      },
+      {
+        "id": "mesh:D004827",
+        "name": "Epilepsy",
+        "query": "\"epilepsy\"",
+        "fetched": 400
+      },
+      {
+        "id": "mesh:D003937",
+        "name": "Diagnosis, Differential",
+        "query": "\"differential diagnosis\"",
+        "fetched": 400
+      },
+      {
+        "id": "mesh:D012702",
+        "name": "Serotonin Antagonists",
+        "query": "\"serotonin antagonists\"",
+        "fetched": 400
+      },
+      {
+        "id": "mesh:D006429",
+        "name": "Hemiplegia",
+        "query": "\"hemiplegia\"",
+        "fetched": 400
+      },
+      {
+        "id": "mesh:D001792",
+        "name": "Blood Platelets",
+        "query": "\"blood platelets\"",
+        "fetched": 400
+      },
+      {
+        "id": "mesh:D013876",
+        "name": "Thiophenes",
+        "query": "\"thiophenes\"",
+        "fetched": 348
+      },
+      {
+        "id": "mesh:D010918",
+        "name": "Pizotyline",
+        "query": "\"pizotyline\"",
+        "fetched": 13
+      },
+      {
+        "id": "mesh:D000700",
+        "name": "Analgesics",
+        "query": "\"analgesics\"",
+        "fetched": 400
+      },
+      {
+        "id": "mesh:D002561",
+        "name": "Cerebrovascular Disorders",
+        "query": "\"cerebrovascular disorders\"",
+        "fetched": 400
+      },
+      {
+        "id": "mesh:D005444",
+        "name": "Flunarizine",
+        "query": "\"flunarizine\"",
+        "fetched": 373
+      },
+      {
+        "id": "mesh:D010974",
+        "name": "Platelet Aggregation",
+        "query": "\"platelet aggregation\"",
+        "fetched": 400
+      },
+      {
+        "id": "mesh:D002546",
+        "name": "Ischemic Attack, Transient",
+        "query": "\"transient ischemic attack\"",
+        "fetched": 400
+      },
+      {
+        "id": "mesh:D003000",
+        "name": "Clonidine",
+        "query": "\"clonidine\"",
+        "fetched": 400
+      },
+      {
+        "id": "mesh:D009886",
+        "name": "Ophthalmoplegia",
+        "query": "\"ophthalmoplegia\"",
+        "fetched": 400
+      },
+      {
+        "id": "mesh:D004087",
+        "name": "Dihydroergotamine",
+        "query": "\"dihydroergotamine\"",
+        "fetched": 400
+      },
+      {
+        "id": "mesh:D013315",
+        "name": "Stress, Psychological",
+        "query": "\"psychological stress\"",
+        "fetched": 400
+      },
+      {
+        "id": "mesh:D003276",
+        "name": "Contraceptives, Oral",
+        "query": "\"oral contraceptives\"",
+        "fetched": 400
+      },
+      {
+        "id": "mesh:D001921",
+        "name": "Brain",
+        "query": "\"brain\"",
+        "fetched": 400
+      },
+      {
+        "id": "mesh:D010146",
+        "name": "Pain",
+        "query": "\"pain\"",
+        "fetched": 400
+      }
+    ],
+    "filters": {
+      "a": "indexed_in:pubmed,title_and_abstract.search:migraine,publication_year:<1988",
+      "c": "indexed_in:pubmed,title_and_abstract.search:magnesium,publication_year:<1988",
+      "reveal": "indexed_in:pubmed,title_and_abstract.search:(migraine) AND (magnesium),publication_year:1988-1989"
     },
-    "a": {
-      "works": 4821,
-      "with_mesh": 4672,
-      "with_abstract": 2248
+    "background": {
+      "works_with_mesh": 9686,
+      "years": "1960-1987, kept <= 1987"
     },
-    "reveal": {
-      "works": 4,
-      "with_mesh": 4,
-      "with_abstract": 3
-    }
-  },
-  "expanded_b": [
-    {
-      "id": "mesh:D006261",
-      "name": "Headache",
-      "query": "\"headache\"",
-      "fetched": 400
+    "snapshot_check": {
+      "closed": true,
+      "open": true,
+      "years": [
+        1983,
+        1984,
+        1985,
+        1986,
+        1987
+      ]
     },
-    {
-      "id": "mesh:D004878",
-      "name": "Ergotamine",
-      "query": "\"ergotamine\"",
-      "fetched": 400
-    },
-    {
-      "id": "mesh:D014653",
-      "name": "Vascular Headaches",
-      "query": "\"vascular headaches\"",
-      "fetched": 332
-    },
-    {
-      "id": "mesh:D008784",
-      "name": "Methysergide",
-      "query": "\"methysergide\"",
-      "fetched": 400
-    },
-    {
-      "id": "mesh:D004569",
-      "name": "Electroencephalography",
-      "query": "\"electroencephalography\"",
-      "fetched": 400
-    },
-    {
-      "id": "mesh:D012701",
-      "name": "Serotonin",
-      "query": "\"serotonin\"",
-      "fetched": 400
-    },
-    {
-      "id": "mesh:D002560",
-      "name": "Cerebrovascular Circulation",
-      "query": "\"cerebrovascular circulation\"",
-      "fetched": 159
-    },
-    {
-      "id": "mesh:D001676",
-      "name": "Biofeedback, Psychology",
-      "query": "\"psychology biofeedback\"",
-      "fetched": 0
-    },
-    {
-      "id": "mesh:D004876",
-      "name": "Ergot Alkaloids",
-      "query": "\"ergot alkaloids\"",
-      "fetched": 400
-    },
-    {
-      "id": "mesh:D003027",
-      "name": "Cluster Headache",
-      "query": "\"cluster headache\"",
-      "fetched": 400
-    },
-    {
-      "id": "mesh:D011433",
-      "name": "Propranolol",
-      "query": "\"propranolol\"",
-      "fetched": 400
-    },
-    {
-      "id": "mesh:D004827",
-      "name": "Epilepsy",
-      "query": "\"epilepsy\"",
-      "fetched": 400
-    },
-    {
-      "id": "mesh:D003937",
-      "name": "Diagnosis, Differential",
-      "query": "\"differential diagnosis\"",
-      "fetched": 400
-    },
-    {
-      "id": "mesh:D012702",
-      "name": "Serotonin Antagonists",
-      "query": "\"serotonin antagonists\"",
-      "fetched": 400
-    },
-    {
-      "id": "mesh:D006429",
-      "name": "Hemiplegia",
-      "query": "\"hemiplegia\"",
-      "fetched": 400
-    },
-    {
-      "id": "mesh:D001792",
-      "name": "Blood Platelets",
-      "query": "\"blood platelets\"",
-      "fetched": 400
-    },
-    {
-      "id": "mesh:D013876",
-      "name": "Thiophenes",
-      "query": "\"thiophenes\"",
-      "fetched": 348
-    },
-    {
-      "id": "mesh:D010918",
-      "name": "Pizotyline",
-      "query": "\"pizotyline\"",
-      "fetched": 13
-    },
-    {
-      "id": "mesh:D000700",
-      "name": "Analgesics",
-      "query": "\"analgesics\"",
-      "fetched": 400
-    },
-    {
-      "id": "mesh:D002561",
-      "name": "Cerebrovascular Disorders",
-      "query": "\"cerebrovascular disorders\"",
-      "fetched": 400
-    },
-    {
-      "id": "mesh:D005444",
-      "name": "Flunarizine",
-      "query": "\"flunarizine\"",
-      "fetched": 373
-    },
-    {
-      "id": "mesh:D010974",
-      "name": "Platelet Aggregation",
-      "query": "\"platelet aggregation\"",
-      "fetched": 400
-    },
-    {
-      "id": "mesh:D002546",
-      "name": "Ischemic Attack, Transient",
-      "query": "\"transient ischemic attack\"",
-      "fetched": 400
-    },
-    {
-      "id": "mesh:D003000",
-      "name": "Clonidine",
-      "query": "\"clonidine\"",
-      "fetched": 400
-    },
-    {
-      "id": "mesh:D009886",
-      "name": "Ophthalmoplegia",
-      "query": "\"ophthalmoplegia\"",
-      "fetched": 400
-    },
-    {
-      "id": "mesh:D004087",
-      "name": "Dihydroergotamine",
-      "query": "\"dihydroergotamine\"",
-      "fetched": 400
-    },
-    {
-      "id": "mesh:D013315",
-      "name": "Stress, Psychological",
-      "query": "\"psychological stress\"",
-      "fetched": 400
-    },
-    {
-      "id": "mesh:D003276",
-      "name": "Contraceptives, Oral",
-      "query": "\"oral contraceptives\"",
-      "fetched": 400
-    },
-    {
-      "id": "mesh:D001921",
-      "name": "Brain",
-      "query": "\"brain\"",
-      "fetched": 400
-    },
-    {
-      "id": "mesh:D010146",
-      "name": "Pain",
-      "query": "\"pain\"",
-      "fetched": 400
-    }
-  ],
-  "filters": {
-    "a": "indexed_in:pubmed,title_and_abstract.search:migraine,publication_year:<1988",
-    "c": "indexed_in:pubmed,title_and_abstract.search:magnesium,publication_year:<1988",
-    "reveal": "indexed_in:pubmed,title_and_abstract.search:(migraine) AND (magnesium),publication_year:1988-1989"
-  },
-  "background": {
-    "works_with_mesh": 9686,
-    "years": "1960-1987, kept <= 1987"
-  },
-  "snapshot_check": {
-    "closed": true,
-    "open": true,
-    "years": [
-      1983,
-      1984,
-      1985,
-      1986,
-      1987
-    ]
+    "frozen_note": "v1 result (MeSH only, sampled B literatures), frozen on 2026-12-08 per docs/specs/2026-12-08-swanson-protocol.md; never recomputed"
   }
 }
