@@ -80,6 +80,13 @@ canvas#c { position: absolute; inset: 0; width: 100%; height: 100%; }
 .bench pre { font-size: 12.5px; line-height: 1.75; margin-top: 10px; white-space: pre-wrap; word-break: break-word; }
 .bench .c { color: var(--ink-2); } .bench .pr { color: var(--blue-ink); }
 
+.times { margin-top: 34px; }
+.times h3 { font-family: var(--mono); font-stretch: 78%; font-size: 12px; font-weight: 500; color: var(--ink-2); text-transform: uppercase; }
+.times h3 a { color: var(--ink); }
+.times table { width: 100%; border-collapse: collapse; margin-top: 8px; border-top: 3px solid var(--ink); font-size: 14px; }
+.times td { padding: 9px 12px 9px 0; border-bottom: 1.5px solid var(--rule); vertical-align: top; }
+.times td:first-child { width: 42%; } .times td code { font-size: 12.5px; word-break: break-word; }
+.times td b { font-weight: 600; } .times td:last-child { color: var(--ink-2); font-size: 13px; }
 .final { padding: 120px 0 100px; }
 .final h2 { font-family: var(--display); font-weight: 900; font-size: 150px; line-height: .84; text-transform: uppercase; }
 .final .act { margin-top: 30px; }
@@ -96,7 +103,7 @@ footer span { max-width: 560px; }
   .top { padding: 16px 20px; } .top nav { display: none; }
   .hero { left: 20px; right: 20px; top: 70px; }
   .hero h1 { font-size: 62px; }
-  .hero p { font-size: 16px; }
+  .hero p { display: none; } /* on a phone the first screen is the headline, the button and the print; the explanation follows below */
   .engine { display: none; }
   .act { flex-direction: column; align-items: flex-start; gap: 10px; }
   .engine { margin-top: 16px; max-width: 520px; font-family: var(--mono); font-stretch: 78%; font-size: 12px; line-height: 1.5; color: var(--ink-2); border-top: 2px solid var(--ink); padding-top: 8px; }
@@ -111,7 +118,8 @@ footer span { max-width: 560px; }
   .blk { padding-top: 80px; }
   .blk .yr { font-size: 64px; } .blk h2 { font-size: 36px; }
   .cols { grid-template-columns: 1fr; gap: 20px; }
-  .bench { grid-template-columns: 1fr; } .bench > div + div { border-left: 0; border-top: 2px solid var(--ink); }
+  .bench { grid-template-columns: 1fr; }
+  .times table, .times tbody, .times tr, .times td { display: block; width: auto !important; } .times tr { border-bottom: 1.5px solid var(--rule); padding: 6px 0; } .times td { border: 0; padding: 2px 0; } .bench > div + div { border-left: 0; border-top: 2px solid var(--ink); }
   .final h2 { font-size: 78px; }
 }
 @media (prefers-reduced-motion: reduce) {

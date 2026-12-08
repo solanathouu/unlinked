@@ -87,6 +87,8 @@ function landingData() {
       n_ab: row?.n_ab ?? null,
       n_bc: row?.n_bc ?? null,
       shared_from: ab && bc ? Math.max(ab.first_year, bc.first_year) : null,
+      ab_years: (ab?.years ?? []) as number[], // one entry per work printing A and B (the landing draws one dot each)
+      bc_years: (bc?.years ?? []) as number[],
     };
   });
   const target = (variant.open?.targets ?? []).find((t: any) => t.id === m.c.id) ?? null;
@@ -96,6 +98,7 @@ function landingData() {
     .sort((x, y) => x.year - y.year);
   const sb = readJson(scoreboard);
   return {
+    run_times: runTimes(),
     relate_version: relateVersion,
     store: { nodes: nodes.length, relationships: rels.length },
     case: HERO_CASE,
@@ -122,6 +125,17 @@ function landingData() {
     reveal,
     scoreboard: { command: sb.command, protocol: sb.protocol, ci_level: sb.ci_level, claims: sb.claims },
   };
+}
+
+/** Rows of the table in docs/run-times.md (committed measurements), shown as is on the landing. */
+function runTimes() {
+  const file = join(repo, "docs", "run-times.md");
+  if (!existsSync(file)) return [];
+  return readFileSync(file, "utf8").split("\n")
+    .filter((l) => l.startsWith("|") && !/^\|\s*-/.test(l))
+    .map((l) => l.split("|").slice(1, -1).map((c) => c.trim()))
+    .filter((c) => c.length === 3 && c[0] !== "Command")
+    .map(([command, measured, context]) => ({ command: command.replace(/`/g, ""), measured, context: context.replace(/`/g, "") }));
 }
 
 function unlinkedData(): Plugin {

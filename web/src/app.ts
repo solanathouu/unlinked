@@ -641,17 +641,17 @@ async function renderBrief() {
           : `<s>${esc(x.text)}</s><span class="why">${esc(x.reasons.join("; "))}</span>`;
         const cites = document.createElement("div");
         cites.className = "cites";
-        if (x.path_ids.length) cites.append(Object.assign(document.createElement("span"), { className: "lbl", textContent: "checked against " }));
+
         for (const id of x.path_ids) {
           const bt = paths.get(id);
           if (!bt) continue;
           const open = document.createElement("button");
-          open.className = "cy"; open.textContent = `${id} via ${bt.name}`; open.title = `Show the path ${A().name}, ${bt.name}, ${C().name} in the graph`;
+          open.className = "cy"; open.textContent = `${id}, ${bt.name}`; open.title = `Show the path ${A().name}, ${bt.name}, ${C().name} in the graph`;
           open.addEventListener("click", () => { S.evMode = "evidence"; $("ev-tab-evidence").click(); selectBridge(bt.id); });
           const replay = cy("replay", () => ({ title: `Path ${id}`, what: `The counts this sentence relies on, replayed on the store in this tab: ${esc(A().name)}, <b>${esc(bt.name)}</b>, ${esc(C().name)} as of ${S.year}.`, name: "path-replay", params: { a: A().id, b: bt.id, c: C().id, year: S.year } }));
           const chip = document.createElement("span");
           chip.className = "chip";
-          chip.append(replay, " ", open);
+          chip.append(Object.assign(document.createElement("span"), { className: "lbl", textContent: "checked: " }), replay, " ", open);
           cites.append(chip, " ");
         }
         body.append(cites);

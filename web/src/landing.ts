@@ -5,10 +5,10 @@
 import wasmUrl from "@relate/relate-wasm/relate_bg.wasm?url";
 import { claimList, dumbbell, type Claim } from "./claims.ts";
 
-type Bridge = { concept: string; term: string | null; b: string | null; rank: number | null; count_rank: number | null; n_ab: number | null; n_bc: number | null; shared_from: number | null };
+type Bridge = { concept: string; term: string | null; b: string | null; rank: number | null; count_rank: number | null; n_ab: number | null; n_bc: number | null; shared_from: number | null; ab_years: number[]; bc_years: number[] };
 type Pair = { p: number | null; lo: number | null; hi: number | null; abstain: boolean; reason: string; after_cutoff: boolean };
 type Landing = {
-  case: string; cutoff: number; relate_version: string; store: { nodes: number; relationships: number }; reveal_year: number; reveal_label: string; command: string; method: string;
+  case: string; cutoff: number; relate_version: string; run_times: Array<{ command: string; measured: string; context: string }>; store: { nodes: number; relationships: number }; reveal_year: number; reveal_label: string; command: string; method: string;
   a: { id: string; name: string; years: number[] }; c: { id: string; name: string; years: number[] };
   candidates: number; recall_at_10: number; count_recall_at_10: number | null; bridges: Bridge[];
   open_target: { rank: number | null; open_corpus_works_by_cutoff: number; works_with_a_by_cutoff: number; first_year_with_a: number | null } | null;
@@ -172,7 +172,7 @@ function frame(now = performance.now()) {
   const minX = Math.min(0, IW * 0.52 + cdx), maxX = Math.max(IW * 0.5, IW * 0.99 + cdx), minY = -IH * 0.1, maxY = Math.max(IH, IH + cdy) + (phone ? IH * 0.26 : IH * 0.16);
   const cw = maxX - minX, ch = maxY - minY;
   const leadIn = reduce && forced === null ? 0 : ss(year, 1990.1, 1990.35);
-  const box0 = phone ? { x: 6, y: lerp(H * 0.63, H * 0.13, out), w: W - 12, h: lerp(H * 0.37, H * 0.64, out) } // on a phone the print starts under the headline and grows as you scroll
+  const box0 = phone ? { x: 6, y: lerp(H * 0.47, H * 0.13, out), w: W - 12, h: lerp(H * 0.53, H * 0.64, out) } // on a phone the print starts under the headline and grows as you scroll
     : { x: lerp(W * 0.42, W * 0.05, out), y: lerp(108, 96, out), w: lerp(W * 0.56, W * 0.74, out), h: lerp(H - 170, H - 200, out) };
   const box = phone ? box0 : { x: lerp(box0.x, W * 0.03, leadIn), y: box0.y, w: lerp(box0.w, W * 0.58, leadIn), h: box0.h };
   const hold = ss(year, 1989.5, 1990.1);
@@ -228,11 +228,53 @@ function frame(now = performance.now()) {
     if (away < 1) { knock(t, bX, lb, tf, a * (1 - away)); word(t, bX + off * 0.4, lb, fs, BLUE, .95 * a * (1 - away)); }
     if (onto > 0) word(t, pX, ly, fs, BLUE, .95 * onto);
   });
+  // The mechanism: Swanson's bridges B as printed nodes between the plates. Each ink path is a row of dots,
+  // one per paper that names A and B (pink, from the hands) or B and C (blue, to the fish), printed in its year.
+  const gone = 1 - ss(year, 1988.95, 1989.3);
+  const hA = [IW * 0.40 - off, IH * 0.48 - off * 0.4], fC = [IW * 0.76 + cdx + off, IH * 0.45 + cdy + off * 0.4];
+  const mid = [(hA[0] + fC[0]) / 2, (hA[1] + fC[1]) / 2];
+  const len = Math.hypot(fC[0] - hA[0], fC[1] - hA[1]) || 1;
+  const perp = [-(fC[1] - hA[1]) / len, (fC[0] - hA[0]) / len];
+  const ranked = D.bridges.filter((b) => b.rank !== null && b.term);
+  if (gone > 0) ranked.forEach((b, k) => {
+    const side = ranked.length === 1 ? 0 : k === 0 ? -1 : 1;
+    const node = [mid[0] + perp[0] * side * IH * 0.21, mid[1] + perp[1] * side * IH * 0.21];
+    const nAB = b.ab_years.filter((y) => y <= year).length, nBC = b.bc_years.filter((y) => y <= year).length;
+    if (!nAB && !nBC) return;
+    const row = (from: number[], to: number[], years: number[], col: number[]) => {
+      const sorted = [...years].sort((x, y) => x - y), N = sorted.length;
+      const ctl = [(from[0] + to[0]) / 2 + perp[0] * side * IH * 0.05, (from[1] + to[1]) / 2 + perp[1] * side * IH * 0.05];
+      const at = (t: number) => [qb(t, from[0], ctl[0], to[0]), qb(t, from[1], ctl[1], to[1])];
+      const printed = sorted.filter((y) => y <= year).length;
+      cx.globalCompositeOperation = "source-over"; cx.strokeStyle = `rgba(246,241,229,${0.8 * gone * Math.min(1, printed / Math.max(3, N * 0.3))})`; cx.lineWidth = 11 * u; cx.lineCap = "round";
+      cx.beginPath(); for (let i = 0; i <= 30; i++) { const [x, y] = at(i / 30); if (i) cx.lineTo(x, y); else cx.moveTo(x, y); } cx.stroke();
+      cx.globalCompositeOperation = "multiply"; cx.fillStyle = rgba(col, .95 * gone); cx.beginPath();
+      sorted.forEach((y, i) => { if (y > year) return; const [x, yy] = at((i + 1) / (N + 1)); cx.moveTo(x + 2.6 * u, yy); cx.arc(x, yy, 2.6 * u, 0, Math.PI * 2); });
+      cx.fill();
+    };
+    row(hA, node, b.ab_years, PINK);
+    row(node, fC, b.bc_years, BLUE);
+    const a = ss(year, b.shared_from!, b.shared_from! + 0.8) * gone;
+    if (a > 0) {
+      cx.globalCompositeOperation = "source-over"; cx.fillStyle = `rgba(246,241,229,${a})`;
+      cx.beginPath(); cx.arc(node[0], node[1], 13 * u, 0, Math.PI * 2); cx.fill();
+      cx.lineWidth = 3 * u;
+      cx.globalCompositeOperation = "multiply";
+      cx.strokeStyle = rgba(PINK, a); cx.beginPath(); cx.arc(node[0] - 1.6 * u, node[1], 11 * u, 0, Math.PI * 2); cx.stroke();
+      cx.strokeStyle = rgba(BLUE, a); cx.beginPath(); cx.arc(node[0] + 1.6 * u, node[1] + 1 * u, 11 * u, 0, Math.PI * 2); cx.stroke();
+      const lab = phone ? `#${b.rank}` : `${b.term!.toUpperCase()}, BRIDGE #${b.rank}`, cnt = phone ? `${nAB} | ${nBC}` : `${nAB} | ${nBC} PAPERS`;
+      const ly = node[1] + (side < 0 ? -22 : 30) * u;
+      knock(lab, node[0], ly, monoFont(phone ? 11 : 12.5), a); word(lab, node[0], ly, 0, [50, 40, 60], .95 * a, monoFont(phone ? 11 : 12.5));
+      knock(cnt, node[0], ly + 16 * u, monoFont(phone ? 10.5 : 11.5), a); word(cnt, node[0], ly + 16 * u, 0, [50, 40, 60], .85 * a, monoFont(phone ? 10.5 : 11.5));
+    }
+  });
   if (counting > 0 && !phone) {
-    const nx = IW * 0.56, ny = IH * 0.24, ink = [60, 40, 90];
+    const nx = mid[0], ny = mid[1] - 10 * u, ink = [60, 40, 90];
     const both = D.reveal.filter((w) => w.year <= yc).length;
-    word("BOTH INKS", nx, ny, 0, ink, .9 * counting, monoFont(13)); word("ON ONE PAPER", nx, ny + 18 * u, 0, ink, .9 * counting, monoFont(13));
-    word(String(both), nx, ny + 42 * u, 0, ink, .9 * counting, monoFont(20));
+    knock("BOTH INKS ON ONE PAPER", nx, ny, monoFont(13), counting);
+    word("BOTH INKS ON ONE PAPER", nx, ny, 0, ink, .9 * counting, monoFont(13));
+    knock(String(both), nx, ny + 26 * u, monoFont(20), counting);
+    word(String(both), nx, ny + 26 * u, 0, ink, .9 * counting, monoFont(20));
   }
   // 1986: Swanson's inference, a keyline from the fingertips along the fish's path; behind the fish it prints violet in 1989.
   const key = ss(year, 1986.2, 1987.4), trail = 1 - ss(year, 1989.6, 1990.0);
@@ -251,7 +293,7 @@ function frame(now = performance.now()) {
     }
     if (key > .9 && meet < .05) {
       const pair = D.pair_by_year[String(D.cutoff)];
-      const tx0 = phone ? IW * 0.26 : IW * 0.47, ty0 = phone ? IH * 0.74 : IH * 0.13;
+      const tx0 = phone ? IW * 0.26 : IW * 0.56, ty0 = phone ? IH * 0.02 : IH * 0.05;
       const lines = ["INFERRED, NOT YET A TRIAL"];
       if (pair?.p != null) lines.push(`AS OF ${D.cutoff}: MODEL SCORE ${f3(pair.p)}`, `90% INTERVAL ${f3(pair.lo!)} TO ${f3(pair.hi!)}`);
       const fsz = (phone ? 11.5 : 13.5) * u, lh = fsz * 1.45;
@@ -372,6 +414,9 @@ function fillStatic() {
     `claude mcp add unlinked -- relate serve --mcp stdio \\`,
     `  --database ./data/${esc(D.case)}.rl --read-only`,
   ].join("\n");
+  $("times").innerHTML = D.run_times.length
+    ? `<h3>Measured, <a href="${REPO}/blob/main/docs/run-times.md">docs/run-times.md</a></h3><table>${D.run_times.map((r) => `<tr><td><code>${esc(r.command)}</code></td><td><b>${esc(r.measured)}</b></td><td>${esc(r.context)}</td></tr>`).join("")}</table>`
+    : "";
   $("refs").innerHTML = D.reveal.map((w) => `${w.year}: ${w.doi ? `<a href="${esc(w.doi)}">${esc(w.title)}</a>` : esc(w.title)}`).join(". ") + ". Leads, not findings.";
 }
 
