@@ -16,6 +16,8 @@
     "mcp/",
     "pipeline/*.ts",
     "!pipeline/*.test.ts",
+    "core/*.ts",
+    "!core/*.test.ts",
     "queries/",
     "data/snapshots/"
   ],

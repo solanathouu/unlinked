@@ -4,7 +4,9 @@
 //   search <case> "text" [year=Y]       hybrid search over works: vector + full-text, fused by rank
 //   store [case ...]                    (re)build data/<case>.rl from the committed snapshot
 //   mcp [case]                          build the store and print the Relate MCP commands
-// No API key and no network: every command reads the committed snapshots in data/snapshots/.
+//   brief <case> [year] [--model sonnet] verified brief: every sentence replayed on the graph
+// No API key and no network: every command reads the committed snapshots in data/snapshots/
+// (brief calls Claude when ANTHROPIC_API_KEY is set, else prints the template brief).
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -15,6 +17,7 @@ import { MODEL, loadEmbedder } from "../pipeline/embedder.ts";
 import { QUERIES_DIR, loadQuery, runQuery } from "../pipeline/discovery.ts";
 import { graphFromStore, replayCase } from "../pipeline/replay.ts";
 import { countUpTo, wilson } from "../pipeline/stats.ts";
+import { briefCommand, parseBriefArgs } from "../pipeline/brief.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const rel = (p: string) => p.replace(ROOT, "");
@@ -103,6 +106,8 @@ function usage(code: number): never {
   search <case> "text" [year=Y]       hybrid search over works (vector + full-text, as of the year)
   store [case ...]                    build the Relate stores data/<case>.rl from the snapshots
   mcp [case]                          build the store and print the read-only Relate MCP commands
+  brief <case> [year] [--model sonnet] brief of the top bridges, each sentence replayed on the graph
+                                      (Claude Haiku 5.5 with ANTHROPIC_API_KEY, else a template brief)
 cases: ${cases}
 queries: ${queries}`);
   process.exit(code);
@@ -185,6 +190,14 @@ if (cmd === "swanson") {
   console.log(`  claude mcp add unlinked -- ${relate} serve --mcp stdio --database "${path}" --read-only`);
   console.log(`\nThen ask: "Which bridges link ${c.a.name} and ${c.c.name} as of ${c.cutoff_year}? Use the named queries."`);
   console.log(`The named queries are in ${QUERIES_DIR}; the same Cypher runs in the browser app and in \`unlinked query\`.`);
+} else if (cmd === "brief") {
+  let parsed;
+  try { parsed = parseBriefArgs(args); } catch { usage(2); }
+  const c = getCase(parsed.caseId);
+  const { db, conn } = open(c.id);
+  await briefCommand(conn, c, parsed.year, parsed.model);
+  conn.close();
+  db.close();
 } else {
   usage(cmd ? 2 : 0);
 }

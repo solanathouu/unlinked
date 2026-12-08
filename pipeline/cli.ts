@@ -3,6 +3,7 @@
 //   node pipeline/cli.ts query <case-id> <query> k=v ...  run a named query from queries/
 //   node pipeline/cli.ts store <case-id>                  (re)build data/<case>.rl from the snapshot
 //   node pipeline/cli.ts summary                          gate G1 (v2) over held-out cases
+//   node pipeline/cli.ts brief <case-id> [year] [--model haiku|sonnet]  verified brief (LLM with ANTHROPIC_API_KEY, else template)
 // Uses the full store data/raw/<case>-full.rl when it exists (after `npm run build:data`),
 // otherwise the compact store data/<case>.rl, built on first use from the committed snapshot
 // data/snapshots/<case>/ (no API key, no network; same answers to the named queries).
@@ -12,6 +13,7 @@ import { CASES, DROPPED_CASES, getCase } from "./cases.ts";
 import { openStore, storeFromSnapshot } from "./store.ts";
 import { QUERIES_DIR, runQuery } from "./discovery.ts";
 import { graphFromStore, printReplay, replayCase } from "./replay.ts";
+import { briefCommand, parseBriefArgs } from "./brief.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 
@@ -90,7 +92,13 @@ if (cmd === "swanson") {
   for (const r of rows) console.log(JSON.stringify(r));
   conn.close();
   db.close();
+} else if (cmd === "brief") {
+  const { caseId, year, model } = parseBriefArgs(args);
+  const { db, conn } = openStore(getCase(caseId).id);
+  await briefCommand(conn, getCase(caseId), year, model);
+  conn.close();
+  db.close();
 } else {
-  console.error("usage: node pipeline/cli.ts swanson [case-id ...] | query <case-id> <query> key=value ... | store [case-id ...] | summary");
+  console.error("usage: node pipeline/cli.ts swanson [case-id ...] | query <case-id> <query> key=value ... | store [case-id ...] | summary | brief <case-id> [year] [--model haiku|sonnet]");
   process.exit(2);
 }
