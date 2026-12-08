@@ -25,7 +25,12 @@ const client = new OpenAlexClient({ cacheDir: `${ROOT}data/raw`, apiKey: process
 const ids = process.argv.slice(2);
 const cases = ids.length ? ids.map(getCase) : CASES;
 const t0 = Date.now();
+// The $0.40 cap covers all cases: start from what earlier runs spent on cases not rebuilt now.
 const budget: Budget = { bStepUsd: 0, capUsd: RETRIEVAL.bStepCapUsd };
+for (const other of CASES.filter((x) => !cases.includes(x))) {
+  const p = `${ROOT}data/snapshots/${other.id}/replay.json`;
+  if (existsSync(p)) budget.bStepUsd += JSON.parse(readFileSync(p, "utf8"))["replay-v2"]?.b_step_cost_usd ?? 0;
+}
 const treePath = `${ROOT}data/mesh-tree.json`;
 
 for (const c of cases) {
@@ -62,7 +67,8 @@ for (const c of cases) {
     expanded_b: corpus.expanded,
     filters: corpus.filters,
     background: { works_with_mesh: corpus.background.n, years: corpus.background.years },
-    b_step_cost_usd: Math.round(corpus.bStepCostUsd * 1e4) / 1e4,
+    // Cost of the first (uncached) fetch; a cached rebuild costs 0 and must not erase it.
+    b_step_cost_usd: Math.max(Math.round(corpus.bStepCostUsd * 1e4) / 1e4, previous["replay-v2"]?.b_step_cost_usd ?? 0),
     snapshot_check: snap.check,
   };
   writeFileSync(replayPath, JSON.stringify(out, null, 2) + "\n");

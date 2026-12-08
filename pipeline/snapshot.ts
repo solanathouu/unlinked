@@ -68,11 +68,18 @@ export function writeSnapshot(c: CaseDef, corpus: Corpus, g: GraphData, fullConn
     for (let i = 0; i < ts.length; i++) for (let j = i + 1; j < ts.length; j++) behind.get(`${ts[i]}|${ts[j]}`)?.push(w);
   }
   const works = new Map<string, CorpusWork>();
+  const evidenceMentions = new Set<string>();
   const half = RANKING.evidencePerEdge / 2;
-  for (const list of behind.values()) {
+  for (const [k, list] of behind) {
     list.sort((x, y) => x.year - y.year || x.id.localeCompare(y.id));
     const pick = list.length <= RANKING.evidencePerEdge ? list : [...list.slice(0, half), ...list.slice(-half)];
-    for (const w of pick) works.set(w.id, w);
+    const [x, y] = k.split("|");
+    for (const w of pick) {
+      works.set(w.id, w);
+      // Only the MENTIONS that support the shown edge (keeps the snapshot small).
+      evidenceMentions.add(`${w.id}|${x}`);
+      evidenceMentions.add(`${w.id}|${y}`);
+    }
   }
 
   const termIds = new Set<string>([A, C]);
@@ -80,7 +87,10 @@ export function writeSnapshot(c: CaseDef, corpus: Corpus, g: GraphData, fullConn
   const terms = [...termIds].filter((t) => g.terms.has(t)).sort().map((t) => g.terms.get(t)!);
   const workList = [...works.values()].sort((x, y) => x.id.localeCompare(y.id));
   const mentions: { from: string; to: string }[] = [];
-  for (const w of workList) for (const t of w.terms) if (termIds.has(t)) mentions.push({ from: w.id, to: t });
+  for (const m of [...evidenceMentions].sort()) {
+    const [from, to] = m.split("|");
+    if (termIds.has(to)) mentions.push({ from, to });
+  }
   const edgeList = [...edges.values()].sort((x, y) => (x.from + x.to).localeCompare(y.from + y.to));
 
   const termRow = (t: TermRec) => ({ label: "Term", id: t.id, name: t.name, kind: t.kind, df: t.df, first_year: t.first_year, years: t.years, open_years: t.open_years, bg_df: t.bg_df, idf: round(t.idf, 12), hub: t.hub, mech: t.mech });
@@ -96,7 +106,7 @@ export function writeSnapshot(c: CaseDef, corpus: Corpus, g: GraphData, fullConn
   writeFileSync(`${dir}/rels.jsonl`, rels.map((r) => JSON.stringify(r)).join("\n") + "\n");
   const rankings = {
     model: {
-      name: "weakest-link-idf", version: "0.1", trained_on: null, calibration: null,
+      name: "weakest-link-idf", version: FROZEN.semantic ? "0.2-v2c" : "0.2-v2", trained_on: null, calibration: null,
       note: "Transparent heuristic, not a calibrated model: p, lo, hi are null and abstain is false until the calibrated model exists.",
     },
     by_year: byYear,

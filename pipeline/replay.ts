@@ -51,7 +51,7 @@ export function closedMetrics(rows: ClosedRow[], concepts: BridgeConcept[]) {
   return { recall_at_10: r6(recall(10)), recall_at_20: r6(recall(20)), mrr: r6(mrr), concept_ranks: ranks };
 }
 
-function openTargets(c: CaseDef, g: GraphData, open: OpenRow[], year: number) {
+function openTargets(c: CaseDef, g: GraphData, open: OpenRow[], year: number, semantic: boolean) {
   const byName = new Map([...g.terms.values()].map((t) => [t.name.toLowerCase(), t.id]));
   return [{ name: c.c.name, id: c.c.id as string | null }, ...c.c.aliases.map((n) => ({ name: n, id: byName.get(n.toLowerCase()) ?? null }))]
     .map(({ name, id }) => {
@@ -64,6 +64,7 @@ function openTargets(c: CaseDef, g: GraphData, open: OpenRow[], year: number) {
         works_with_a_by_cutoff: edge ? countUpTo(edge.years, year) : 0,
         first_year_with_a: edge ? edge.first_year : null,
         open_corpus_works_by_cutoff: id && g.terms.has(id) ? countUpTo(g.terms.get(id)!.open_years, year) : 0,
+        excluded_by_semantic_restriction: semantic && !!id && g.terms.has(id) && !g.terms.get(id)!.mech,
       };
     });
 }
@@ -94,7 +95,7 @@ function variant(c: CaseDef, g: GraphData, year: number, semantic: boolean) {
     open: {
       candidates: open.length,
       top10: open.slice(0, 10).map((r, i) => ({ rank: i + 1, c: r.c, name: r.name, score: r.score, n_paths: r.n_paths })),
-      targets: openTargets(c, g, open, year),
+      targets: openTargets(c, g, open, year, semantic),
     },
   };
 }
@@ -157,7 +158,7 @@ export function printReplay(r: Replay, out: (s: string) => void = console.log) {
     out(`  concept ranks: ${v.closed.concept_ranks.map((x) => `${x.concept} ${x.rank ?? "absent"}`).join("; ")}`);
     if (v.closed.secondary) out(`  secondary: ${v.closed.secondary.concept_ranks.map((x) => `${x.concept} ${x.rank ?? "absent"}`).join("; ")}`);
     for (const t of v.open.targets) {
-      const why = !t.in_store ? "not in store" : t.linked_to_a_before_cutoff ? `already linked to A by ${r.cutoff_year} (${t.works_with_a_by_cutoff} works, first in ${t.first_year_with_a}), excluded` : t.rank === null ? `not a candidate (${t.open_corpus_works_by_cutoff} works in the open corpus by ${r.cutoff_year})` : `rank ${t.rank} of ${v.open.candidates}`;
+      const why = !t.in_store ? "not in store" : t.linked_to_a_before_cutoff ? `already linked to A by ${r.cutoff_year} (${t.works_with_a_by_cutoff} works, first in ${t.first_year_with_a}), excluded` : t.excluded_by_semantic_restriction ? "excluded by the semantic restriction (not a mechanism-like MeSH term)" : t.rank === null ? `not a candidate (${t.open_corpus_works_by_cutoff} works in the open corpus by ${r.cutoff_year})` : `rank ${t.rank} of ${v.open.candidates}`;
       out(`  open, ${t.name}: ${why}`);
     }
     out(`  open top 5: ${v.open.top10.slice(0, 5).map((t) => t.name).join("; ")}`);

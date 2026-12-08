@@ -70,7 +70,8 @@ export class OpenAlexClient {
       const res = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
       this.stats.calls++;
       const header = res.headers.get("x-ratelimit-cost-usd");
-      this.stats.costUsd += header !== null ? Number(header) : isSearch(params) ? 0.001 : 0.0001;
+      // Billed cost from the header; a refused call (429) without the header is not billed.
+      this.stats.costUsd += header !== null ? Number(header) : !res.ok ? 0 : isSearch(params) ? 0.001 : 0.0001;
       if (res.ok) {
         const body = await res.json();
         writeFileSync(file, JSON.stringify({ params: sorted, fetched_at: new Date().toISOString(), body }));

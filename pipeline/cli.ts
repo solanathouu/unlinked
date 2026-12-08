@@ -1,22 +1,43 @@
 // Unlinked CLI.
 //   node pipeline/cli.ts swanson [case-id ...]           replay Swanson's discoveries from the stores
 //   node pipeline/cli.ts query <case-id> <query> k=v ...  run a named query from queries/
+//   node pipeline/cli.ts store <case-id>                  (re)build data/<case>.rl from the snapshot
+//   node pipeline/cli.ts summary                          gate G1 (v2) over held-out cases
 // Uses the full store data/raw/<case>-full.rl when it exists (after `npm run build:data`),
-// otherwise the committed compact store data/<case>.rl (no API key, no network).
-import { existsSync, readdirSync } from "node:fs";
+// otherwise the compact store data/<case>.rl, built on first use from the committed snapshot
+// data/snapshots/<case>/ (no API key, no network; same answers to the named queries).
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { CASES, getCase } from "./cases.ts";
-import { Database } from "./graph.ts";
+import { CASES, DROPPED_CASES, getCase } from "./cases.ts";
+import { Database, writeStore } from "./graph.ts";
 import { QUERIES_DIR, runQuery } from "./discovery.ts";
 import { graphFromStore, printReplay, replayCase } from "./replay.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 
+/** Build the compact store data/<case>.rl from the committed snapshot JSONL files. */
+function storeFromSnapshot(caseId: string): string {
+  const dir = `${ROOT}data/snapshots/${caseId}`;
+  if (!existsSync(`${dir}/nodes.jsonl`)) throw new Error(`no snapshot for ${caseId}: run npm run build:data`);
+  const lines = (f: string) => readFileSync(`${dir}/${f}`, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+  const nodes = lines("nodes.jsonl"), rels = lines("rels.jsonl");
+  const path = `${ROOT}data/${caseId}.rl`;
+  const { db, conn } = writeStore(path, {
+    terms: nodes.filter((n) => n.label === "Term"),
+    works: nodes.filter((n) => n.label === "Work"),
+    mentions: rels.filter((r) => r.type === "MENTIONS"),
+    edges: rels.filter((r) => r.type === "CO_OCCURS"),
+  });
+  conn.close();
+  db.close();
+  return path;
+}
+
 function openStore(caseId: string): { conn: any; db: any; kind: "full" | "compact"; path: string } {
   const full = `${ROOT}data/raw/${caseId}-full.rl`;
   const compact = `${ROOT}data/${caseId}.rl`;
+  if (!existsSync(full) && !existsSync(compact)) storeFromSnapshot(caseId);
   const path = existsSync(full) ? full : compact;
-  if (!existsSync(path)) throw new Error(`no store for ${caseId}: run npm run build:data`);
   const db = Database.open(path, { readOnly: true });
   return { db, conn: db.connect(), kind: path === full ? "full" : "compact", path: path.replace(ROOT, "") };
 }
@@ -42,6 +63,41 @@ if (cmd === "swanson") {
     conn.close();
     db.close();
   }
+} else if (cmd === "store") {
+  for (const id of args.length ? args : CASES.map((c) => c.id)) console.log(storeFromSnapshot(getCase(id).id).replace(ROOT, ""));
+} else if (cmd === "summary") {
+  // Gate G1 (v2) on held-out cases (protocol: docs/specs/2026-12-08-swanson-protocol.md).
+  const median = (xs: number[]) => {
+    const s = [...xs].sort((a, b) => a - b);
+    return s.length === 0 ? null : s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
+  };
+  const rows: any[] = [];
+  for (const c of CASES) {
+    const p = `${ROOT}data/snapshots/${c.id}/replay.json`;
+    if (!existsSync(p)) { rows.push({ case: c.id, role: c.role, status: "not built" }); continue; }
+    const r = JSON.parse(readFileSync(p, "utf8"))["replay-v2"];
+    if (!r) { rows.push({ case: c.id, role: c.role, status: "no v2 result" }); continue; }
+    const v = r.variants[r.frozen.name];
+    const target = v.open.targets[0];
+    rows.push({
+      case: c.id, role: c.role, bridges: r.swanson_bridge_concepts, frozen: r.frozen.name,
+      recall_at_10: v.closed.recall_at_10, recall_at_20: v.closed.recall_at_20, mrr: v.closed.mrr,
+      count_recall_at_10: v.closed.baselines.count.recall_at_10, plain_recall_at_10: v.closed.baselines.plain.recall_at_10,
+      other_variant: Object.fromEntries(Object.entries(r.variants).filter(([k]) => k !== r.frozen.name).map(([k, x]: [string, any]) => [k, { recall_at_10: x.closed.recall_at_10, recall_at_20: x.closed.recall_at_20, mrr: x.closed.mrr, count_recall_at_10: x.closed.baselines.count.recall_at_10 }])),
+      open_c: target.excluded_by_semantic_restriction ? "excluded by the semantic restriction" : target.linked_to_a_before_cutoff ? `already linked (${target.works_with_a_by_cutoff} works)` : target.rank === null ? `not a candidate (${target.open_corpus_works_by_cutoff} works)` : `rank ${target.rank} of ${v.open.candidates}`,
+    });
+  }
+  const held = rows.filter((r) => r.role === "held-out" && r.recall_at_10 !== undefined);
+  const m = median(held.map((r) => r.recall_at_10));
+  const b = median(held.map((r) => r.count_recall_at_10));
+  const gate = {
+    criterion: "median recall@10 of the frozen method on held-out cases > median recall@10 of the count baseline, and >= 0.25",
+    held_out_cases: held.length, median_recall_at_10: m, median_count_recall_at_10: b,
+    passed: m !== null && b !== null && m > b && m >= 0.25,
+  };
+  for (const r of rows) console.log(JSON.stringify(r));
+  console.log(JSON.stringify(gate));
+  writeFileSync(`${ROOT}data/swanson-v2-summary.json`, JSON.stringify({ protocol: "docs/specs/2026-12-08-swanson-protocol.md", command: "node pipeline/cli.ts summary", dropped_cases: DROPPED_CASES, cases: rows, gate_g1_v2: gate }, null, 2) + "\n");
 } else if (cmd === "query") {
   const [caseId, name, ...kv] = args;
   if (!caseId || !name) {
@@ -62,6 +118,6 @@ if (cmd === "swanson") {
   conn.close();
   db.close();
 } else {
-  console.error("usage: node pipeline/cli.ts swanson [case-id ...] | query <case-id> <query> key=value ...");
+  console.error("usage: node pipeline/cli.ts swanson [case-id ...] | query <case-id> <query> key=value ... | store [case-id ...] | summary");
   process.exit(2);
 }
