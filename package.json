@@ -33,6 +33,7 @@
     "build:embeddings": "node pipeline/build-embeddings.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.18.0",
     "@relate/relate": "1.6.0"
   },
   "devDependencies": {
