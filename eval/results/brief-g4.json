@@ -1,8 +1,8 @@
 {
  "gate": "G4: 100% of the sentences displayed as facts are verified by a replayed path; struck sentences are displayed struck, never as facts.",
  "command": "node eval/brief.ts",
- "generated_at": "2026-12-08T21:16:31.329Z",
- "commit": "77046a3",
+ "generated_at": "2026-12-08T21:18:40.848Z",
+ "commit": "278f51d",
  "checks": [
   "cites at least one path; every cited path id is in the pack",
   "path-replay.cypher: each cited path exists as of the cutoff (both edges n >= 1); its counts, first years and the case totals equal the pack",
@@ -19,18 +19,18 @@
  "effort": "medium",
  "max_sentences": 6,
  "cost_cap_usd": 1,
- "total_cost_usd": 0.030382,
+ "total_cost_usd": 0.030426,
  "summary": [
   {
    "model": "claude-haiku-5-5",
    "runs": 9,
    "failed_runs": 0,
    "sentences": 54,
-   "verified": 53,
-   "struck": 1,
-   "raw_support_rate": 0.9814814814814815,
-   "runs_at_100pct": 8,
-   "cost_usd": 0.014101
+   "verified": 50,
+   "struck": 4,
+   "raw_support_rate": 0.9259259259259259,
+   "runs_at_100pct": 6,
+   "cost_usd": 0.013225
   },
   {
    "model": "claude-sonnet-5-5",
@@ -41,14 +41,14 @@
    "struck": 0,
    "raw_support_rate": 1,
    "runs_at_100pct": 1,
-   "cost_usd": 0.016282
+   "cost_usd": 0.017202
   }
  ],
  "deterministic": [
   {
    "case": "raynaud-fish-oil",
    "sentences": 6,
-   "verified": 5
+   "verified": 6
   },
   {
    "case": "migraine-magnesium",
@@ -58,9 +58,14 @@
   {
    "case": "somatomedin-arginine",
    "sentences": 6,
-   "verified": 3
+   "verified": 6
   }
  ],
+ "deterministic_all_years": {
+  "briefs": 15,
+  "sentences": 90,
+  "verified": 90
+ },
  "cases": [
   {
    "case": "raynaud-fish-oil",
@@ -100,25 +105,11 @@
    ],
    "deterministic": {
     "sentences": 6,
-    "verified": 5,
-    "struck": 1,
-    "support_rate": 0.8333333333333334,
+    "verified": 6,
+    "struck": 0,
+    "support_rate": 1,
     "replays": 21,
-    "struck_sentences": [
-     {
-      "text": "Viscosity links them: 16 works co-mention Raynaud Disease and Viscosity since 1956, and 2 co-mention Viscosity and Fish Oils since 1984, for example \"Blood Viscosity and Finger Systolic Pressure in Primary and Traumatic Vasospastic Disease\" (1985) and \"Beneficial effect of fish oil on blood viscosity in peripheral vascular disease\" (1984).",
-      "path_ids": [
-       "P5"
-      ],
-      "work_ids": [
-       "W2069092559",
-       "W2084385320"
-      ],
-      "reasons": [
-       "names Blood Viscosity, the bridge of P2, next to counts of a cited path; cite P2"
-      ]
-     }
-    ],
+    "struck_sentences": [],
     "verified_sentences": [
      {
       "text": "As of 1985, Raynaud Disease appears in 1682 works and Fish Oils in 167; 0 works co-mention both.",
@@ -166,9 +157,46 @@
        "W2077612546",
        "W2094574836"
       ]
+     },
+     {
+      "text": "Viscosity links them: 16 works co-mention Raynaud Disease and Viscosity since 1956, and 2 co-mention Viscosity and Fish Oils since 1984, for example \"Blood Viscosity and Finger Systolic Pressure in Primary and Traumatic Vasospastic Disease\" (1985) and \"Beneficial effect of fish oil on blood viscosity in peripheral vascular disease\" (1984).",
+      "path_ids": [
+       "P5"
+      ],
+      "work_ids": [
+       "W2069092559",
+       "W2084385320"
+      ]
      }
     ]
-   }
+   },
+   "deterministic_by_year": [
+    {
+     "year": 1981,
+     "sentences": 6,
+     "verified": 6
+    },
+    {
+     "year": 1982,
+     "sentences": 6,
+     "verified": 6
+    },
+    {
+     "year": 1983,
+     "sentences": 6,
+     "verified": 6
+    },
+    {
+     "year": 1984,
+     "sentences": 6,
+     "verified": 6
+    },
+    {
+     "year": 1985,
+     "sentences": 6,
+     "verified": 6
+    }
+   ]
   },
   {
    "case": "migraine-magnesium",
@@ -272,7 +300,34 @@
       ]
      }
     ]
-   }
+   },
+   "deterministic_by_year": [
+    {
+     "year": 1983,
+     "sentences": 6,
+     "verified": 6
+    },
+    {
+     "year": 1984,
+     "sentences": 6,
+     "verified": 6
+    },
+    {
+     "year": 1985,
+     "sentences": 6,
+     "verified": 6
+    },
+    {
+     "year": 1986,
+     "sentences": 6,
+     "verified": 6
+    },
+    {
+     "year": 1987,
+     "sentences": 6,
+     "verified": 6
+    }
+   ]
   },
   {
    "case": "somatomedin-arginine",
@@ -312,54 +367,11 @@
    ],
    "deterministic": {
     "sentences": 6,
-    "verified": 3,
-    "struck": 3,
-    "support_rate": 0.5,
+    "verified": 6,
+    "struck": 0,
+    "support_rate": 1,
     "replays": 19,
-    "struck_sentences": [
-     {
-      "text": "Hormones links them: 577 works co-mention Insulin-Like Growth Factor I and Hormones since 1972, and 170 co-mention Hormones and Arginine since 1950, for example \"Effect of gonadectomy on growth hormone, IGF-I and sex steroids in children with complete and incomplete androgen insensitivity\" (1989) and \"Growth Hormone Deficiency in Patients With Idiopathic Adrenocorticotropin Deficiency Resolves During Glucocorticoid Replacement\" (1989).",
-      "path_ids": [
-       "P3"
-      ],
-      "work_ids": [
-       "W2076747363",
-       "W2069123253"
-      ],
-      "reasons": [
-       "names Growth Hormone, the bridge of P2, next to counts of a cited path; cite P2",
-       "names Growth, the bridge of P4, next to counts of a cited path; cite P4"
-      ]
-     },
-     {
-      "text": "Growth links them: 1711 works co-mention Insulin-Like Growth Factor I and Growth since 1972, and 171 co-mention Growth and Arginine since 1948, for example \"Effect of gonadectomy on growth hormone, IGF-I and sex steroids in children with complete and incomplete androgen insensitivity\" (1989) and \"Effect of gonadectomy on growth hormone, IGF-I and sex steroids in children with complete and incomplete androgen insensitivity\" (1989).",
-      "path_ids": [
-       "P4"
-      ],
-      "work_ids": [
-       "W2076747363",
-       "W2076747363"
-      ],
-      "reasons": [
-       "names Growth Hormone, the bridge of P2, next to counts of a cited path; cite P2",
-       "names Hormones, the bridge of P3, next to counts of a cited path; cite P3"
-      ]
-     },
-     {
-      "text": "Peptides links them: 211 works co-mention Insulin-Like Growth Factor I and Peptides since 1972, and 123 co-mention Peptides and Arginine since 1958, for example \"Insulin-Like Growth Factors I and II. Peptide, Messenger Ribonucleic Acid and Gene Structures, Serum, and Tissue Concentrations*\" (1989) and \"Immunoreactive Delta Sleep-Inducing Peptide Secretion from Mouse Dissociated, Anterior Pituitary Cells: Regulation by Corticotropin-Releasing Factor and Arginine Vasopressin\" (1989).",
-      "path_ids": [
-       "P5"
-      ],
-      "work_ids": [
-       "W2081075932",
-       "W1972694889"
-      ],
-      "reasons": [
-       "names Insulin, the bridge of P1, next to counts of a cited path; cite P1",
-       "names Growth, the bridge of P4, next to counts of a cited path; cite P4"
-      ]
-     }
-    ],
+    "struck_sentences": [],
     "verified_sentences": [
      {
       "text": "As of 1989, Insulin-Like Growth Factor I appears in 2521 works and Arginine in 1875; 18 works co-mention both.",
@@ -387,9 +399,66 @@
        "W2076747363",
        "W2076747363"
       ]
+     },
+     {
+      "text": "Hormones links them: 577 works co-mention Insulin-Like Growth Factor I and Hormones since 1972, and 170 co-mention Hormones and Arginine since 1950, for example \"Effect of gonadectomy on growth hormone, IGF-I and sex steroids in children with complete and incomplete androgen insensitivity\" (1989) and \"Growth Hormone Deficiency in Patients With Idiopathic Adrenocorticotropin Deficiency Resolves During Glucocorticoid Replacement\" (1989).",
+      "path_ids": [
+       "P3"
+      ],
+      "work_ids": [
+       "W2076747363",
+       "W2069123253"
+      ]
+     },
+     {
+      "text": "Growth links them: 1711 works co-mention Insulin-Like Growth Factor I and Growth since 1972, and 171 co-mention Growth and Arginine since 1948, for example \"Effect of gonadectomy on growth hormone, IGF-I and sex steroids in children with complete and incomplete androgen insensitivity\" (1989) and \"Effect of gonadectomy on growth hormone, IGF-I and sex steroids in children with complete and incomplete androgen insensitivity\" (1989).",
+      "path_ids": [
+       "P4"
+      ],
+      "work_ids": [
+       "W2076747363",
+       "W2076747363"
+      ]
+     },
+     {
+      "text": "Peptides links them: 211 works co-mention Insulin-Like Growth Factor I and Peptides since 1972, and 123 co-mention Peptides and Arginine since 1958, for example \"Insulin-Like Growth Factors I and II. Peptide, Messenger Ribonucleic Acid and Gene Structures, Serum, and Tissue Concentrations*\" (1989) and \"Immunoreactive Delta Sleep-Inducing Peptide Secretion from Mouse Dissociated, Anterior Pituitary Cells: Regulation by Corticotropin-Releasing Factor and Arginine Vasopressin\" (1989).",
+      "path_ids": [
+       "P5"
+      ],
+      "work_ids": [
+       "W2081075932",
+       "W1972694889"
+      ]
      }
     ]
-   }
+   },
+   "deterministic_by_year": [
+    {
+     "year": 1985,
+     "sentences": 6,
+     "verified": 6
+    },
+    {
+     "year": 1986,
+     "sentences": 6,
+     "verified": 6
+    },
+    {
+     "year": 1987,
+     "sentences": 6,
+     "verified": 6
+    },
+    {
+     "year": 1988,
+     "sentences": 6,
+     "verified": 6
+    },
+    {
+     "year": 1989,
+     "sentences": 6,
+     "verified": 6
+    }
+   ]
   }
  ],
  "runs": [
@@ -403,44 +472,39 @@
    "failure": null,
    "dropped_beyond_6": 0,
    "input_tokens": 5326,
-   "output_tokens": 3132,
-   "cost_usd": 0.002099,
-   "seconds": 13.251,
+   "output_tokens": 1808,
+   "cost_usd": 0.001437,
+   "seconds": 7.25,
    "sentences": 6,
    "verified": 6,
    "struck": 0,
    "support_rate": 1,
-   "replays": 15,
+   "replays": 19,
    "struck_sentences": [],
    "verified_sentences": [
     {
-     "text": "Raynaud Disease and Fish Oils are co-mentioned in 0 works up to 1985, so no direct literature link exists between them.",
+     "text": "Raynaud Disease and Fish Oils are not co-mentioned in any work up to 1985, but five intermediate concepts link them, so any connection would be an indirect hypothesis suggested by the literature.",
      "path_ids": [
-      "P1"
+      "P1",
+      "P2",
+      "P3",
+      "P4",
+      "P5"
      ],
      "work_ids": []
     },
     {
-     "text": "Path P1 runs from Raynaud Disease through Blood Pressure to Fish Oils, where 75 works co-mention Raynaud Disease and Blood Pressure and 4 works co-mention Blood Pressure and Fish Oils.",
+     "text": "Raynaud Disease is linked to Blood Pressure in 75 works, and Blood Pressure is linked to Fish Oils in 4 works, which suggests a hypothesis that fish oil could influence Raynaud Disease through blood pressure.",
      "path_ids": [
       "P1"
      ],
      "work_ids": [
-      "W2268942445",
+      "W2411986148",
       "W290058877"
      ]
     },
     {
-     "text": "A 1981 study examined the effect of a fish oil diet on blood pressure in spontaneously hypertensive rats, which suggests a hypothesis that fish oil could bear on blood pressure in Raynaud's phenomenon.",
-     "path_ids": [
-      "P1"
-     ],
-     "work_ids": [
-      "W2077774506"
-     ]
-    },
-    {
-     "text": "Path P2 runs from Raynaud Disease through Blood Viscosity, where 38 works co-mention Raynaud Disease and Blood Viscosity and 2 works co-mention Blood Viscosity and Fish Oils.",
+     "text": "Raynaud Disease is linked to Blood Viscosity in 38 works, and Blood Viscosity is linked to Fish Oils in 2 works, where one study reports a beneficial effect of fish oil on blood viscosity in peripheral vascular disease.",
      "path_ids": [
       "P2"
      ],
@@ -450,23 +514,32 @@
      ]
     },
     {
-     "text": "A 1984 double blind randomised trial examined the effects of fish oil on blood viscosity in peripheral arterial disease, which suggests a hypothesis worth testing in Raynaud's phenomenon.",
-     "path_ids": [
-      "P2"
-     ],
-     "work_ids": [
-      "W2084385320"
-     ]
-    },
-    {
-     "text": "Path P4 links Raynaud Disease to Fish Oils through Prostaglandins, and a 1985 mouse study reported that dietary fish oil lowered prostaglandin synthesis in lung microsomes.",
+     "text": "Raynaud Disease is linked to Prostaglandins in 24 works, and Prostaglandins is linked to Fish Oils in 8 works, where one study reports that dietary fish oil lowers the capacity of lungs to synthesize prostaglandins.",
      "path_ids": [
       "P4"
      ],
      "work_ids": [
-      "W2094574836",
-      "W2077612546"
+      "W2077612546",
+      "W2094574836"
      ]
+    },
+    {
+     "text": "Raynaud Disease is linked to Epoprostenol in 19 works, and Epoprostenol is linked to Fish Oils in 3 works, where fish oil feeding lowered prostacyclin production by rat platelets and aorta.",
+     "path_ids": [
+      "P3"
+     ],
+     "work_ids": [
+      "W1970691213",
+      "W1973014418"
+     ]
+    },
+    {
+     "text": "Taken together, these paths suggest a hypothesis, not an established effect, that fish oil might affect Raynaud Disease through blood viscosity or prostaglandin pathways.",
+     "path_ids": [
+      "P2",
+      "P4"
+     ],
+     "work_ids": []
     }
    ]
   },
@@ -480,61 +553,45 @@
    "failure": null,
    "dropped_beyond_6": 0,
    "input_tokens": 5326,
-   "output_tokens": 2273,
-   "cost_usd": 0.001669,
-   "seconds": 9.858,
+   "output_tokens": 1751,
+   "cost_usd": 0.001408,
+   "seconds": 6.932,
    "sentences": 6,
-   "verified": 5,
-   "struck": 1,
-   "support_rate": 0.8333333333333334,
-   "replays": 14,
-   "struck_sentences": [
-    {
-     "text": "A 1983 study reported that a period on a diet with n-3 fatty acids lowered systolic blood pressure alongside changes in blood lipids.",
-     "path_ids": [
-      "P1"
-     ],
-     "work_ids": [
-      "W290058877"
-     ],
-     "reasons": [
-      "names Diet, which is not in the cited paths or works"
-     ]
-    }
-   ],
+   "verified": 6,
+   "struck": 0,
+   "support_rate": 1,
+   "replays": 18,
+   "struck_sentences": [],
    "verified_sentences": [
     {
-     "text": "Raynaud Disease and Fish Oils are co-mentioned in 0 works up to 1985, so no direct link between them appears in the literature.",
+     "text": "Raynaud Disease and Fish Oils are co-mentioned in 0 works up to 1985, so the literature up to that year shows no direct link between them.",
      "path_ids": [
       "P1"
      ],
      "work_ids": []
     },
     {
-     "text": "Blood Pressure is one suggested bridge, with 75 works linking Raynaud Disease to it and 4 works linking it to Fish Oils.",
+     "text": "Blood Pressure is a possible bridge, since it is mentioned with Raynaud Disease in 75 works and with Fish Oils in 4 works, which suggests a hypothesis linking the two.",
      "path_ids": [
       "P1"
      ],
      "work_ids": [
-      "W2411986148",
-      "W290058877",
-      "W2077774506"
+      "W2268942445",
+      "W290058877"
      ]
     },
     {
-     "text": "Blood Viscosity is a second bridge, with 38 works linking Raynaud Disease to it and 2 works linking it to Fish Oils, the first of those in 1984.",
+     "text": "Blood Viscosity is a second possible bridge, linked to Raynaud Disease in 38 works and to Fish Oils in 2 works.",
      "path_ids": [
-      "P2",
-      "P5"
+      "P2"
      ],
      "work_ids": [
       "W2069092559",
-      "W2084385320",
-      "W2123145221"
+      "W2084385320"
      ]
     },
     {
-     "text": "A 1984 double blind randomised study reported a beneficial effect of fish oil on blood viscosity in peripheral vascular disease.",
+     "text": "A double blind randomised investigation reported that fish oil had a beneficial effect on blood viscosity in patients with peripheral vascular disease, which suggests that fish oil could act on blood viscosity in Raynaud Disease.",
      "path_ids": [
       "P2"
      ],
@@ -543,14 +600,25 @@
      ]
     },
     {
-     "text": "As a hypothesis suggested by these paths, and not an established fact, fish oil might affect Raynaud Disease through changes in blood viscosity.",
+     "text": "Epoprostenol, a prostacyclin analogue, is a further possible bridge, linked to Raynaud Disease in 19 works and to Fish Oils in 3 works, and fish oil administration lowered prostacyclin production in the rat.",
      "path_ids": [
-      "P2",
-      "P5"
+      "P3"
      ],
      "work_ids": [
-      "W2086208335",
-      "W2007698429"
+      "W2164721180",
+      "W1970691213",
+      "W1973014418",
+      "W2467665039"
+     ]
+    },
+    {
+     "text": "Prostaglandins links 24 works on Raynaud Disease with 8 works on Fish Oils, and dietary fish oil lowered the capacity of mouse lung microsomes to synthesize prostaglandins.",
+     "path_ids": [
+      "P4"
+     ],
+     "work_ids": [
+      "W2077612546",
+      "W2094574836"
      ]
     }
    ]
@@ -565,29 +633,35 @@
    "failure": null,
    "dropped_beyond_6": 0,
    "input_tokens": 5326,
-   "output_tokens": 1968,
-   "cost_usd": 0.001517,
-   "seconds": 8.908,
+   "output_tokens": 1998,
+   "cost_usd": 0.001532,
+   "seconds": 8.139,
    "sentences": 6,
    "verified": 6,
    "struck": 0,
    "support_rate": 1,
-   "replays": 16,
+   "replays": 18,
    "struck_sentences": [],
    "verified_sentences": [
     {
-     "text": "Raynaud Disease and Fish Oils are co-mentioned in 0 works up to 1985, so any link between them must pass through an intermediate concept.",
+     "text": "Raynaud Disease and Fish Oils are co-mentioned in 0 works up to 1985, so any link between them would have to run through intermediate concepts.",
      "path_ids": [
-      "P1",
-      "P2",
-      "P3",
-      "P4",
-      "P5"
+      "P1"
      ],
      "work_ids": []
     },
     {
-     "text": "Blood Viscosity is a shared intermediate in path P2, where 38 works link Raynaud Disease to Blood Viscosity and 2 works link Blood Viscosity to Fish Oils.",
+     "text": "Blood Pressure links Raynaud Disease in 75 works and Fish Oils in 4 works, and a 1983 study reported that systolic blood pressure fell during an n-3 PUFA period.",
+     "path_ids": [
+      "P1"
+     ],
+     "work_ids": [
+      "W2268942445",
+      "W290058877"
+     ]
+    },
+    {
+     "text": "Blood Viscosity links Raynaud Disease in 38 works and Fish Oils in 2 works, and a 1984 study reported a beneficial effect of fish oil on blood viscosity in peripheral vascular disease.",
      "path_ids": [
       "P2"
      ],
@@ -597,40 +671,35 @@
      ]
     },
     {
-     "text": "A 1984 study reported a beneficial effect of fish oil on blood viscosity in peripheral vascular disease.",
-     "path_ids": [
-      "P2"
-     ],
-     "work_ids": [
-      "W2084385320"
-     ]
-    },
-    {
-     "text": "A 1981 study measured blood viscosity in 17 patients with Raynaud's phenomenon, which suggests that blood viscosity may be relevant to Raynaud Disease.",
-     "path_ids": [
-      "P5"
-     ],
-     "work_ids": [
-      "W2086208335"
-     ]
-    },
-    {
-     "text": "Prostaglandins form a second possible bridge, since they are linked to Fish Oils in 8 works with a share of 4.8%, and a 1985 study reported that dietary fish oil lowers the capacity of lungs to synthesize prostaglandins.",
+     "text": "Prostaglandins link Raynaud Disease in 24 works and Fish Oils in 8 works, and a 1985 mouse study reported that dietary fish oil lowers the capacity of lungs to synthesize prostaglandins.",
      "path_ids": [
       "P4"
      ],
      "work_ids": [
+      "W2077612546",
       "W2094574836"
      ]
     },
     {
-     "text": "Taken together, these links suggest a hypothesis, not an established effect, that fish oil could influence Raynaud Disease through blood viscosity or prostaglandin pathways.",
+     "text": "Epoprostenol links Raynaud Disease in 19 works and Fish Oils in 3 works, and rat studies reported that fish oil lowers prostacyclin production.",
      "path_ids": [
-      "P2",
-      "P4",
-      "P5"
+      "P3"
      ],
-     "work_ids": []
+     "work_ids": [
+      "W1970691213",
+      "W1973092633"
+     ]
+    },
+    {
+     "text": "As a hypothesis only, the literature suggests that fish oil could affect Raynaud Disease through blood viscosity, blood pressure or prostaglandins, but no study up to 1985 tested this link directly.",
+     "path_ids": [
+      "P1",
+      "P2",
+      "P4"
+     ],
+     "work_ids": [
+      "W2069092559"
+     ]
     }
    ]
   },
@@ -644,9 +713,9 @@
    "failure": null,
    "dropped_beyond_6": 0,
    "input_tokens": 5326,
-   "output_tokens": 563,
-   "cost_usd": 0.016282,
-   "seconds": 4.703,
+   "output_tokens": 655,
+   "cost_usd": 0.017202,
+   "seconds": 5.058,
    "sentences": 6,
    "verified": 6,
    "struck": 0,
@@ -655,14 +724,14 @@
    "struck_sentences": [],
    "verified_sentences": [
     {
-     "text": "Raynaud Disease and Fish Oils are co-mentioned in 0 works up to 1985, so any link between them is a hypothesis built through intermediate concepts.",
+     "text": "Raynaud Disease and Fish Oils are co-mentioned in 0 works up to 1985, so any link between them would be a hypothesis suggested by the literature that connects them through intermediate concepts.",
      "path_ids": [
       "P2"
      ],
      "work_ids": []
     },
     {
-     "text": "Raynaud Disease shares 38 works with Blood Viscosity, and studies measured whole blood viscosity and finger systolic pressure in patients with Raynaud's disease.",
+     "text": "One hypothesis runs through Blood Viscosity: Raynaud Disease has 38 works that mention Blood Viscosity, including a 1985 study measuring whole blood viscosity and finger systolic pressure in patients with Raynaud's disease.",
      "path_ids": [
       "P2"
      ],
@@ -671,7 +740,7 @@
      ]
     },
     {
-     "text": "Separately, a double blind randomised investigation reported a beneficial effect of fish oil on blood viscosity in peripheral vascular disease, which suggests fish oil might act on a feature of Raynaud Disease.",
+     "text": "Blood Viscosity connects to Fish Oils through a 1984 double blind randomised investigation titled as showing a beneficial effect of fish oil on blood viscosity in peripheral vascular disease, which suggests fish oil might be worth testing in Raynaud Disease.",
      "path_ids": [
       "P2"
      ],
@@ -680,7 +749,7 @@
      ]
     },
     {
-     "text": "A second hypothesis runs through Epoprostenol: prostacyclin infusion was used to treat Raynaud's phenomenon due to systemic sclerosis.",
+     "text": "A second hypothesis runs through Epoprostenol: a 1982 report described intravenous infusion of prostacyclin in patients with Raynaud's phenomenon due to systemic sclerosis.",
      "path_ids": [
       "P3"
      ],
@@ -689,22 +758,22 @@
      ]
     },
     {
-     "text": "In rats, fish oil feeding lowered thromboxane and prostacyclin production by platelets and aorta, so fish oil might alter prostacyclin biology relevant to Raynaud Disease.",
+     "text": "On the fish oil side, a 1983 rat study reported that fish oil administration lowers prostacyclin production and the antiaggregatory activity of aortic walls.",
      "path_ids": [
       "P3"
      ],
      "work_ids": [
-      "W1973014418"
+      "W2467665039"
      ]
     },
     {
-     "text": "A third route is Blood Pressure, where fish oil in the n-3 PUFA period was followed by a significant fall in systolic blood pressure, though this link to Raynaud Disease is weaker.",
+     "text": "A third hypothesis runs through Prostaglandins, since a 1985 study reported that dietary fish oil lowers the capacity of mouse lungs to synthesize prostaglandins, while a 1985 trial tested a prostaglandin E2 analogue in patients with Raynaud's phenomenon.",
      "path_ids": [
-      "P1"
+      "P4"
      ],
      "work_ids": [
-      "W290058877",
-      "W2268942445"
+      "W2094574836",
+      "W2077612546"
      ]
     }
    ]
@@ -719,25 +788,29 @@
    "failure": null,
    "dropped_beyond_6": 0,
    "input_tokens": 5253,
-   "output_tokens": 1736,
-   "cost_usd": 0.001393,
-   "seconds": 7.654,
+   "output_tokens": 1992,
+   "cost_usd": 0.001521,
+   "seconds": 8.189,
    "sentences": 6,
-   "verified": 6,
-   "struck": 0,
-   "support_rate": 1,
-   "replays": 17,
-   "struck_sentences": [],
+   "verified": 5,
+   "struck": 1,
+   "support_rate": 0.8333333333333334,
+   "replays": 21,
+   "struck_sentences": [
+    {
+     "text": "These paths only show co-mentions in the literature up to 1987 and do not establish that magnesium affects migraine.",
+     "path_ids": [
+      "P1"
+     ],
+     "work_ids": [],
+     "reasons": [
+      "names Affect, which is not in the cited paths or works"
+     ]
+    }
+   ],
    "verified_sentences": [
     {
-     "text": "Migraine Disorders and Magnesium are co-mentioned in only 1 works up to 1987, so no direct link between them appears in the literature before the cutoff.",
-     "path_ids": [
-      "P1"
-     ],
-     "work_ids": []
-    },
-    {
-     "text": "Muscle Contraction is a possible bridge, since 69 works link Migraine Disorders with Muscle Contraction and 43 works link Muscle Contraction with Magnesium, the latter first appearing in 1954.",
+     "text": "A hypothesis suggested by the literature is that Muscle Contraction links Migraine Disorders to Magnesium, with 69 works first appearing in 1963 on the first edge and 43 works first appearing in 1954 on the second edge.",
      "path_ids": [
       "P1"
      ],
@@ -747,17 +820,7 @@
      ]
     },
     {
-     "text": "This suggests a hypothesis, not an established fact, that magnesium may bear on migraine through effects on muscle contraction.",
-     "path_ids": [
-      "P1"
-     ],
-     "work_ids": [
-      "W1977774465",
-      "W1984521259"
-     ]
-    },
-    {
-     "text": "Serotonin is a second possible bridge, since 252 works link Migraine Disorders with Serotonin and 32 works link Serotonin with Magnesium.",
+     "text": "Serotonin is a second possible bridge, with 252 works first appearing in 1959 linking Migraine Disorders to it and 32 works first appearing in 1966 linking it to Magnesium.",
      "path_ids": [
       "P2"
      ],
@@ -767,21 +830,34 @@
      ]
     },
     {
-     "text": "Blood Pressure is a third possible bridge, linking 74 works on Migraine Disorders with 40 works on Magnesium, with a 1987 study of magnesium supplementation in hypertensive rats as one example.",
+     "text": "Blood Pressure is a third possible bridge, with 74 works first appearing in 1951 on the Migraine Disorders edge and 40 works first appearing in 1950 on the Magnesium edge.",
      "path_ids": [
       "P3"
      ],
      "work_ids": [
+      "W1966098707",
       "W158973205"
      ]
     },
     {
-     "text": "Taken together, these paths are hypotheses suggested by the literature rather than tested effects, and none shows that magnesium treats migraine.",
+     "text": "Diet offers a fourth possible route, with 48 works first appearing in 1949 linking Migraine Disorders to it and 128 works first appearing in 1954 linking it to Magnesium.",
      "path_ids": [
-      "P4",
+      "P4"
+     ],
+     "work_ids": [
+      "W2394571865",
+      "W2086948043"
+     ]
+    },
+    {
+     "text": "Seizures is a fifth possible route, with 33 works first appearing in 1957 on the Migraine Disorders edge and 29 works first appearing in 1966 on the Magnesium edge, though the Seizures link to migraine rests on reports of seizures secondary to cerebral infarctions.",
+     "path_ids": [
       "P5"
      ],
-     "work_ids": []
+     "work_ids": [
+      "W2126952612",
+      "W132386560"
+     ]
     }
    ]
   },
@@ -795,40 +871,123 @@
    "failure": null,
    "dropped_beyond_6": 0,
    "input_tokens": 5253,
-   "output_tokens": 1725,
-   "cost_usd": 0.001388,
-   "seconds": 7.571,
+   "output_tokens": 1870,
+   "cost_usd": 0.00146,
+   "seconds": 8.279,
    "sentences": 6,
    "verified": 6,
    "struck": 0,
    "support_rate": 1,
-   "replays": 19,
+   "replays": 14,
    "struck_sentences": [],
    "verified_sentences": [
     {
-     "text": "Up to 1987, Migraine Disorders and Magnesium were co-mentioned in only 1 works, out of 4285 works on Migraine Disorders and 2732 works on Magnesium, so a direct link was rarely studied.",
+     "text": "Up to 1987, Migraine Disorders has 4285 works and Magnesium has 2732 works, yet only 1 works mention both, so a direct link is sparse.",
      "path_ids": [
-      "P1",
-      "P2",
-      "P3",
-      "P4",
-      "P5"
+      "P1"
      ],
      "work_ids": []
     },
     {
-     "text": "A route through Muscle Contraction links the two fields: 69 works co-mention Migraine Disorders and Muscle Contraction (first in 1963), and 43 works co-mention Muscle Contraction and Magnesium (first in 1954).",
+     "text": "Migraine Disorders connects to Muscle Contraction through 69 works first appearing in 1963, and Muscle Contraction connects to Magnesium through 43 works first appearing in 1954.",
      "path_ids": [
       "P1"
      ],
      "work_ids": [
       "W1977774465",
-      "W2408283799",
       "W1984521259"
      ]
     },
     {
-     "text": "A route through Serotonin links the two fields: 252 works co-mention Migraine Disorders and Serotonin (first in 1959), and 32 works co-mention Serotonin and Magnesium (first in 1966).",
+     "text": "Muscle contraction headache and migraine were studied together in platelet and pupillary work, and magnesium's effect on calcium binding in muscle contraction was modeled, which suggests as a hypothesis that magnesium could bear on migraine through muscle contraction.",
+     "path_ids": [
+      "P1"
+     ],
+     "work_ids": [
+      "W2058421423",
+      "W2408283799"
+     ]
+    },
+    {
+     "text": "Migraine Disorders connects to Serotonin through 252 works first appearing in 1959, and Serotonin connects to Magnesium through 32 works first appearing in 1966, which suggests as a hypothesis a serotonin route between the two concepts.",
+     "path_ids": [
+      "P2"
+     ],
+     "work_ids": [
+      "W2066248239",
+      "W2078596134"
+     ]
+    },
+    {
+     "text": "Migraine Disorders connects to Blood Pressure through 74 works first appearing in 1951, and Blood Pressure connects to Magnesium through 40 works first appearing in 1950, which suggests as a hypothesis that blood pressure links migraine to magnesium.",
+     "path_ids": [
+      "P3"
+     ],
+     "work_ids": [
+      "W1966098707",
+      "W158973205"
+     ]
+    },
+    {
+     "text": "Each of these routes is a hypothesis suggested by the literature up to 1987, not an established connection between magnesium and migraine.",
+     "path_ids": [
+      "P1",
+      "P2",
+      "P3"
+     ],
+     "work_ids": []
+    }
+   ]
+  },
+  {
+   "case": "migraine-magnesium",
+   "year": 1987,
+   "model": "claude-haiku-5-5",
+   "served_by": "claude-haiku-5-5",
+   "run": 3,
+   "stop_reason": "end_turn",
+   "failure": null,
+   "dropped_beyond_6": 0,
+   "input_tokens": 5253,
+   "output_tokens": 1431,
+   "cost_usd": 0.001241,
+   "seconds": 5.982,
+   "sentences": 6,
+   "verified": 6,
+   "struck": 0,
+   "support_rate": 1,
+   "replays": 17,
+   "struck_sentences": [],
+   "verified_sentences": [
+    {
+     "text": "Migraine Disorders and Magnesium are co-mentioned in only 1 works up to 1987, so a direct link between them is sparse in the literature.",
+     "path_ids": [
+      "P1"
+     ],
+     "work_ids": []
+    },
+    {
+     "text": "Migraine Disorders co-occur with Muscle Contraction in 69 works, first in 1963, and Muscle Contraction co-occurs with Magnesium in 43 works, first in 1954.",
+     "path_ids": [
+      "P1"
+     ],
+     "work_ids": [
+      "W1977774465",
+      "W1984521259"
+     ]
+    },
+    {
+     "text": "The literature suggests a hypothesis that muscle contraction could link migraine to magnesium, since skeletal and smooth muscle contractions differ in their magnesium dependence.",
+     "path_ids": [
+      "P1"
+     ],
+     "work_ids": [
+      "W1984521259",
+      "W2408283799"
+     ]
+    },
+    {
+     "text": "Migraine Disorders co-occur with Serotonin in 252 works, first in 1959, and Serotonin co-occurs with Magnesium in 32 works, first in 1966, which suggests a second hypothetical route through serotonin.",
      "path_ids": [
       "P2"
      ],
@@ -839,7 +998,7 @@
      ]
     },
     {
-     "text": "A route through Blood Pressure links the two fields: 74 works co-mention Migraine Disorders and Blood Pressure (first in 1951), and 40 works co-mention Blood Pressure and Magnesium (first in 1950).",
+     "text": "Migraine Disorders co-occur with Blood Pressure in 74 works, first in 1951, and Blood Pressure co-occurs with Magnesium in 40 works, first in 1950, so blood pressure may be a hypothetical bridge between migraine and magnesium.",
      "path_ids": [
       "P3"
      ],
@@ -849,105 +1008,14 @@
      ]
     },
     {
-     "text": "A route through Diet links the two fields: 48 works co-mention Migraine Disorders and Diet (first in 1949), and 128 works co-mention Diet and Magnesium (first in 1954).",
+     "text": "Migraine Disorders co-occur with Diet in 48 works, first in 1949, and Diet co-occurs with Magnesium in 128 works, first in 1954, which hints that dietary magnesium could be explored as a hypothesis for migraine.",
      "path_ids": [
       "P4"
      ],
      "work_ids": [
       "W1964328707",
-      "W2394571865",
-      "W2086948043"
+      "W2394571865"
      ]
-    },
-    {
-     "text": "The literature up to 1987 suggests, as a hypothesis and not an established fact, that magnesium may be connected to migraine through muscle, serotonin, blood pressure, diet, or seizure-related routes.",
-     "path_ids": [
-      "P1",
-      "P2",
-      "P3",
-      "P4",
-      "P5"
-     ],
-     "work_ids": []
-    }
-   ]
-  },
-  {
-   "case": "migraine-magnesium",
-   "year": 1987,
-   "model": "claude-haiku-5-5",
-   "served_by": "claude-haiku-5-5",
-   "run": 3,
-   "stop_reason": "end_turn",
-   "failure": null,
-   "dropped_beyond_6": 0,
-   "input_tokens": 5253,
-   "output_tokens": 1857,
-   "cost_usd": 0.001454,
-   "seconds": 7.59,
-   "sentences": 6,
-   "verified": 6,
-   "struck": 0,
-   "support_rate": 1,
-   "replays": 17,
-   "struck_sentences": [],
-   "verified_sentences": [
-    {
-     "text": "Migraine Disorders and Magnesium were mentioned together in 1 works up to 1987, so a direct link was rarely studied.",
-     "path_ids": [
-      "P1"
-     ],
-     "work_ids": []
-    },
-    {
-     "text": "One literature-suggested hypothesis runs through Muscle Contraction, which is mentioned together with Migraine Disorders in 69 works and with Magnesium in 43 works, and a 1987 study compared platelet activation in muscle contraction headache and migraine.",
-     "path_ids": [
-      "P1"
-     ],
-     "work_ids": [
-      "W1977774465",
-      "W1984521259"
-     ]
-    },
-    {
-     "text": "Serotonin is another proposed bridge, mentioned together with Migraine Disorders in 252 works and with Magnesium in 32 works, and a 1987 review of serotonin in tension headache notes its role in migraine.",
-     "path_ids": [
-      "P2"
-     ],
-     "work_ids": [
-      "W2066248239",
-      "W2078596134"
-     ]
-    },
-    {
-     "text": "Blood Pressure offers a third possible route, mentioned together with Migraine Disorders in 74 works and with Magnesium in 40 works, and a 1987 study reported magnesium supplementation effects on blood pressure in the spontaneously hypertensive rat.",
-     "path_ids": [
-      "P3"
-     ],
-     "work_ids": [
-      "W1966098707",
-      "W158973205"
-     ]
-    },
-    {
-     "text": "Seizures may connect the two fields, being mentioned together with Migraine Disorders in 33 works and with Magnesium in 29 works, and a 1985 report described an infant with primary hypomagnesemia who had frequent seizures.",
-     "path_ids": [
-      "P5"
-     ],
-     "work_ids": [
-      "W2126952612",
-      "W132386560"
-     ]
-    },
-    {
-     "text": "These routes are hypotheses suggested by the literature up to 1987 and not established facts about magnesium in migraine.",
-     "path_ids": [
-      "P1",
-      "P2",
-      "P3",
-      "P5"
-     ],
-     "work_ids": []
     }
    ]
   },
@@ -961,72 +1029,76 @@
    "failure": null,
    "dropped_beyond_6": 0,
    "input_tokens": 5906,
-   "output_tokens": 1627,
-   "cost_usd": 0.001404,
-   "seconds": 7.037,
+   "output_tokens": 2359,
+   "cost_usd": 0.00177,
+   "seconds": 10.491,
    "sentences": 6,
-   "verified": 6,
-   "struck": 0,
-   "support_rate": 1,
-   "replays": 15,
-   "struck_sentences": [],
+   "verified": 5,
+   "struck": 1,
+   "support_rate": 0.8333333333333334,
+   "replays": 17,
+   "struck_sentences": [
+    {
+     "text": "Growth is co-mentioned with Arginine in 171 works up to 1989, and a 1967 study examined plasma growth hormone levels after stimulation with arginine.",
+     "path_ids": [
+      "P4"
+     ],
+     "work_ids": [
+      "W1978912359"
+     ],
+     "reasons": [
+      "names Growth Hormone, the bridge of P2, next to counts of a cited path; cite P2",
+      "names Hormones, the bridge of P3, next to counts of a cited path; cite P3"
+     ]
+    }
+   ],
    "verified_sentences": [
     {
-     "text": "Insulin-Like Growth Factor I has 2521 works up to 1989 and Arginine has 1875 works up to 1989.",
-     "path_ids": [
-      "P1"
-     ],
-     "work_ids": []
-    },
-    {
-     "text": "Insulin-Like Growth Factor I and Arginine are co-mentioned in only 18 works up to 1989, so a direct link is sparsely documented.",
-     "path_ids": [
-      "P1"
-     ],
-     "work_ids": []
-    },
-    {
-     "text": "The Insulin-Like Growth Factor I to Insulin edge has 1414 works with a share of 56.1%, and the Insulin to Arginine edge has 318 works with a share of 17%.",
+     "text": "Insulin-Like Growth Factor I is co-mentioned with Insulin in 1414 works up to 1989.",
      "path_ids": [
       "P1"
      ],
      "work_ids": [
       "W1983685754",
-      "W2052187335",
-      "W2169027893",
-      "W2417766263"
+      "W2052187335"
      ]
     },
     {
-     "text": "Growth Hormone forms a second route, with 882 works linking Insulin-Like Growth Factor I to Growth Hormone and 199 works linking Growth Hormone to Arginine.",
+     "text": "Insulin is co-mentioned with Arginine in 318 works up to 1989.",
      "path_ids": [
-      "P2"
-     ],
-     "work_ids": [
-      "W2460122282",
-      "W2469986077",
-      "W2154051394"
-     ]
-    },
-    {
-     "text": "The literature suggests as a hypothesis, not an established fact, that Insulin-Like Growth Factor I may relate to Arginine through Insulin or Growth Hormone.",
-     "path_ids": [
-      "P1",
-      "P2"
+      "P1"
      ],
      "work_ids": [
       "W2417766263",
+      "W4245689256"
+     ]
+    },
+    {
+     "text": "Growth Hormone is co-mentioned with Arginine in 199 works up to 1989, a share of 10.6% of Growth Hormone works.",
+     "path_ids": [
+      "P2"
+     ],
+     "work_ids": [
       "W2154051394"
      ]
     },
     {
-     "text": "Peptides form a weaker third route, with 211 works linking Insulin-Like Growth Factor I to Peptides and 123 works linking Peptides to Arginine.",
+     "text": "Insulin-Like Growth Factor I is co-mentioned with Hormones in 577 works up to 1989, a share of 22.9% of Insulin-Like Growth Factor I works.",
      "path_ids": [
-      "P5"
+      "P3"
      ],
      "work_ids": [
-      "W2081075932",
-      "W1972694889"
+      "W2433275238"
+     ]
+    },
+    {
+     "text": "A hypothesis suggested by these links is that Insulin-Like Growth Factor I may connect to Arginine through Insulin, a link the literature up to 1989 has not established.",
+     "path_ids": [
+      "P1"
+     ],
+     "work_ids": [
+      "W1983685754",
+      "W2417766263"
      ]
     }
    ]
@@ -1041,25 +1113,43 @@
    "failure": null,
    "dropped_beyond_6": 0,
    "input_tokens": 5906,
-   "output_tokens": 1875,
-   "cost_usd": 0.001528,
-   "seconds": 8.473,
+   "output_tokens": 1358,
+   "cost_usd": 0.00127,
+   "seconds": 6.598,
    "sentences": 6,
    "verified": 6,
    "struck": 0,
    "support_rate": 1,
-   "replays": 15,
+   "replays": 12,
    "struck_sentences": [],
    "verified_sentences": [
     {
-     "text": "Insulin-Like Growth Factor I and Arginine are co-mentioned in 18 works up to 1989, so the direct literature linking them is small.",
+     "text": "Insulin-Like Growth Factor I and Arginine are co-mentioned in 18 works up to 1989.",
      "path_ids": [
       "P1"
      ],
      "work_ids": []
     },
     {
-     "text": "Insulin-Like Growth Factor I is linked to Insulin in 1414 works, first in 1972, and Insulin is linked to Arginine in 318 works, first in 1967.",
+     "text": "Insulin-Like Growth Factor I and Insulin were studied together as early as 1972, in a report on somatomedin binding to insulin receptors.",
+     "path_ids": [
+      "P1"
+     ],
+     "work_ids": [
+      "W2052187335"
+     ]
+    },
+    {
+     "text": "Insulin and Arginine were studied together in a 1989 report on arginine stimulation of insulin and glucagon secretion.",
+     "path_ids": [
+      "P1"
+     ],
+     "work_ids": [
+      "W2417766263"
+     ]
+    },
+    {
+     "text": "A hypothesis suggested by this literature is that Insulin-Like Growth Factor I could be linked to Arginine through Insulin, although this link is not established.",
      "path_ids": [
       "P1"
      ],
@@ -1069,40 +1159,22 @@
      ]
     },
     {
-     "text": "A 1972 study reported that somatomedin competes for insulin receptors on adipocytes, chondrocytes, and liver membranes.",
-     "path_ids": [
-      "P1"
-     ],
-     "work_ids": [
-      "W2052187335"
-     ]
-    },
-    {
-     "text": "Insulin-Like Growth Factor I is linked to Growth Hormone in 882 works, first in 1972, and Growth Hormone is linked to Arginine in 199 works, first in 1967.",
+     "text": "Insulin-Like Growth Factor I and Growth Hormone are co-mentioned in 882 works, and Growth Hormone and Arginine are co-mentioned in 199 works, with a 1989 study of IGF-I and growth hormone in children as one shared source.",
      "path_ids": [
       "P2"
      ],
      "work_ids": [
-      "W2460122282",
-      "W2154051394"
+      "W2076747363"
      ]
     },
     {
-     "text": "A 1967 study examined growth hormone secretion in children after stimulation with insulin hypoglycemia, arginine and bacterial pyrogen.",
+     "text": "A hypothesis suggested by this literature is that Growth Hormone may connect Insulin-Like Growth Factor I to Arginine, as shown in a 1967 study of growth hormone secretion in children after arginine stimulation.",
      "path_ids": [
-      "P4"
+      "P2"
      ],
      "work_ids": [
       "W1978912359"
      ]
-    },
-    {
-     "text": "These links suggest a hypothesis that Insulin-Like Growth Factor I may relate to Arginine through Insulin or Growth Hormone, although the pack does not test this directly.",
-     "path_ids": [
-      "P1",
-      "P2"
-     ],
-     "work_ids": []
     }
    ]
   },
@@ -1116,28 +1188,44 @@
    "failure": null,
    "dropped_beyond_6": 0,
    "input_tokens": 5906,
-   "output_tokens": 2116,
-   "cost_usd": 0.001649,
-   "seconds": 8.992,
+   "output_tokens": 1991,
+   "cost_usd": 0.001586,
+   "seconds": 8.929,
    "sentences": 6,
-   "verified": 6,
-   "struck": 0,
-   "support_rate": 1,
-   "replays": 15,
-   "struck_sentences": [],
-   "verified_sentences": [
+   "verified": 4,
+   "struck": 2,
+   "support_rate": 0.6666666666666666,
+   "replays": 17,
+   "struck_sentences": [
     {
-     "text": "Insulin-Like Growth Factor I shares 56.1% of its works with Insulin, and Insulin shares 17% of its works with Arginine, so Insulin is a possible bridge between the two concepts.",
+     "text": "Insulin-Like Growth Factor I and Growth Hormone are co-mentioned in 882 works, including a 1989 report that recombinant human growth hormone increased serum somatomedin bioactivity in uremic growth failure.",
      "path_ids": [
-      "P1"
+      "P2"
      ],
      "work_ids": [
-      "W2052187335",
-      "W2417766263"
+      "W2460122282"
+     ],
+     "reasons": [
+      "names Growth, the bridge of P4, next to counts of a cited path; cite P4"
      ]
     },
     {
-     "text": "Insulin-Like Growth Factor I and Insulin were studied together in 1972 work showing that somatomedin competes for insulin receptor binding sites on cell membranes.",
+     "text": "Hormones and Arginine are co-mentioned in 170 works, and a 1989 study used arginine infusion tests to assess growth hormone responses in patients with ACTH deficiency.",
+     "path_ids": [
+      "P3"
+     ],
+     "work_ids": [
+      "W2069123253"
+     ],
+     "reasons": [
+      "names Growth Hormone, the bridge of P2, next to counts of a cited path; cite P2",
+      "names Growth, the bridge of P4, next to counts of a cited path; cite P4"
+     ]
+    }
+   ],
+   "verified_sentences": [
+    {
+     "text": "Insulin-Like Growth Factor I and Insulin are co-mentioned in 1414 works, and early studies examined whether somatomedin binds the same receptors as insulin.",
      "path_ids": [
       "P1"
      ],
@@ -1147,42 +1235,31 @@
      ]
     },
     {
-     "text": "Insulin and Arginine were studied together in 1989 work on intravenous arginine effects on insulin and glucagon secretion.",
+     "text": "Insulin and Arginine are co-mentioned in 318 works, including a 1989 study of how tolbutamide and arginine affect insulin and glucagon secretion.",
      "path_ids": [
       "P1"
      ],
      "work_ids": [
-      "W2417766263",
-      "W4245689256"
+      "W2417766263"
      ]
     },
     {
-     "text": "Growth Hormone shares 10.6% of its works with Arginine, and Insulin-Like Growth Factor I shares 35% of its works with Growth Hormone, offering a second possible bridge.",
+     "text": "Peptides link Insulin-Like Growth Factor I in 211 works and Arginine in 123 works, and a 1988 study examined atrial natriuretic peptide and arginine vasopressin release in man.",
      "path_ids": [
-      "P2"
+      "P5"
      ],
      "work_ids": [
-      "W2154051394",
-      "W2460122282"
+      "W2431400780"
      ]
     },
     {
-     "text": "Hormones were linked to Arginine in a 1989 study where growth hormone responses to arginine infusion tests were severely impaired in patients with ACTH deficiency.",
+     "text": "Taken together, these links suggest a hypothesis, not an established fact, that Insulin-Like Growth Factor I may connect to Arginine through Insulin.",
      "path_ids": [
-      "P3"
+      "P1"
      ],
      "work_ids": [
-      "W2069123253"
-     ]
-    },
-    {
-     "text": "The literature therefore suggests, as a hypothesis rather than an established fact, that Insulin-Like Growth Factor I may connect to Arginine through Insulin or Growth Hormone.",
-     "path_ids": [
-      "P1",
-      "P2"
-     ],
-     "work_ids": [
-      "W2052187335"
+      "W1983685754",
+      "W2417766263"
      ]
     }
    ]
