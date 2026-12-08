@@ -2,19 +2,19 @@
 // Writes eval/results/benchmark-T2015.json, eval/results/model.json and eval/results/REPORT.md.
 import { execSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { type FeatureName, FEATURE_SETS, F, NF, pairFeatures, type CoGraph } from "../core/features.ts";
-import { fitLogReg, logit, sigmoid } from "../core/logreg.ts";
+import { type FeatureName, FEATURE_SETS, F, NF, pairFeatures } from "../core/features.ts";
+import { sigmoid } from "../core/logreg.ts";
 import { fitPlatt, applyPlatt, reliability } from "../core/calibrate.ts";
-import { makeRng, shuffle, type Rng } from "../core/rng.ts";
-import { resampleCounts, stratifiedCounts } from "../core/bootstrap.ts";
-import { rocAuc, averagePrecision, firstPositiveRank, hitAt } from "../core/metrics.ts";
-import { type CalibratedModel, type ModelBundle, pairInterval, weightHistograms } from "../core/confidence.ts";
+import { makeRng, shuffle } from "../core/rng.ts";
+import { firstPositiveRank, hitAt } from "../core/metrics.ts";
+import { type CalibratedModel, type ModelBundle } from "../core/confidence.ts";
 import { loadBenchmarkWorks, FILTER, TOPICS, YEARS, SELECT } from "./data.ts";
 import { buildCorpus, sliceAt, type Slice } from "./corpus.ts";
-import { naturalSet, swapSet, splitByPair, subset, openSources, type PairSet } from "./sets.ts";
+import { naturalSet, swapSet, splitByPair, subset, openSources } from "./sets.ts";
 import { rawMatrix, rowsOf, designMatrix, logits, calibrated, fitCalibrated, baselineScore, baselineCalInput } from "./models.ts";
 import { evaluateSet, sourceMetrics, meanPredObs, type Scorer } from "./evaluate.ts";
 import { relateCheck } from "./relate-check.ts";
+import { fitReplicates, abstentionSample, intervalsFor, retainedMetrics, widthGrid, quant } from "./abstention.ts";
 import { forecastCutoffs, forecastPrevalence, prevalenceAt, shiftProb } from "./prior-shift.ts";
 
 const SEED = 20261208;
@@ -241,42 +241,10 @@ log(`open discovery: full MRR ${open.mrr.full.value.toFixed(4)}, pa MRR ${open.m
 // ---------- per-hypothesis intervals: replicate refits ----------
 const cols = FEATURE_SETS.full;
 const XTr = designMatrix(rawTr, cols);
-const sVaMainInputs = designMatrix(rawVa, cols);
-const replicates: CalibratedModel[] = [];
-{
-  const rng = makeRng(SEED + 8);
-  const groupsTr = [Int32Array.from(trIdx.keys()).filter((i) => setTr.y[i] === 1), Int32Array.from(trIdx.keys()).filter((i) => setTr.y[i] === 0)];
-  const countsTr = new Float64Array(setTr.y.length);
-  const countsVa = new Float64Array(setVa.y.length);
-  const d = cols.length;
-  for (let r = 0; r < N_REPLICATES; r++) {
-    stratifiedCounts(groupsTr, setTr.y.length, rng, countsTr);
-    const lr = fitLogReg(XTr, setTr.y, setTr.y.length, d, {
-      lambda: 1e-4,
-      weights: countsTr,
-      init: models.full.lr,
-      scaler: models.full.lr.scaler,
-    });
-    resampleCounts(setVa.y.length, rng, countsVa);
-    const s = new Float64Array(setVa.y.length);
-    for (let i = 0; i < s.length; i++) s[i] = logit(lr, sVaMainInputs.subarray(i * d, i * d + d));
-    const wv = Float64Array.from(countsVa, (c, i) => c * setVa.w[i]);
-    replicates.push({ cols, lr, platt: fitPlatt(s, setVa.y, wv) });
-  }
-}
+const XVa = designMatrix(rawVa, cols);
+const replicates = fitReplicates(cols, XTr, setTr, XVa, setVa, models.full.lr, N_REPLICATES, makeRng(SEED + 8));
 phase("replicate_refits");
 log(`${N_REPLICATES} replicate models refitted`);
-
-function abstentionSample(s: PairSet, rng: Rng): { set: PairSet; note: string } {
-  const pos: number[] = [];
-  const neg: number[] = [];
-  for (let i = 0; i < s.y.length; i++) (s.y[i] ? pos : neg).push(i);
-  const keep = shuffle(neg, rng).slice(0, Math.min(INTERVAL_NEG_SAMPLE, neg.length));
-  const scale = neg.length / keep.length;
-  const sub = subset(s, pos.concat(keep).sort((a, b) => a - b));
-  for (let i = 0; i < sub.y.length; i++) if (!sub.y[i]) sub.w[i] *= scale;
-  return { set: sub, note: `all ${pos.length} positives + ${keep.length} of ${neg.length} sampled negatives (weights rescaled by ${scale.toFixed(3)})` };
-}
 
 const bundleNoAbstain: ModelBundle = {
   name: "unlinked-logreg",
@@ -290,75 +258,10 @@ const bundleNoAbstain: ModelBundle = {
   abstain_width: Infinity,
 };
 
-function intervalsFor(g: CoGraph, s: PairSet) {
-  const hist = weightHistograms(g);
-  const n = s.y.length;
-  const p = new Float64Array(n);
-  const widthAbsRaw = new Float64Array(n); // pre-registered: raw hi - lo
-  const widthLogit = new Float64Array(n); // amendment A1
-  let rawExcludes = 0;
-  for (let i = 0; i < n; i++) {
-    const r = pairInterval(g, s.u[i], s.v[i], bundleNoAbstain, hist, SEED);
-    p[i] = r.p;
-    widthAbsRaw[i] = r.raw_hi - r.raw_lo;
-    widthLogit[i] = r.width_logit;
-    if (r.p < r.raw_lo || r.p > r.raw_hi) rawExcludes++;
-  }
-  return { p, widthAbsRaw, widthLogit, rawExcludesShare: rawExcludes / n };
-}
-
-function retainedMetrics(p: Float64Array, width: Float64Array, s: PairSet, w: number) {
-  const idx: number[] = [];
-  let W = 0;
-  let Wk = 0;
-  for (let i = 0; i < p.length; i++) {
-    W += s.w[i];
-    if (width[i] <= w) {
-      idx.push(i);
-      Wk += s.w[i];
-    }
-  }
-  const pp = Float64Array.from(idx, (i) => p[i]);
-  const yy = Uint8Array.from(idx, (i) => s.y[i]);
-  const ww = Float64Array.from(idx, (i) => s.w[i]);
-  return {
-    width_threshold: w,
-    coverage: Wk / W,
-    positives_retained: yy.reduce((a, b) => a + b, 0),
-    roc_auc: rocAuc(pp, yy),
-    pr_auc: averagePrecision(pp, yy, ww),
-  };
-}
-
-const widthGrid = (width: Float64Array, s: PairSet): number[] => {
-  // thresholds at weighted coverage 0.05, 0.10, ..., 1.00 plus every 0.01 between 0.80 and 1.00
-  const order = Array.from(width.keys()).sort((a, b) => width[a] - width[b]);
-  const W = s.w.reduce((a, b) => a + b, 0);
-  const targets = new Set<number>();
-  for (let c = 5; c <= 100; c += 5) targets.add(c / 100);
-  for (let c = 80; c <= 100; c++) targets.add(c / 100);
-  const out: number[] = [];
-  let cum = 0;
-  const ts = Array.from(targets).sort((a, b) => a - b);
-  let t = 0;
-  for (const i of order) {
-    cum += s.w[i];
-    while (t < ts.length && cum >= ts[t] * W - 1e-9) {
-      out.push(width[i]);
-      t++;
-    }
-  }
-  return Array.from(new Set(out)).sort((a, b) => a - b);
-};
-
-const quant = (x: Float64Array, q: number) => {
-  const v = Array.from(x).sort((a, b) => a - b);
-  return v[Math.floor(q * (v.length - 1))];
-};
-const valSample = abstentionSample(setVa, makeRng(SEED + 9));
-const valInt = intervalsFor(train.g, valSample.set);
-const testSample = abstentionSample(natTest.set, makeRng(SEED + 11));
-const testInt = intervalsFor(test.g, testSample.set);
+const valSample = abstentionSample(setVa, makeRng(SEED + 9), INTERVAL_NEG_SAMPLE);
+const valInt = intervalsFor(train.g, valSample.set, bundleNoAbstain, SEED);
+const testSample = abstentionSample(natTest.set, makeRng(SEED + 11), INTERVAL_NEG_SAMPLE);
+const testInt = intervalsFor(test.g, testSample.set, bundleNoAbstain, SEED);
 function abstentionRule(scale: "absolute" | "logit") {
   const wv = scale === "absolute" ? valInt.widthAbsRaw : valInt.widthLogit;
   const wt = scale === "absolute" ? testInt.widthAbsRaw : testInt.widthLogit;

@@ -8,6 +8,7 @@ export interface Domain {
   id: string;
   label: string;
   topics: Array<[string, string]>;
+  years?: [number, number]; // default YEARS
 }
 
 export const TOPICS: Array<[string, string]> = [
@@ -19,8 +20,8 @@ export const TOPICS: Array<[string, string]> = [
   ["T11735", "Peripheral Neuropathies and Disorders"],
 ];
 export const YEARS: [number, number] = [1995, 2019];
-export const domainFilter = (topics: Array<[string, string]>): string =>
-  `publication_year:${YEARS[0]}-${YEARS[1]},has_pmid:true,primary_topic.id:${topics.map((t) => t[0]).join("|")}`;
+export const domainFilter = (topics: Array<[string, string]>, years: [number, number] = YEARS): string =>
+  `publication_year:${years[0]}-${years[1]},has_pmid:true,primary_topic.id:${topics.map((t) => t[0]).join("|")}`;
 export const FILTER = domainFilter(TOPICS);
 export const HEADACHE: Domain = { id: "headache", label: "headache, pain and peripheral nerve", topics: TOPICS };
 // protocol amendment A3
@@ -47,7 +48,7 @@ export interface LoadedCorpus {
 }
 
 export async function loadBenchmarkWorks(log: (s: string) => void, domain: Domain = HEADACHE): Promise<LoadedCorpus> {
-  const filter = domainFilter(domain.topics);
+  const filter = domainFilter(domain.topics, domain.years);
   if (existsSync(".env")) process.loadEnvFile(".env");
   const client = new OpenAlexClient({ cacheDir: CACHE_DIR, apiKey: process.env.OPENALEX_API_KEY, log });
   const metaCount = await client.count(filter);
@@ -71,3 +72,17 @@ export async function loadBenchmarkWorks(log: (s: string) => void, domain: Domai
     openalex: { calls: s.calls, cache_hits: s.cacheHits, cost_usd: s.costUsd },
   };
 }
+
+// protocol amendment A5: era-matched corpus (MEDLINE era up to 1985), with its pre-declared extension
+export const VASCULAR_ERA: Domain = { ...VASCULAR, id: "vascular-1966-1985", years: [1966, 1985] };
+export const VASCULAR_ERA_EXTENDED: Domain = {
+  id: "vascular-extended-1966-1985",
+  label: `${VASCULAR.label}, coagulation and thrombosis, lipoproteins, peripheral artery disease`,
+  years: [1966, 1985],
+  topics: [
+    ...VASCULAR.topics,
+    ["T10881", "Blood Coagulation and Thrombosis Mechanisms"],
+    ["T10394", "Lipoproteins and Cardiovascular Health"],
+    ["T10926", "Peripheral Artery Disease Management"],
+  ],
+};

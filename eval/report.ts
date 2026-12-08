@@ -31,6 +31,7 @@ const LIGHT_LABEL: Record<string, string> = {
   headache_as_is: "(i) headache/pain model applied as is",
   vascular_trained: "(ii) same model trained on the vascular corpus",
   full: "Unlinked (trained at 2005)",
+  era_full: "Unlinked (era model, trained at 1975)",
   pa: LABEL.pa,
   cn: LABEL.cn,
   aa: LABEL.aa,
@@ -70,7 +71,7 @@ function lightSection(x: R, p: (s?: string) => void): void {
 
 const CODE = (x: string) => "\u0060" + x + "\u0060";
 
-export function writeReport(r: R, path: string, extra: { transfer?: R; robustness?: R } = {}): void {
+export function writeReport(r: R, path: string, extra: { transfer?: R; robustness?: R; era?: R } = {}): void {
   const nat = r.test_natural;
   const hard = r.test_hard;
   const L: string[] = [];
@@ -86,6 +87,7 @@ export function writeReport(r: R, path: string, extra: { transfer?: R; robustnes
   const meanObs = relBins.reduce((a: number, b: R) => a + b.weight * b.frac_pos, 0);
   const tr = extra.transfer;
   const rb = extra.robustness;
+  const era = extra.era;
   const ps = r.prior_shift;
   p("## In 30 seconds");
   p();
@@ -96,7 +98,7 @@ export function writeReport(r: R, path: string, extra: { transfer?: R; robustnes
   p(`- Where we lose: when popularity is matched, plain vector similarity of contexts wins (ROC AUC ${f(hard.by_scorer.cosine.roc_auc.value)} vs ${f(hard.by_scorer.full.roc_auc.value)}).`);
   p(`- Probabilities are ${f(ps.mean_pred_obs.before.ratio, 1)} times too high on the test years; a prior-shift correction using only pre-${r.slices.test.cutoff} data brings this to ${f(ps.mean_pred_obs.after.ratio, 1)} times.`);
   p(tr ? `- On a second literature (platelets, fatty acids, vasoreactivity), the headache model used as is scores ROC AUC ${f(tr.test_natural.by_scorer.headache_as_is.roc_auc.value)}, a model trained there ${f(tr.test_natural.by_scorer.vascular_trained.roc_auc.value)}: the ranking transfers, but its probabilities there are ${f(tr.mean_pred_obs.headache_as_is.ratio, 1)} times too high.` : "- Domain transfer (A3): not run.");
-  p(rb ? `- Re-run five years earlier (train 2005, test 2010): ROC AUC ${f(rb.test_natural.by_scorer.full.roc_auc.value)} vs ${f(rb.test_natural.by_scorer.pa.roc_auc.value)} for the popularity baseline.` : "- Robustness cutoff (A4): not run.");
+  p(`- Re-run five years earlier (train 2005, test 2010)${rb ? `: ROC AUC ${f(rb.test_natural.by_scorer.full.roc_auc.value)} vs ${f(rb.test_natural.by_scorer.pa.roc_auc.value)} for the popularity baseline` : ": not run"}; on Swanson-era vascular literature (1966 to 1984, test 1980)${era ? `: ${f(era.test_natural.by_scorer.era_full.roc_auc.value)} vs ${f(era.test_natural.by_scorer.pa.roc_auc.value)}` : ": not run"}.`);
   p(`- The features were recomputed in Cypher on a Relate ${r.relate_check.relate_version} store for ${r.relate_check.pairs_checked} pairs: ${r.relate_check.mismatches} mismatches.`);
   p(`- Every number here comes from ${CODE("npm run eval")} (fixed seed, 95% bootstrap intervals below), under a protocol committed before the first result; failures are reported, not dropped.`);
   p();
@@ -265,6 +267,18 @@ export function writeReport(r: R, path: string, extra: { transfer?: R; robustnes
     p("## Amendment A4: robustness cutoff (train 2005, test 2010, main corpus)");
     p();
     lightSection(rb, p);
+  }
+  if (era) {
+    p("## Amendment A5: era-matched model for the Swanson cases (literature 1966 to 1985)");
+    p();
+    const x = era.export;
+    p(`Why: the Swanson discoveries (1986, 1988) must be scored by a model that only saw what was knowable then. Fallback rule (extend the corpus if fewer than 300 positives at 1980): ${era.fallback_rule.positives_at_1980_in_base_corpus} positives, ${era.fallback_rule.extended ? "corpus extended" : "not needed"}.`);
+    p();
+    p("Era test, same recipe five years earlier than the exported model (train 1975, test 1980):");
+    p();
+    lightSection(era, p);
+    p(`Exported model ${CODE("eval/results/model-1985.json")}: trained at cutoff ${x.train_cutoff} (graph ${x.graph_years}, labels ${x.label_years}, ${int(x.positives)} positives, natural prevalence ${sci(x.train_prevalence)}), ${x.calibration} calibration on the validation split, 50 bootstrap replicates, abstention when the logit-scale interval width exceeds ${f(x.abstention.chosen_on_validation.width_threshold, 2)} (chosen on validation: coverage ${pct(x.abstention.chosen_on_validation.coverage)}, ${int(x.abstention.chosen_on_validation.positives_retained)} positives kept). Prior-shift forecast for cutoff ${x.forecast_cutoff} from ${x.forecast_points.map((q: R) => `${q.t}: ${sci(q.prevalence)}`).join(", ")}: ${sci(x.forecast_prevalence)}. This model has no test of its own (its labels would need 1985 to 1989); the era test above is its proxy.`);
+    p();
   }
   p("## Limits");
   p();

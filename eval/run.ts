@@ -2,14 +2,15 @@
 // Protocol: docs/specs/2026-12-08-eval-protocol.md (main protocol + amendments A1 to A4).
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import type { ModelBundle } from "../core/confidence.ts";
-import { loadBenchmarkWorks, HEADACHE, VASCULAR, domainFilter, type Domain } from "./data.ts";
-import { buildCorpus } from "./corpus.ts";
+import { loadBenchmarkWorks, HEADACHE, VASCULAR, VASCULAR_ERA, VASCULAR_ERA_EXTENDED, domainFilter, type Domain } from "./data.ts";
+import { buildCorpus, sliceAt } from "./corpus.ts";
+import { buildEraBundle } from "./era.ts";
 import { lightExperiment } from "./experiment.ts";
 import { writeReport } from "./report.ts";
 
 const cmd = process.argv[2] ?? "all";
-if (!["all", "main", "transfer", "robustness", "report"].includes(cmd)) {
-  console.error(`unknown sub-command ${cmd}; use main, transfer, robustness, report or nothing for all`);
+if (!["all", "main", "transfer", "robustness", "era", "report"].includes(cmd)) {
+  console.error(`unknown sub-command ${cmd}; use main, transfer, robustness, era, report or nothing for all`);
   process.exit(2);
 }
 const t0 = Date.now();
@@ -18,6 +19,7 @@ const RESULTS = {
   main: "eval/results/benchmark-T2015.json",
   transfer: "eval/results/transfer-vascular.json",
   robustness: "eval/results/robustness-T2010.json",
+  era: "eval/results/era-1985.json",
 };
 
 async function load(domain: Domain) {
@@ -27,7 +29,7 @@ async function load(domain: Domain) {
 const corpusInfo = (domain: Domain, l: Awaited<ReturnType<typeof load>>) => ({
   domain: domain.id,
   label: domain.label,
-  filter: domainFilter(domain.topics),
+  filter: domainFilter(domain.topics, domain.years),
   topics: domain.topics.map(([id, name]) => ({ id, name })),
   meta_count: l.loaded.metaCount,
   works_fetched: l.loaded.fetched,
@@ -63,10 +65,40 @@ if (cmd === "all" || cmd === "robustness") {
   writeFileSync(RESULTS.robustness, JSON.stringify({ amendment: "A4", command: "npm run eval -- robustness", corpus: corpusInfo(HEADACHE, l), ...r }, null, 1) + "\n");
 }
 
+if (cmd === "all" || cmd === "era") {
+  log("A5: era-matched model (1966..1985)");
+  let domain = VASCULAR_ERA;
+  let l = await load(domain);
+  const positives1980 = sliceAt(l.corpus, 1980).positives.length;
+  const extended = positives1980 < 300; // pre-declared fallback rule
+  if (extended) {
+    domain = VASCULAR_ERA_EXTENDED;
+    l = await load(domain);
+  }
+  const eraTest = lightExperiment({ corpus: l.corpus, Ttrain: 1975, Ttest: 1980, ownName: "era_full", log, firstYear: 1966, minForecastYear: 1970 });
+  const exp = buildEraBundle(l.corpus, log);
+  writeFileSync("eval/results/model-1985.json", JSON.stringify(exp.bundle) + "\n");
+  writeFileSync(
+    RESULTS.era,
+    JSON.stringify(
+      {
+        amendment: "A5",
+        command: "npm run eval -- era",
+        corpus: corpusInfo(domain, l),
+        fallback_rule: { positives_at_1980_in_base_corpus: positives1980, extended },
+        ...eraTest,
+        export: exp.info,
+      },
+      null,
+      1,
+    ) + "\n",
+  );
+}
+
 const read = (p: string) => (existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : null);
 const main = read(RESULTS.main);
 if (main) {
-  writeReport(main, "eval/results/REPORT.md", { transfer: read(RESULTS.transfer), robustness: read(RESULTS.robustness) });
+  writeReport(main, "eval/results/REPORT.md", { transfer: read(RESULTS.transfer), robustness: read(RESULTS.robustness), era: read(RESULTS.era) });
   log("wrote eval/results/REPORT.md");
 }
 log(`done in ${((Date.now() - t0) / 1000).toFixed(1)} s`);

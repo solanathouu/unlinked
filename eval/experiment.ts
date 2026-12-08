@@ -26,11 +26,13 @@ export interface LightOptions {
   ownName: string; // name of the model trained here
   external?: { name: string; model: CalibratedModel };
   log: (s: string) => void;
+  firstYear?: number; // first corpus year (default 1995)
+  minForecastYear?: number; // earliest cutoff used by the A2 forecast (default 2000)
 }
 
-const sliceInfo = (s: Slice) => ({
+const sliceInfo = (s: Slice, firstYear = 1995) => ({
   cutoff: s.T,
-  graph_years: `1995..${s.T - 1}`,
+  graph_years: `${firstYear}..${s.T - 1}`,
   label_years: `${s.T}..${s.T + 4}`,
   works_before_cutoff: s.nWorks,
   eligible_terms: s.eligibleList.length,
@@ -129,7 +131,7 @@ export function lightExperiment(o: LightOptions) {
   };
   // calibration: mean predicted vs observed for every model; A2 prior shift for the model trained here
   const piTrain = sliceInfo(train).prevalence;
-  const fcPoints = forecastCutoffs(o.Ttest).map((t) => ({ t, prevalence: prevalenceAt(corpus, t, K, M) }));
+  const fcPoints = forecastCutoffs(o.Ttest, o.minForecastYear).map((t) => ({ t, prevalence: prevalenceAt(corpus, t, K, M) }));
   const piForecast = forecastPrevalence(fcPoints, o.Ttest);
   const piTest = sliceInfo(test).prevalence;
   const pOwn = scTe.find((s) => s.name === o.ownName)!.probs!;
@@ -153,7 +155,7 @@ export function lightExperiment(o: LightOptions) {
     generated_at: new Date().toISOString(),
     seed: SEED,
     bootstrap_resamples: B,
-    slices: { train: sliceInfo(train), test: sliceInfo(test) },
+    slices: { train: sliceInfo(train, o.firstYear), test: sliceInfo(test, o.firstYear) },
     sets: {
       train_rows: setTr.y.length,
       validation_rows: setVa.y.length,
