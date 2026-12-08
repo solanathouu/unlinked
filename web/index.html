@@ -1,65 +1,101 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Unlinked: hidden connections between literatures that never cite each other</title>
-    <meta name="description" content="Literature-based discovery on a Relate graph running in your browser (WebAssembly)." />
-    <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="/src/style.css" />
-  </head>
-  <body>
-    <header>
-      <h1>Unlinked</h1>
-      <p>Two literatures that never cite each other, connected through shared terms. The graph runs in your browser on Relate (WebAssembly), with no server and no key.</p>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unlinked: literatures printed apart, read as of 1985</title>
+<meta name="description" content="Unlinked replays Swanson's 1986 fish oil and Raynaud discovery on a Relate graph that runs in your browser: the bridges between two literatures that never cited each other, ranked as of 31 December 1985, with every count traced to its Cypher query.">
+<meta property="og:title" content="Unlinked: literatures printed apart, read as of 1985">
+<meta property="og:description" content="Swanson's fish oil and Raynaud case, replayed on a Relate graph in your browser. Ranked bridges, model scores with intervals, and the Cypher behind every count.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='13' cy='16' r='9' fill='%23ff48b0'/%3E%3Ccircle cx='19' cy='16' r='9' fill='%237ea8ee' style='mix-blend-mode:multiply'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Hanken+Grotesk:wght@400;500;600;700&family=Martian+Mono:wdth,wght@75..112.5,400..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/src/tokens.css">
+<link rel="stylesheet" href="/src/landing.css">
+</head>
+<body>
+<a class="sr-only" href="#how">Skip the print scene</a>
+<section class="scene" id="scene" aria-label="Two literatures printed apart, 1965 to 1989">
+  <div class="stage">
+    <canvas id="c" aria-hidden="true"></canvas>
+    <header class="top">
+      <a class="wordmark" href="./">Unlinked</a>
+      <nav aria-label="Sections"><a href="#how">How it works</a><a href="#bench">Benchmark</a><a href="#run">Run it yourself</a><a href="https://github.com/solanathouu/unlinked">GitHub</a></nav>
     </header>
+    <div class="hero" id="hero">
+      <h1><span class="p">Printed</span> <span class="b">apart.</span><br>Meant to meet.</h1>
+      <p>Unlinked finds topics <b>joined by shared findings but never studied together</b>. It ranks the terms that bridge two literatures as of any year, shows the papers and sentences behind every link, and lets you open the Cypher query behind every count.</p>
+      <div class="act">
+        <a class="btn" id="cta" href="app/">Replay the fish oil discovery <span aria-hidden="true">&rarr;</span></a>
+        <small>Swanson, 1986: Raynaud disease and fish oil, two literatures that never cited each other. Runs in your browser, no key.</small>
+      </div>
+    </div>
+    <div class="clock" id="clock" aria-hidden="true"><div class="y" id="year"></div><div class="lbl" id="ylbl"></div></div>
+    <div class="cap hidden" id="cap" aria-live="polite"><div class="k" id="capk"></div><p id="capt"></p></div>
+    <div class="lead" id="lead">
+      <div class="k" id="lead-k"></div>
+      <div class="pair"><b id="lead-p"></b><span id="lead-iv"></span></div>
+      <p class="note" id="lead-note"></p>
+      <ol class="bridges" id="lead-bridges"></ol>
+      <a class="btn" id="lead-cta" href="app/">Replay it in the app <span aria-hidden="true">&rarr;</span></a>
+    </div>
+    <div class="key" id="key"></div>
+  </div>
+</section>
 
-    <section id="controls" aria-label="Case and year">
-      <label>Case <select id="case"></select></label>
-      <label class="year">Graph as of 31 Dec <output id="year-out">-</output>
-        <input id="year" type="range" min="0" max="0" step="1" value="0" disabled />
-      </label>
-      <p id="case-subtitle"></p>
-      <p id="banner" role="note" hidden></p>
-      <p id="reveal" role="note" hidden></p>
-    </section>
+<main class="after">
+  <section class="blk" id="how">
+    <div class="yr v">A, B, C</div>
+    <h2>Two ways to read a literature</h2>
+    <div class="cols">
+      <div>
+        <h3>Closed discovery</h3>
+        <p>Given topic A and topic C, Unlinked ranks the terms B printed with both, as of 31 December of any year. Each bridge shows how many papers carry it on each side, a 95% Wilson interval on each rate, and the papers and sentences behind it.</p>
+        <p id="how-closed"></p>
+      </div>
+      <div>
+        <h3>Open discovery</h3>
+        <p>Given topic A alone, Unlinked ranks topics C never printed with A, reached through shared terms, with a model score and its 90% interval, or "not enough evidence" when the interval is too wide.</p>
+        <p id="how-open"></p>
+      </div>
+    </div>
+  </section>
 
-    <main>
-      <section id="graph-section" aria-label="Paths A to B to C">
-        <h2>Paths from <span id="a-name">A</span></h2>
-        <div id="graph" role="img" aria-label="Graph of the top hypotheses and their bridge terms"></div>
-        <p class="legend">Left: the starting topic A. Middle: bridge terms B. Right: candidate topics C never linked to A in the selected year.</p>
-      </section>
+  <section class="blk" id="bench">
+    <div class="yr b">Benchmark</div>
+    <h2>One famous case proves little. So we froze whole fields.</h2>
+    <p class="t">Which pairs of terms, never printed together before a cutoff year, were printed together in the five years after it? Unlinked against named baselines, with 95% bootstrap intervals. Where a baseline wins, the line says so. Every figure below is a claim from <a href="https://github.com/solanathouu/unlinked/blob/main/eval/results/scoreboard.json">eval/results/scoreboard.json</a>, linked to its path in that file.</p>
+    <div class="claims" id="claims"></div>
+    <p class="t small" id="bench-cmd"></p>
+  </section>
 
-      <section id="hypotheses-section" aria-label="Ranked hypotheses">
-        <h2>Hypotheses</h2>
-        <p class="hint">Click a number to see the Cypher behind it and run it again. Click a path to see the works that support it.</p>
-        <ol id="hypotheses"></ol>
-      </section>
+  <section class="blk" id="run">
+    <div class="yr p">Run it yourself</div>
+    <h2>The same queries, in the page, the terminal and your assistant</h2>
+    <p class="t">Relate runs in this tab, compiled to WebAssembly. The named Cypher queries in <a href="https://github.com/solanathouu/unlinked/tree/main/queries">queries/</a> answer the same way in the relate CLI and through a read-only MCP server.</p>
+    <div class="bench">
+      <div>
+        <h3>In the page</h3>
+        <pre id="q-edge"></pre>
+      </div>
+      <div>
+        <h3>On your machine</h3>
+        <pre id="cmds"></pre>
+      </div>
+    </div>
+  </section>
 
-      <section id="closed-section" aria-label="Closed discovery" hidden>
-        <h2>Bridges between <span id="closed-a">A</span> and <span id="closed-c">C</span></h2>
-        <ol id="closed"></ol>
-      </section>
-
-      <section id="evidence-section" aria-label="Evidence" hidden>
-        <h2>Evidence</h2>
-        <div id="evidence"></div>
-      </section>
-
-      <section id="search-section" aria-label="Term search">
-        <h2>Search terms in this graph</h2>
-        <form id="search">
-          <input id="q" type="search" placeholder="term name" aria-label="Term name" />
-          <button type="submit">Search</button>
-        </form>
-        <div id="search-results"></div>
-      </section>
-    </main>
-
-    <footer>
-      <p id="status" role="status" aria-live="polite">Starting the graph engine</p>
-    </footer>
-    <script type="module" src="/src/main.ts"></script>
-  </body>
+  <section class="final">
+    <h2>Read it<br><span class="v">as of 1985</span></h2>
+    <div class="act"><a class="btn" id="cta2" href="app/">Replay the fish oil discovery <span aria-hidden="true">&rarr;</span></a><small>Loads in your browser. Nothing to install.</small></div>
+  </section>
+</main>
+<footer><div class="after">
+  <span>Unlinked, built on Relate 1.6.0 by Neo4j. Literature metadata from OpenAlex. MIT licensed. <a href="https://github.com/solanathouu/unlinked">Source</a>.</span>
+  <span id="refs"></span>
+</div></footer>
+<script type="module" src="/src/landing.ts"></script>
+</body>
 </html>

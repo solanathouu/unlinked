@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unlinked app: bridges between two literatures, as of any year</title>
+<meta name="description" content="Closed discovery on a Relate graph in your browser: the terms bridging two literatures as of any year, with counts, Wilson intervals, the papers behind every link and the Cypher behind every number.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='13' cy='16' r='9' fill='%23ff48b0'/%3E%3Ccircle cx='19' cy='16' r='9' fill='%237ea8ee' style='mix-blend-mode:multiply'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Hanken+Grotesk:wght@400;500;600;700&family=Martian+Mono:wdth,wght@75..112.5,400..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/src/tokens.css">
+<link rel="stylesheet" href="/src/app.css">
+</head>
+<body>
+<header class="bar">
+  <a class="wordmark" href="../">Unlinked</a>
+  <label class="casepick"><span>Case</span><select id="case" aria-label="Case"></select></label>
+  <p class="status" id="status" role="status" aria-live="polite">Starting Relate WASM</p>
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <button role="tab" id="tab-replay" aria-controls="view-replay" aria-selected="true">Replay</button>
+    <button role="tab" id="tab-scoreboard" aria-controls="view-scoreboard" aria-selected="false">Scoreboard</button>
+    <button role="tab" id="tab-method" aria-controls="view-method" aria-selected="false">Method</button>
+    <button role="tab" id="tab-code" aria-controls="view-code" aria-selected="false">Code</button>
+  </nav>
+</header>
+
+<div class="view" id="view-replay" role="tabpanel" aria-labelledby="tab-replay">
+  <main class="replay">
+    <section class="graph" aria-label="Graph">
+      <div class="year"><div class="y" id="g-year"></div><p id="g-year-note"></p></div>
+      <svg class="g" id="g" role="img" aria-label="Topic A, its bridges and topic C"></svg>
+      <div class="legend" aria-hidden="true">
+        <span><svg width="26" height="6"><path d="M0 3 H26" stroke="var(--pink)" stroke-width="3"/></svg><span id="lg-a">A</span> papers</span>
+        <span><svg width="26" height="6"><path d="M0 3 H26" stroke="var(--blue)" stroke-width="3"/></svg><span id="lg-c">C</span> papers</span>
+        <span><svg width="26" height="6"><path d="M0 3 H26" stroke="var(--graphite)" stroke-width="2.4" stroke-dasharray="7 4"/></svg>inferred</span>
+        <span><svg width="26" height="6"><path d="M0 3 H26" stroke="var(--violet)" stroke-width="3"/></svg>printed together</span>
+        <span><svg width="26" height="6"><path d="M0 3 H26" stroke="var(--foxing)" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round"/></svg>one paper: fragile</span>
+      </div>
+      <div class="loading" id="loading" role="status"><b>Loading the graph</b><span id="phase">Starting Relate WASM</span></div>
+    </section>
+
+    <section class="rail list" aria-label="Ranked bridges">
+      <div class="seg" role="tablist" aria-label="Discovery mode">
+        <button role="tab" id="mode-closed" aria-selected="true">Closed discovery</button>
+        <button role="tab" id="mode-open" aria-selected="false">Open discovery</button>
+      </div>
+      <div class="lhead">
+        <h2 id="list-title">Bridges</h2>
+        <p id="list-sub"></p>
+        <div class="lmeta" id="list-meta"></div>
+      </div>
+      <div class="swanson" id="swanson"></div>
+      <ol class="rank" id="rank"></ol>
+      <p class="honest" id="honest"></p>
+    </section>
+
+    <section class="rail ev" aria-label="Evidence">
+      <div class="seg" role="tablist" aria-label="Evidence or brief">
+        <button role="tab" id="ev-tab-evidence" aria-selected="true">Evidence</button>
+        <button role="tab" id="ev-tab-brief" aria-selected="false">Brief</button>
+      </div>
+      <div class="evbody" id="evidence"></div>
+      <div class="evbody" id="brief" hidden></div>
+    </section>
+  </main>
+
+  <section class="tm" aria-label="Time machine">
+    <div class="l">
+      <label class="k" for="year">Time machine</label>
+      <div class="d" id="tm-date"></div>
+      <p id="tm-note">Drag or use the arrow keys. Years after the handle are not counted.</p>
+    </div>
+    <div class="track">
+      <svg id="tm" aria-hidden="true"></svg>
+      <input type="range" id="year" min="1975" max="1989" step="1" value="1985" aria-describedby="tm-note">
+    </div>
+    <div class="r" id="tm-legend"></div>
+  </section>
+</div>
+
+<div class="view page" id="view-scoreboard" role="tabpanel" aria-labelledby="tab-scoreboard" hidden></div>
+<div class="view page" id="view-method" role="tabpanel" aria-labelledby="tab-method" hidden></div>
+<div class="view page" id="view-code" role="tabpanel" aria-labelledby="tab-code" hidden></div>
+
+<aside class="sheet" id="sheet" aria-label="Cypher behind a number" hidden>
+  <div class="sh-head">
+    <div><div class="k">Show the Cypher</div><h3 id="sh-title"></h3></div>
+    <button class="x" id="sh-close" aria-label="Close">Close</button>
+  </div>
+  <p class="sh-what" id="sh-what"></p>
+  <div class="code">
+    <div class="ch"><span id="sh-name"></span><button class="run" id="sh-run">Run in page</button></div>
+    <pre id="sh-cypher"></pre>
+    <label class="params"><span>Parameters (JSON, editable)</span><textarea id="sh-params" rows="3" spellcheck="false"></textarea></label>
+    <div class="res" id="sh-res"></div>
+  </div>
+</aside>
+
+<script type="module" src="/src/app.ts"></script>
+</body>
+</html>

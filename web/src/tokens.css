@@ -1,0 +1,43 @@
+/* Direction B "Overprint" (docs/design/direction.md): two literatures are two plates of a riso print.
+   Colour rule, everywhere: pink = the A literature, blue = the C literature, violet = both on one paper,
+   graphite dashed = inferred, ochre dotted = fragile (one paper). No colour is decoration. */
+:root {
+  --paper: oklch(0.962 0.016 90);
+  --sheet: oklch(0.982 0.010 90);
+  --sheet-hi: oklch(0.935 0.03 340);
+  --rule: oklch(0.875 0.009 85);
+  --ink: oklch(0.22 0.03 280);
+  --ink-2: oklch(0.44 0.020 262);
+  --graphite: oklch(0.54 0.012 70);
+  --graphite-soft: oklch(0.80 0.010 70);
+  --pink: oklch(0.68 0.235 355);
+  --pink-ink: oklch(0.56 0.22 355);
+  --blue: oklch(0.66 0.13 235);
+  --blue-ink: oklch(0.50 0.13 235);
+  --violet: oklch(0.40 0.16 300);
+  --foxing: oklch(0.62 0.12 70);
+  --error: oklch(0.50 0.19 28);
+  --display: "Big Shoulders Display", Impact, "Arial Narrow", sans-serif;
+  --sans: "Hanken Grotesk", system-ui, -apple-system, sans-serif;
+  --mono: "Martian Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --ease: cubic-bezier(.23, 1, .32, 1);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--paper); color: var(--ink); font-family: var(--sans); }
+a { color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
+.mono, code, pre, kbd { font-family: var(--mono); font-stretch: 78%; font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.btn {
+  display: inline-flex; align-items: center; gap: 10px; white-space: nowrap;
+  font-weight: 700; font-size: 17px; text-decoration: none; padding: 14px 22px; border: 0; cursor: pointer;
+  background: var(--violet); color: var(--paper); box-shadow: 4px 4px 0 var(--pink);
+  transition: transform .12s var(--ease), box-shadow .15s var(--ease);
+}
+.btn:hover { box-shadow: 6px 6px 0 var(--pink); }
+.btn:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--pink); }
+.wordmark {
+  font-family: var(--display); font-weight: 900; text-transform: uppercase; text-decoration: none;
+  letter-spacing: .01em; text-shadow: 2px 1px 0 var(--pink);
+}

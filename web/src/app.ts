@@ -1,0 +1,855 @@
+// The app: closed discovery on a Relate WASM store, a time machine over the years, the evidence behind every
+// link and the Cypher behind every number. Every count on screen comes from a named query run in the worker
+// (queries/*.cypher) or from a precomputed file shipped with the snapshot (rankings.json, replay.json),
+// and the panel that opens on a number says which.
+import { loadCase, onPhase, persist, runCypher, runQuery, type LoadResult, type Params, type QueryResult } from "./client.ts";
+
+// ---------------------------------------------------------------------------------------------------------
+// Types of the shipped files (docs/specs/2026-12-08-data-contract.md)
+type Case = { id: string; title: string; subtitle: string; base: string };
+type Manifest = {
+  id: string; title: string; subtitle: string; a: { id: string; name: string }; c: { id: string; name: string } | null;
+  cutoff_year: number; reveal_year: number | null; reveal_label: string | null; year_range: [number, number];
+  counts: { works: number; terms: number; mentions: number; co_occurs: number }; built_at: string; command: string; source: string; notes: string[];
+};
+type Path = { b: string; name: string; n_ab: number; n_bc: number; wilson_ab: [number, number]; wilson_bc: [number, number]; fragile: boolean };
+type OpenRow = { c: string; name: string; p: number | null; lo: number | null; hi: number | null; abstain: boolean; reason: string; rank: number; score: number; n_paths: number; paths: Path[] };
+type Pair = { p: number | null; lo: number | null; hi: number | null; abstain: boolean; reason: string; after_cutoff: boolean };
+type Rankings = {
+  model: { name: string; trained_on: string; calibration: string; interval: string; calibration_note: string; ranking: string; source: string };
+  pair_by_year?: Record<string, Pair>;
+  by_year: Record<string, { closed?: unknown[]; open: OpenRow[] }>;
+};
+type ConceptRank = { concept: string; rank: number | null; term: string | null };
+type Replay = {
+  frozen?: { name: string };
+  variants: Record<string, {
+    closed: { candidates: number; recall_at_10: number; concept_ranks: ConceptRank[]; baselines?: Record<string, { recall_at_10: number; concept_ranks: ConceptRank[] }> };
+    open?: { candidates: number; targets?: Array<{ id: string; name: string; rank: number | null; open_corpus_works_by_cutoff: number; works_with_a_by_cutoff: number; first_year_with_a: number | null }> };
+  }>;
+};
+type ClosedRow = { b: string; name: string; score: number; n_ab: number; n_bc: number; p_ab: number; p_bc: number };
+type Work = { id: string; title: string; year: number; doi: string | null; sentence: string | null; sentence_terms: string[] | null };
+
+// ---------------------------------------------------------------------------------------------------------
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const BASE = import.meta.env.BASE_URL;
+const SITE = new URL(BASE, location.href).href;
+const REPO = "https://github.com/solanathouu/unlinked";
+const NS = "http://www.w3.org/2000/svg";
+const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+const f2 = (v: number) => v.toFixed(2), f3 = (v: number) => v.toFixed(3);
+const fmtInt = (v: number) => v.toLocaleString("en-US");
+const plural = (n: number, w: string) => `${fmtInt(n)} ${w}${n === 1 ? "" : "s"}`;
+async function fetchJson<T>(url: string): Promise<T> {
+  const res = await fetch(new URL(url, SITE));
+  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+  return res.json() as Promise<T>;
+}
+/** 95% Wilson score interval for k successes out of n. */
+function wilson(k: number, n: number): [number, number] {
+  if (n <= 0) return [0, 1];
+  const z = 1.959964, p = k / n, d = 1 + (z * z) / n;
+  const mid = (p + (z * z) / (2 * n)) / d, half = (z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n))) / d;
+  return [Math.max(0, mid - half), Math.min(1, mid + half)];
+}
+
+// Small statements shown verbatim in the Cypher panel (not named queries: one-line counts).
+const Q_DF = `// document frequency of A and C up to $year (Term.years: one entry per work)
+MATCH (t:Term) WHERE t.id IN [$a, $c]
+RETURN t.id AS id, t.name AS name, size([y IN t.years WHERE y <= $year]) AS df`;
+const Q_LINK = `// works printing A and C together up to $year
+MATCH (a:Term {id: $a})-[r:CO_OCCURS]-(c:Term {id: $c})
+RETURN r.first_year AS first_year, size([y IN r.years WHERE y <= $year]) AS n`;
+const Q_YEARS = `MATCH (t:Term) WHERE t.id IN [$a, $c] RETURN t.id AS id, t.years AS years`;
+const Q_NODES = "MATCH (n:Term|Work) RETURN count(n) AS nodes";
+const Q_RELS = "MATCH ()-[r]->() RETURN count(r) AS relationships";
+
+// ---------------------------------------------------------------------------------------------------------
+// State
+const S = {
+  cases: [] as Case[],
+  caseInfo: null as Case | null,
+  m: null as Manifest | null,
+  rk: null as Rankings | null,
+  replay: null as Replay | null,
+  loaded: null as LoadResult | null,
+  years: { a: [] as number[], c: [] as number[] },
+  year: 0,
+  mode: "closed" as "closed" | "open",
+  evMode: "evidence" as "evidence" | "brief",
+  closed: [] as ClosedRow[],
+  df: { a: 0, c: 0 },
+  link: { first_year: null as number | null, n: 0 },
+  selB: null as string | null,
+  selC: null as string | null,
+  openPath: null as { b: string; name: string } | null,
+  token: 0,
+  showAll: false,
+};
+const A = () => S.m!.a, C = () => S.m!.c!;
+const variant = () => { const r = S.replay!; return r.variants[r.frozen?.name ?? Object.keys(r.variants).pop()!]; };
+const conceptOf = (name: string) => variant().closed.concept_ranks.find((c) => c.term === name);
+
+// ---------------------------------------------------------------------------------------------------------
+// The Cypher sheet: every number opens the exact statement that produced it, its parameters, and runs it here.
+type Spec = { title: string; what: string; name?: string; cypher?: string; params: Params; check?: (r: QueryResult) => string | null };
+let sheetBtn: HTMLElement | null = null;
+let sheetSpec: Spec | null = null;
+
+function cy(label: string, spec: () => Spec, cls = ""): HTMLButtonElement {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = `cy ${cls}`.trim(); b.textContent = label;
+  b.title = "Show the Cypher behind this number";
+  b.addEventListener("click", (ev) => { ev.stopPropagation(); openSheet(spec(), b); });
+  return b;
+}
+function hiCypher(text: string) {
+  return text.split("\n").map((l) => {
+    const i = l.indexOf("//");
+    const code = i >= 0 ? l.slice(0, i) : l, com = i >= 0 ? l.slice(i) : "";
+    return esc(code).replace(/\$(\w+)/g, '<span class="pr">$$$1</span>') + (com ? `<span class="c">${esc(com)}</span>` : "");
+  }).join("\n");
+}
+async function openSheet(spec: Spec, btn: HTMLElement) {
+  sheetBtn?.classList.remove("on");
+  sheetBtn = btn; btn.classList.add("on");
+  sheetSpec = spec;
+  $("sh-title").textContent = spec.title;
+  $("sh-what").innerHTML = spec.what;
+  $("sh-name").textContent = spec.name ? `queries/${spec.name}.cypher` : "inline statement";
+  $("sh-cypher").innerHTML = spec.cypher ? hiCypher(spec.cypher) : "Loading the query text...";
+  $<HTMLTextAreaElement>("sh-params").value = JSON.stringify(spec.params, null, 1).replace(/\n\s*/g, " ");
+  $("sheet").hidden = false;
+  await runSheet();
+}
+async function runSheet() {
+  const spec = sheetSpec!;
+  const res = $("sh-res");
+  let params: Params;
+  try { params = JSON.parse($<HTMLTextAreaElement>("sh-params").value); } catch { res.innerHTML = `<span class="err">Parameters are not valid JSON.</span>`; return; }
+  res.textContent = "Running in Relate WASM...";
+  try {
+    const r = spec.name ? await runQuery(spec.name, params) : await runCypher(spec.cypher!, params);
+    if (spec !== sheetSpec) return;
+    $("sh-cypher").innerHTML = hiCypher(r.cypher.trim());
+    if (r.error) { res.innerHTML = `<span class="err">${esc(r.error)}</span>`; return; }
+    const check = JSON.stringify(params) === JSON.stringify(spec.params) && spec.check ? spec.check(r) : null;
+    const cols = r.columns;
+    const rows = r.rows.slice(0, 40);
+    res.innerHTML = `<div>${plural(r.rows.length, "row")} in ${r.ms} ms (engine ${r.engineMs ?? "?"} ms), Relate WASM ${esc(S.loaded?.relateVersion)}</div>`
+      + (check ? `<div class="ok">${check}</div>` : "")
+      + (rows.length ? `<table><thead><tr>${cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${cols.map((c) => `<td title="${esc(cell(row[c]))}">${esc(cell(row[c]))}</td>`).join("")}</tr>`).join("")}</tbody></table>` : "")
+      + (r.rows.length > rows.length ? `<div>First ${rows.length} rows shown.</div>` : "");
+  } catch (e) {
+    res.innerHTML = `<span class="err">${esc(e instanceof Error ? e.message : e)}</span>`;
+  }
+}
+const cell = (v: unknown) => v === null || v === undefined ? "null" : typeof v === "object" ? JSON.stringify(v) : typeof v === "number" && !Number.isInteger(v) ? String(Math.round(v * 1e6) / 1e6) : String(v);
+function closeSheet() { $("sheet").hidden = true; sheetBtn?.classList.remove("on"); sheetBtn?.focus(); sheetBtn = null; sheetSpec = null; }
+
+// Specs for the numbers the app shows
+const closedSpec = (what: string, b: string | null, col: keyof ClosedRow | null, shown: number | null): Spec => ({
+  title: b ? (S.closed.find((r) => r.b === b)?.name ?? "Bridge") : "Bridges",
+  what,
+  name: "closed-discovery",
+  params: { a: A().id, c: C().id, year: S.year },
+  check: (r) => {
+    if (!b || !col || shown === null) return null;
+    const row = r.rows.find((x) => x.b === b);
+    return row ? `Row ${esc(b)}: ${esc(col)} = ${esc(cell(row[col]))}, the number shown is ${esc(cell(shown))}.` : null;
+  },
+});
+const dfSpec = (): Spec => ({
+  title: "Papers per topic",
+  what: `How many works mention <b>${esc(A().name)}</b> and <b>${esc(C().name)}</b> up to 31 Dec ${S.year}. The rates P(B|A) = n<sub>ab</sub> / df<sub>A</sub> and P(B|C) = n<sub>bc</sub> / df<sub>C</sub> divide by these; the 95% Wilson intervals are computed from the same two numbers.`,
+  cypher: Q_DF, params: { a: A().id, c: C().id, year: S.year },
+});
+const linkSpec = (): Spec => ({
+  title: "Printed together",
+  what: `Works mentioning both <b>${esc(A().name)}</b> and <b>${esc(C().name)}</b> up to 31 Dec ${S.year}. Zero rows or n = 0 means the link is not in print yet.`,
+  cypher: Q_LINK, params: { a: A().id, c: C().id, year: S.year },
+});
+const edgeSpec = (from: string, to: string, label: string): Spec => ({
+  title: label,
+  what: `The works behind this edge, published up to ${S.year}, oldest first, with the abstract sentence that names the terms when the work has one. The snapshot ships at most 12 works per edge (the earliest and the most recent), so a count above 12 lists 12.`,
+  name: "edge-evidence", params: { from, to, year: S.year },
+});
+
+// ---------------------------------------------------------------------------------------------------------
+// Header status
+function renderStatus() {
+  const l = S.loaded!;
+  const s = $("status");
+  s.classList.remove("err");
+  s.replaceChildren(
+    `Relate WASM ${l.relateVersion} · `,
+    cy(fmtInt(l.nodes), () => ({ title: "Nodes", what: "Terms and works loaded into the in-browser store for this case.", cypher: Q_NODES, params: {}, check: (r) => `Engine says ${esc(cell(r.rows[0]?.nodes))}.` })),
+    " nodes · ",
+    cy(fmtInt(l.relationships), () => ({ title: "Relationships", what: "MENTIONS and CO_OCCURS relationships in the store.", cypher: Q_RELS, params: {}, check: (r) => `Engine says ${esc(cell(r.rows[0]?.relationships))}.` })),
+    ` relationships · loaded in ${fmtInt(l.ms)} ms, ${l.source === "opfs-cache" ? "from this browser's cache" : "downloaded"}`,
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Graph (SVG): A on the left in pink, C on the right in blue, the top bridges between them.
+function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>, parent?: Element): SVGElementTagNameMap[K] {
+  const el = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+  parent?.append(el);
+  return el;
+}
+function renderGraph() {
+  const g = $("g") as unknown as SVGSVGElement;
+  const box = g.getBoundingClientRect();
+  const W = Math.max(320, box.width), H = Math.max(300, box.height);
+  g.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  g.replaceChildren();
+  const phone = W < 600;
+  const top = S.closed.slice(0, phone ? 8 : 12);
+  const ax = phone ? 40 : Math.max(70, W * 0.1), cxp = W - (phone ? 46 : Math.max(120, W * 0.16)), bx = phone ? W * 0.42 : W * 0.46;
+  const y0 = phone ? 130 : 150, y1 = H - (phone ? 90 : 100);
+  const midY = (y0 + y1) / 2;
+  const by = (i: number) => top.length <= 1 ? midY : y0 + (i * (y1 - y0)) / (top.length - 1);
+  const linked = S.link.n > 0;
+  const pair = S.rk?.pair_by_year?.[String(S.year)];
+
+  // A - C: inferred keyline or printed link
+  const low = H - (phone ? 46 : 40);
+  const ctl = (low - 0.25 * midY) / 0.75;
+  const arc = `M${ax} ${midY} C ${ax + 60} ${ctl}, ${cxp - 60} ${ctl}, ${cxp} ${midY}`;
+  if (linked) svg("path", { d: arc, fill: "none", stroke: "var(--violet)", "stroke-width": 4, "stroke-linecap": "round" }, g);
+  else svg("path", { d: arc, fill: "none", stroke: "var(--graphite)", "stroke-width": 2.4, "stroke-dasharray": "9 6", opacity: .8 }, g);
+  const al = svg("text", { x: (ax + cxp) / 2, y: low - 9, "text-anchor": "middle", "font-size": 12, "font-weight": 600, fill: linked ? "var(--violet)" : "var(--ink-2)", "paint-order": "stroke", stroke: "var(--paper)", "stroke-width": 5 }, g);
+  al.textContent = linked ? `printed together: ${plural(S.link.n, "work")} since ${S.link.first_year}` : pair?.p != null ? `not printed together; model score ${f3(pair.p)} [${f3(pair.lo!)}, ${f3(pair.hi!)}]` : "not printed together up to this year";
+
+  const maxS = Math.max(...top.map((r) => r.score), 1e-9);
+  const w = (n: number) => 1 + Math.min(6, Math.log2(1 + n));
+  top.forEach((r, i) => {
+    const sel = r.b === S.selB;
+    const op = S.selB && !sel ? .32 : .9;
+    svg("path", { d: `M${ax} ${midY} L${bx} ${by(i)}`, stroke: "var(--pink)", "stroke-width": w(r.n_ab), fill: "none", opacity: op, style: "mix-blend-mode:multiply" }, g);
+    svg("path", { d: `M${bx} ${by(i)} L${cxp} ${midY}`, stroke: "var(--blue)", "stroke-width": w(r.n_bc), fill: "none", opacity: op, style: "mix-blend-mode:multiply" }, g);
+  });
+  // counts on the selected bridge's two edges
+  const si = top.findIndex((r) => r.b === S.selB);
+  if (si >= 0) {
+    const r = top[si];
+    const chip = (x: number, y: number, t: string, col: string) => {
+      const gg = svg("g", {}, g);
+      const wdt = 10 + t.length * 7.4;
+      svg("rect", { x: x - wdt / 2, y: y - 10, width: wdt, height: 18, rx: 3, fill: "var(--paper)", stroke: col, "stroke-width": 1.5 }, gg);
+      const tx = svg("text", { x, y: y + 3.5, "text-anchor": "middle", "font-size": 11, "font-family": "Martian Mono, monospace", fill: "var(--ink)" }, gg);
+      tx.textContent = t;
+    };
+    chip((ax + bx) / 2, (midY + by(si)) / 2, String(r.n_ab), "var(--pink)");
+    chip((bx + cxp) / 2, (midY + by(si)) / 2, String(r.n_bc), "var(--blue)");
+  }
+  top.forEach((r, i) => {
+    const sel = r.b === S.selB;
+    const rad = 5 + 6 * Math.sqrt(r.score / maxS);
+    const node = svg("g", { class: "bnode", tabindex: 0, role: "button", "aria-label": `${r.name}, bridge ${i + 1}` }, g);
+    svg("circle", { class: "hit", cx: bx, cy: by(i), r: rad + 6, fill: "transparent" }, node);
+    svg("circle", { cx: bx - 1.5, cy: by(i), r: rad, fill: sel ? "var(--sheet)" : "var(--paper)", stroke: "var(--pink)", "stroke-width": sel ? 3.5 : 2.4 }, node);
+    svg("circle", { cx: bx + 1.5, cy: by(i) + 1, r: rad, fill: "none", stroke: "var(--blue)", "stroke-width": sel ? 3.5 : 2.4, style: "mix-blend-mode:multiply" }, node);
+    const c = conceptOf(r.name);
+    const label = svg("text", { x: bx + rad + 9, y: by(i) + 4, "font-size": sel ? 14 : 12.5, "font-weight": sel || c ? 700 : 500, fill: S.selB && !sel ? "var(--ink-2)" : "var(--ink)", "paint-order": "stroke", stroke: "var(--paper)", "stroke-width": 4, "stroke-linejoin": "round" }, node);
+    label.textContent = `${i + 1}. ${r.name}${c ? "  (Swanson)" : ""}`;
+    node.addEventListener("click", () => selectBridge(r.b));
+    node.addEventListener("keydown", (e) => { if ((e as KeyboardEvent).key === "Enter" || (e as KeyboardEvent).key === " ") { e.preventDefault(); selectBridge(r.b); } });
+  });
+  if (!top.length) {
+    const t = svg("text", { x: bx, y: midY, "text-anchor": "middle", "font-size": 14, fill: "var(--ink-2)" }, g);
+    t.textContent = `No bridge with at least 2 works on each side by ${S.year}.`;
+  }
+  // A and C
+  svg("circle", { cx: ax, cy: midY, r: 20, fill: "none", stroke: "var(--pink)", "stroke-width": 3 }, g);
+  svg("circle", { cx: ax, cy: midY, r: 13, fill: "var(--pink)" }, g);
+  svg("circle", { cx: cxp, cy: midY, r: 20, fill: "none", stroke: "var(--blue)", "stroke-width": 3 }, g);
+  svg("circle", { cx: cxp, cy: midY, r: 13, fill: "var(--blue)" }, g);
+  const lab = (x: number, y: number, t: string, sub: string, anchor: string) => {
+    const a = svg("text", { x, y, "text-anchor": anchor, "font-size": phone ? 13 : 16, "font-weight": 700, fill: "var(--ink)", "paint-order": "stroke", stroke: "var(--paper)", "stroke-width": 5 }, g);
+    a.textContent = t;
+    const b = svg("text", { x, y: y + 16, "text-anchor": anchor, "font-size": 10.5, "font-family": "Martian Mono, monospace", fill: "var(--ink-2)", "paint-order": "stroke", stroke: "var(--paper)", "stroke-width": 4 }, g);
+    b.textContent = sub;
+  };
+  lab(phone ? 8 : ax - 24, midY + 40, A().name, `A · ${plural(S.df.a, "paper")}`, "start");
+  lab(phone ? W - 8 : cxp + 24, midY + 40, C().name, `C · ${plural(S.df.c, "paper")}`, phone ? "end" : "start");
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Ranked list
+function intervalBar(lo: number, hi: number, p: number | null, max = 1) {
+  const x = (v: number) => `${Math.min(100, (v / max) * 100)}%`;
+  return `<div class="bar" aria-hidden="true"><div class="axis"></div><div class="iv" style="left:${x(lo)};width:calc(${x(hi)} - ${x(lo)})"></div>${p !== null ? `<div class="pt" style="left:${x(p)}"></div>` : ""}</div>`;
+}
+
+function renderList() {
+  const m = S.m!;
+  $("mode-closed").setAttribute("aria-selected", String(S.mode === "closed"));
+  $("mode-open").setAttribute("aria-selected", String(S.mode === "open"));
+  const ol = $("rank");
+  ol.replaceChildren();
+  const sw = $("swanson");
+  sw.replaceChildren();
+  $("honest").textContent = "";
+  if (S.mode === "closed") {
+    $("list-title").textContent = "Bridges";
+    $("list-sub").innerHTML = `Terms printed with both ${esc(A().name)} and ${esc(C().name)} up to ${S.year}, at least 2 works on each side, ranked by idf times the weaker of P(B|A) and P(B|C).`;
+    const meta = $("list-meta"); meta.replaceChildren();
+    const left = document.createElement("span");
+    left.append(cy(plural(S.closed.length, "bridge"), () => closedSpec(`The ranked bridges as of ${S.year} (top 30), computed by the named query in this tab.`, null, null, null)), " shown, top 30");
+    const right = document.createElement("span");
+    right.textContent = `method ${S.replay!.frozen?.name ?? ""}`;
+    meta.append(left, right);
+    // Swanson's own bridges, as the frozen replay ranked them at the cutoff
+    const v = variant().closed;
+    if (S.year === m.cutoff_year) {
+      const count = v.baselines?.count?.concept_ranks ?? [];
+      const fmt = (c: ConceptRank) => {
+        const cr = count.find((x) => x.concept === c.concept)?.rank;
+        return `<span class="sw">${esc(c.term ?? c.concept)}</span> ${c.rank === null ? "not ranked" : `#${c.rank}`} (count baseline ${cr == null ? "not ranked" : `#${cr}`})`;
+      };
+      const shown = v.concept_ranks.filter((c) => c.rank !== null && c.rank <= 30);
+      const rest = v.concept_ranks.filter((c) => !shown.includes(c));
+      const tail = `Recall at 10: ${f3(v.recall_at_10)} vs ${v.baselines?.count ? f3(v.baselines.count.recall_at_10) : "n/a"} by count.`;
+      sw.innerHTML = `<b>Swanson's published bridges</b>, frozen replay as of ${m.cutoff_year}: ${shown.map(fmt).join(", ") || "none in the top 30"}${rest.length && rest.length <= 2 ? `, ${rest.map(fmt).join(", ")}` : ""}. ${tail}`
+        + (rest.length > 2 ? ` <details><summary>${rest.length} more below the top 30 or not ranked</summary>${rest.map(fmt).join(", ")}.</details>` : "");
+    } else {
+      sw.innerHTML = `<b>Swanson's published bridges</b> are tagged where they rank in ${S.year}. Move the handle to ${m.cutoff_year} for the frozen replay and the count baseline.`;
+    }
+    if (!S.closed.length) ol.innerHTML = `<li class="empty">No term is printed with both topics in at least 2 works on each side by ${S.year}.</li>`;
+    S.closed.forEach((r, i) => {
+      const li = document.createElement("li");
+      li.tabIndex = 0;
+      li.className = r.b === S.selB ? "sel" : "";
+      li.setAttribute("aria-selected", String(r.b === S.selB));
+      const c = conceptOf(r.name);
+      const wa = wilson(r.n_ab, S.df.a), wc = wilson(r.n_bc, S.df.c);
+      li.innerHTML = `<span class="n">${i + 1}</span><span class="name">${esc(r.name)}${c ? `<span class="tag sw" title="${esc(c.concept)}">Swanson</span>` : ""}</span><span class="p"></span><div class="sub"><span class="a"></span><span class="c"></span></div>`;
+      li.querySelector(".p")!.append(cy(f3(r.score), () => closedSpec(`Score of <b>${esc(r.name)}</b>: idf(B) times min(P(B|A), P(B|C)), as of ${S.year}.`, r.b, "score", r.score)));
+      const sa = li.querySelector(".sub .a")!, sc = li.querySelector(".sub .c")!;
+      sa.append("A ", cy(String(r.n_ab), () => closedSpec(`Works mentioning both <b>${esc(A().name)}</b> and <b>${esc(r.name)}</b> up to ${S.year} (n<sub>ab</sub>).`, r.b, "n_ab", r.n_ab)), ` [${f3(wa[0])}, ${f3(wa[1])}]`);
+      sc.append("C ", cy(String(r.n_bc), () => closedSpec(`Works mentioning both <b>${esc(r.name)}</b> and <b>${esc(C().name)}</b> up to ${S.year} (n<sub>bc</sub>).`, r.b, "n_bc", r.n_bc)), ` [${f3(wc[0])}, ${f3(wc[1])}]`);
+      li.addEventListener("click", () => selectBridge(r.b));
+      li.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectBridge(r.b); } });
+      ol.append(li);
+    });
+    if (S.closed.length > 10 && matchMedia("(max-width: 980px)").matches && !S.showAll) {
+      ol.classList.add("short");
+      const more = document.createElement("li");
+      more.className = "empty more-btn";
+      const b = document.createElement("button");
+      b.className = "cy"; b.textContent = `Show all ${S.closed.length} bridges`;
+      b.addEventListener("click", () => { S.showAll = true; renderList(); });
+      more.append(b); ol.append(more);
+    } else ol.classList.remove("short");
+    $("honest").textContent = `Brackets: 95% Wilson intervals on P(B|A) and P(B|C). Ranks are shown as computed; nothing is pinned.`;
+  } else {
+    const rows = S.rk!.by_year[String(S.year)]?.open;
+    const ranked = Object.keys(S.rk!.by_year).sort();
+    $("list-title").textContent = "Open discovery";
+    $("list-sub").innerHTML = `Topics never printed with ${esc(A().name)} up to ${S.year}, reached through shared terms. Model score: probability of being printed together within five years, with its 90% interval.`;
+    const t = variant().open?.targets?.find((x) => x.id === C().id);
+    $("list-meta").innerHTML = rows ? `<span>${plural(rows.length, "candidate")} shown, top 50</span><span>${plural(rows.filter((r) => r.abstain).length, "abstention")}</span>` : "";
+    if (t) sw.innerHTML = t.rank === null
+      ? `<b>${esc(C().name)} is not an open-discovery candidate from this corpus</b>: ${t.open_corpus_works_by_cutoff} works of the open corpus mention it by ${m.cutoff_year}. The list below is the open ranking as computed.`
+      : `<b>${esc(C().name)}</b> ranks #${t.rank} in open discovery as of ${m.cutoff_year}.`;
+    if (!rows) {
+      ol.innerHTML = `<li class="empty">The open ranking is precomputed for ${ranked[0]} to ${ranked[ranked.length - 1]}. Move the handle into that range.</li>`;
+    } else {
+      for (const r of rows) {
+        const li = document.createElement("li");
+        li.tabIndex = 0;
+        li.className = (r.abstain ? "abs " : "") + (r.c === S.selC ? "sel" : "");
+        li.innerHTML = `<span class="n">${r.rank}</span><span class="name">${esc(r.name)}</span><span class="p"></span>`
+          + (r.abstain || r.p === null ? `<div class="sub"><span>not enough evidence (${esc(r.reason.replace(/_/g, " "))})</span><span></span></div>` : intervalBar(r.lo!, r.hi!, r.p) + `<div class="sub"><span>${f2(r.lo!)} to ${f2(r.hi!)}</span><span></span></div>`);
+        const p = li.querySelector(".p")!;
+        if (r.p !== null && !r.abstain) p.append(cy(f3(r.p), () => openPSpec(r)));
+        else p.textContent = "abstains";
+        li.querySelector(".sub span:last-child")!.append(cy(plural(r.n_paths, "path"), () => openPSpec(r)));
+        li.addEventListener("click", () => selectOpen(r.c));
+        li.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectOpen(r.c); } });
+        ol.append(li);
+      }
+    }
+    $("honest").textContent = `Model: ${S.rk!.model.calibration_note} Ranked by the transparent path score; the model gives p.`;
+  }
+}
+const openPSpec = (r: OpenRow): Spec => ({
+  title: r.name,
+  what: `The rank, score and path count come from this query, run here. <b>p and its interval are not Cypher</b>: they come from rankings.json, computed in Node by core/score-pairs.ts with eval/results/model-1985.json (${esc(S.rk!.model.interval)}).`,
+  name: "open-discovery", params: { a: A().id, year: S.year },
+  check: (q) => { const row = q.rows.find((x) => x.c === r.c); return row ? `Row ${esc(r.c)}: n_paths = ${esc(cell(row.n_paths))}, the number shown is ${r.n_paths}.` : null; },
+});
+
+// ---------------------------------------------------------------------------------------------------------
+// Evidence
+function highlight(w: Work, ids: { a: string[]; b: string[]; c: string[] }) {
+  const s = w.sentence!;
+  const spans = (w.sentence_terms ?? []).map((t) => {
+    const i = t.indexOf(":"), j = t.indexOf(":", i + 1);
+    return { start: Number(t.slice(0, i)), end: Number(t.slice(i + 1, j)), id: t.slice(j + 1) };
+  }).filter((x) => Number.isFinite(x.start) && Number.isFinite(x.end)).sort((x, y) => x.start - y.start);
+  let out = "", at = 0;
+  for (const sp of spans) {
+    if (sp.start < at) continue;
+    const cls = ids.a.includes(sp.id) ? "a" : ids.c.includes(sp.id) ? "c" : ids.b.includes(sp.id) ? "b" : "";
+    out += esc(s.slice(at, sp.start)) + `<mark class="${cls}">${esc(s.slice(sp.start, sp.end))}</mark>`;
+    at = sp.end;
+  }
+  return out + esc(s.slice(at));
+}
+function papers(rows: Work[], n: number, ids: { a: string[]; b: string[]; c: string[] }) {
+  const doi = (d: string | null) => d ? (d.startsWith("http") ? d : `https://doi.org/${d}`) : null;
+  return rows.map((w) => `<div class="paper"><span class="yr">${w.year}</span><div><span class="t">${esc(w.title)}</span>${doi(w.doi) ? ` <a href="${esc(doi(w.doi))}" target="_blank" rel="noopener">DOI</a>` : ""}${w.sentence ? `<blockquote>${highlight(w, ids)}</blockquote>` : `<span class="nos">no abstract sentence in OpenAlex</span>`}</div></div>`).join("")
+    + (n > rows.length ? `<div class="more">${n - rows.length} more works up to ${S.year} are counted but not shipped: the snapshot keeps the earliest and the most recent 12 per edge.</div>` : "");
+}
+async function edgeBlock(from: string, to: string, fromName: string, toName: string, n: number | null, cls: string, ids: { a: string[]; b: string[]; c: string[] }) {
+  const div = document.createElement("div");
+  div.className = `edge ${cls}`;
+  const spec = edgeSpec(from, to, `${fromName} and ${toName}`);
+  const head = document.createElement("div");
+  head.className = "eh";
+  head.append(`${fromName} and ${toName}`);
+  div.append(head, Object.assign(document.createElement("div"), { className: "placeholder", textContent: "Loading the works..." }));
+  void runQuery("edge-evidence", spec.params).then((r) => {
+    // Works with an abstract sentence first (newest first), then title-only works, newest first.
+    const rows = (r.rows as unknown as Work[]).slice().sort((x, y) => Number(!!y.sentence) - Number(!!x.sentence) || y.year - x.year);
+    const w = document.createElement("span");
+    w.className = "w";
+    w.append(n !== null ? `${plural(n, "work")} up to ${S.year}, ` : "", cy(`${rows.length} listed`, () => ({ ...spec, check: (q) => `${q.rows.length} rows, ${rows.length} listed here.` })), ", sentences first");
+    head.append(w);
+    div.lastElementChild!.outerHTML = r.error ? `<p class="err">${esc(r.error)}</p>` : papers(rows, n ?? rows.length, ids);
+  }).catch((e) => { div.lastElementChild!.outerHTML = `<p class="err">${esc(e.message)}</p>`; });
+  return div;
+}
+
+function pairCard(): HTMLElement {
+  const m = S.m!;
+  const card = document.createElement("div");
+  card.className = "pairc";
+  const pair = S.rk?.pair_by_year?.[String(S.year)];
+  const k = document.createElement("div");
+  k.className = "k";
+  k.textContent = `${A().name} and ${C().name}, as of 31 Dec ${S.year}`;
+  card.append(k);
+  const row = document.createElement("div");
+  row.className = "row";
+  if (S.link.n > 0) {
+    const big = document.createElement("div");
+    big.className = "big linked";
+    big.append("Printed together: ", cy(String(S.link.n), linkSpec));
+    row.append(big);
+    const lab = document.createElement("div");
+    lab.className = "lab";
+    lab.innerHTML = `first in <b>${S.link.first_year}</b>. ${m.reveal_label ? esc(m.reveal_label) + "." : ""}`;
+    card.append(row, lab);
+  } else if (pair && pair.p !== null && !pair.abstain) {
+    const big = document.createElement("div");
+    big.className = "big";
+    big.append(cy(f3(pair.p), () => ({
+      title: "Model score",
+      what: `Not a Cypher result: <b>rankings.json, pair_by_year.${S.year}</b> (p ${f3(pair.p!)}, interval ${f3(pair.lo!)} to ${f3(pair.hi!)}), computed in Node by core/score-pairs.ts with eval/results/model-1985.json. ${esc(S.rk!.model.calibration_note)} The statement below shows the pair is not yet in print.`,
+      cypher: Q_LINK, params: { a: A().id, c: C().id, year: S.year },
+    })));
+    const lab = document.createElement("div");
+    lab.className = "lab";
+    lab.innerHTML = `model score, <b>90% interval ${f3(pair.lo!)} to ${f3(pair.hi!)}</b><br>probability that the two are printed together in at least 2 works within 5 years`;
+    row.append(big, lab);
+    const iv = document.createElement("div");
+    const max = Math.max(0.25, Math.ceil(pair.hi! * 10) / 10);
+    const x = (v: number) => `${(v / max) * 100}%`;
+    iv.className = "ivbig";
+    iv.innerHTML = `<div class="axis"></div><div class="iv" style="left:${x(pair.lo!)};width:calc(${x(pair.hi!)} - ${x(pair.lo!)})"></div><div class="pt" style="left:${x(pair.p!)}"></div><span class="t" style="left:0">0</span><span class="t" style="right:0">${max}</span>`;
+    card.append(row, iv);
+    const note = document.createElement("p");
+    note.className = "note";
+    note.textContent = `Trained on another literature (${S.rk!.model.trained_on.split(",")[0]}). ${S.rk!.model.calibration_note}`;
+    card.append(note);
+  } else {
+    const lab = document.createElement("div");
+    lab.className = "lab";
+    lab.innerHTML = pair ? `No model score: <b>${esc(pair.reason.replace(/_/g, " "))}</b>.` : `No model score for ${S.year}: pair scores cover ${Object.keys(S.rk?.pair_by_year ?? {}).join(", ") || "no year"}.`;
+    row.append(lab);
+    card.append(row);
+    const n = document.createElement("p");
+    n.className = "note";
+    n.append("Works printing both up to this year: ", cy(String(S.link.n), linkSpec), ".");
+    card.append(n);
+  }
+  return card;
+}
+
+async function renderEvidence() {
+  const box = $("evidence");
+  box.replaceChildren(pairCard());
+  const ids = { a: [A().id], b: [] as string[], c: [C().id] };
+  if (S.mode === "closed") {
+    const r = S.closed.find((x) => x.b === S.selB);
+    if (!r) { box.append(Object.assign(document.createElement("p"), { className: "placeholder", textContent: "Pick a bridge to see the works behind it." })); }
+    else {
+      ids.b = [r.b];
+      const i = S.closed.indexOf(r);
+      const c = conceptOf(r.name);
+      const h = document.createElement("div");
+      h.className = "bridgeh";
+      h.innerHTML = `<div class="kicker">Bridge ${i + 1} of ${S.closed.length}, as of ${S.year}${c ? `, one of Swanson's (${esc(c.concept)})` : ""}</div><h3>${esc(r.name)}<small></small></h3>`;
+      const small = h.querySelector("small")!;
+      small.append("P(B|A) ", cy(f3(r.p_ab), () => closedSpec(`P(B|A) = n<sub>ab</sub> / df<sub>A</sub> for <b>${esc(r.name)}</b>.`, r.b, "p_ab", r.p_ab)),
+        " with 95% Wilson ", ...wil(r.n_ab, S.df.a), ", P(B|C) ", cy(f3(r.p_bc), () => closedSpec(`P(B|C) = n<sub>bc</sub> / df<sub>C</sub> for <b>${esc(r.name)}</b>.`, r.b, "p_bc", r.p_bc)),
+        " with ", ...wil(r.n_bc, S.df.c), ".");
+      box.append(h, await edgeBlock(A().id, r.b, A().name, r.name, r.n_ab, "", ids), await edgeBlock(r.b, C().id, r.name, C().name, r.n_bc, "c", ids));
+    }
+  } else {
+    const row = S.rk!.by_year[String(S.year)]?.open.find((x) => x.c === S.selC);
+    if (!row) { box.append(Object.assign(document.createElement("p"), { className: "placeholder", textContent: "Pick a candidate to see its paths." })); }
+    else {
+      const h = document.createElement("div");
+      h.className = "bridgeh";
+      h.innerHTML = `<div class="kicker">Open candidate ${row.rank}, as of ${S.year}</div><h3>${esc(row.name)}<small>${row.abstain || row.p === null ? `not enough evidence (${esc(row.reason.replace(/_/g, " "))})` : `model score ${f3(row.p)}, 90% interval ${f3(row.lo!)} to ${f3(row.hi!)}`}. Top ${row.paths.length} of ${row.n_paths} paths, counted on the open corpus.</small></h3>`;
+      box.append(h);
+      const ul = document.createElement("div");
+      row.paths.forEach((p, i) => {
+        const d = document.createElement("div");
+        d.className = "paper";
+        d.innerHTML = `<span class="yr">${i + 1}</span><div><span class="t">via ${esc(p.name)}</span>${p.fragile ? ' <span class="tag fragile" title="one edge rests on a single work">fragile</span>' : ""}<span class="nos">A ${esc(p.n_ab)} works, P(B|A) [${f3(p.wilson_ab[0])}, ${f3(p.wilson_ab[1])}] · C ${esc(p.n_bc)} works, P(C|B) [${f3(p.wilson_bc[0])}, ${f3(p.wilson_bc[1])}], 95% Wilson</span></div>`;
+        const btn = document.createElement("button");
+        btn.className = "cy"; btn.textContent = "show works"; btn.style.marginLeft = "8px"; btn.style.fontSize = "11.5px";
+        btn.addEventListener("click", async () => {
+          const ids2 = { a: [A().id], b: [p.b], c: [row.c] };
+          d.after(await edgeBlock(A().id, p.b, A().name, p.name, p.n_ab, "", ids2), await edgeBlock(p.b, row.c, p.name, row.name, p.n_bc, "c", ids2));
+          btn.remove();
+        });
+        d.querySelector(".t")!.after(btn);
+        ul.append(d);
+      });
+      box.append(ul);
+    }
+  }
+  if (S.link.n > 0) box.append(await edgeBlock(A().id, C().id, A().name, C().name, S.link.n, "ac", { a: [A().id], b: [], c: [C().id] }));
+}
+const wil = (k: number, n: number) => { const [lo, hi] = wilson(k, n); return [`[${f3(lo)}, ${f3(hi)}] (df `, cy(fmtInt(n), dfSpec), ")"]; };
+
+// ---------------------------------------------------------------------------------------------------------
+// Brief slot: the agent layer (web/src/agent/) plugs in here when it is part of the build.
+const agentModules = import.meta.glob("./agent/index.ts");
+const KEY = "unlinked.anthropic_key";
+async function renderBrief() {
+  const box = $("brief");
+  box.className = "evbody brief";
+  const loader = agentModules["./agent/index.ts"];
+  if (!loader) {
+    box.innerHTML = `<h2>Brief</h2><p>A short written brief on this case, where every sentence cites a path that the page replays in Cypher; sentences whose path does not exist are struck. It is not part of this build yet, and nothing on this page calls a language model.</p>`;
+    return;
+  }
+  box.innerHTML = `<h2>Brief</h2><p>Every sentence cites a path; the page replays it in Cypher and strikes the sentence if the path is not there. Your key stays in this browser (localStorage) and goes only to Anthropic.</p>
+    <label>Anthropic API key<input id="br-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-..."></label>
+    <label>Model<select id="br-model"></select></label>
+    <div class="acts"><button class="primary" id="br-run">Write the brief</button><button id="br-nokey">Brief without a key</button><button id="br-forget">Forget my key</button></div>
+    <div class="out" id="br-out"></div>`;
+  const mod = await loader() as { runBrief: (o: unknown) => Promise<unknown>; MODELS?: Array<{ id: string; label: string }> };
+  const key = $<HTMLInputElement>("br-key"), sel = $<HTMLSelectElement>("br-model");
+  key.value = localStorage.getItem(KEY) ?? "";
+  key.addEventListener("change", () => { if (key.value) localStorage.setItem(KEY, key.value); });
+  for (const mdl of mod.MODELS ?? []) sel.add(new Option(mdl.label, mdl.id));
+  $("br-forget").addEventListener("click", () => { localStorage.removeItem(KEY); key.value = ""; });
+  const go = async (withKey: boolean) => {
+    const out = $("br-out");
+    out.textContent = "Writing and checking...";
+    try {
+      const res = await mod.runBrief({
+        apiKey: withKey ? key.value || undefined : undefined, model: sel.value || undefined, caseId: S.m!.id, year: S.year, runQuery,
+        pack: { manifest: S.m, year: S.year, closed: S.closed, df: S.df, link: S.link, pair: S.rk?.pair_by_year?.[String(S.year)] ?? null, selected: S.selB, concepts: variant().closed.concept_ranks, model: S.rk?.model },
+      }) as { sentences?: Array<{ text: string; verified: boolean }>; text?: string } | string;
+      if (typeof res === "string") out.textContent = res;
+      else if (res?.sentences) out.innerHTML = res.sentences.map((s) => s.verified ? esc(s.text) : `<s title="path not found in the graph">${esc(s.text)}</s>`).join(" ");
+      else out.textContent = res?.text ?? JSON.stringify(res);
+    } catch (e) { out.innerHTML = `<span class="err">${esc(e instanceof Error ? e.message : e)}</span>`; }
+  };
+  $("br-run").addEventListener("click", () => void go(true));
+  $("br-nokey").addEventListener("click", () => void go(false));
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Time machine
+function yearRange(): [number, number] {
+  const m = S.m!;
+  return [Math.max(m.year_range[0], m.cutoff_year - 14), Math.max(m.cutoff_year, m.reveal_year ?? m.cutoff_year)];
+}
+function renderTM() {
+  const m = S.m!;
+  const [y0, y1] = yearRange();
+  const el = $("tm") as unknown as SVGSVGElement;
+  const box = el.getBoundingClientRect();
+  const W = Math.max(200, box.width), H = Math.max(60, box.height);
+  el.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  el.replaceChildren();
+  const pad = 18, n = y1 - y0 + 1, bw = (W - 2 * pad) / n, mid = H * 0.5;
+  const X = (y: number) => pad + (y - y0) * bw;
+  const per = (ys: number[]) => { const c = new Map<number, number>(); for (const y of ys) c.set(y, (c.get(y) ?? 0) + 1); return c; };
+  const pa = per(S.years.a), pc = per(S.years.c);
+  let max = 1;
+  for (let y = y0; y <= y1; y++) max = Math.max(max, pa.get(y) ?? 0, pc.get(y) ?? 0);
+  const hmax = H * 0.36;
+  const defs = svg("defs", {}, el);
+  const pat = svg("pattern", { id: "hatch", width: 5, height: 5, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, defs);
+  svg("line", { x1: 0, y1: 0, x2: 0, y2: 5, stroke: "var(--rule)", "stroke-width": 1.4 }, pat);
+  for (let y = y0; y <= y1; y++) {
+    const after = y > m.cutoff_year;
+    if (after) svg("rect", { x: X(y) + 1, y: 6, width: bw - 2, height: H - 26, fill: "url(#hatch)" }, el);
+    const ha = ((pa.get(y) ?? 0) / max) * hmax, hc = ((pc.get(y) ?? 0) / max) * hmax;
+    const dim = y > S.year ? .25 : 1;
+    svg("rect", { x: X(y) + 2, y: mid - ha, width: Math.max(1, bw - 4), height: ha, fill: "var(--pink)", opacity: .8 * dim }, el);
+    svg("rect", { x: X(y) + 2, y: mid + 1, width: Math.max(1, bw - 4), height: hc, fill: "var(--blue)", opacity: .85 * dim }, el);
+  }
+  svg("line", { x1: pad, x2: W - pad, y1: mid, y2: mid, stroke: "var(--ink)", "stroke-width": 1 }, el);
+  const small = W < 500;
+  for (let y = y0; y <= y1; y++) {
+    if (y % (small ? 10 : 5) !== 0 && y !== y1) continue;
+    const t = svg("text", { x: X(y) + bw / 2, y: H - 6, "text-anchor": "middle", "font-size": 10, "font-family": "Martian Mono, monospace", fill: "var(--ink-2)" }, el);
+    t.textContent = String(y);
+  }
+  // Years where A and C are printed together
+  const both = S.link.first_year;
+  if (both !== null && both <= y1) {
+    const x = X(both) + bw / 2;
+    svg("line", { x1: x, x2: x, y1: 8, y2: H - 20, stroke: "var(--violet)", "stroke-width": 1.4, "stroke-dasharray": "3 3" }, el);
+    if (!small) { const t = svg("text", { x: x + 4, y: 16, "font-size": 10, "font-family": "Martian Mono, monospace", fill: "var(--violet)" }, el); t.textContent = `${both}: printed together`; }
+  }
+  // Handle
+  const hx = X(S.year) + bw;
+  const hg = svg("g", { class: "handle" }, el);
+  svg("line", { x1: hx, x2: hx, y1: 2, y2: H - 18, stroke: "var(--ink)", "stroke-width": 2 }, hg);
+  svg("rect", { x: hx - 22, y: mid - 10, width: 44, height: 20, rx: 10, fill: "var(--ink)" }, hg);
+  const ht = svg("text", { x: hx, y: mid + 4, "text-anchor": "middle", "font-size": 11, "font-family": "Martian Mono, monospace", fill: "var(--sheet)" }, hg);
+  ht.textContent = String(S.year);
+  $("tm-date").textContent = `31 Dec ${S.year}`;
+  const nA = S.years.a.filter((y) => y <= S.year).length, nC = S.years.c.filter((y) => y <= S.year).length;
+  $("tm-legend").innerHTML = `<div class="row"><span class="sw" style="background:var(--pink)"></span>${esc(A().name)} papers per year: ${fmtInt(nA)} to date</div>`
+    + `<div class="row"><span class="sw" style="background:var(--blue)"></span>${esc(C().name)} papers per year: ${fmtInt(nC)} to date</div>`
+    + `<div class="row"><span class="sw" style="background:url(#);border:1px solid var(--rule)"></span>after ${m.cutoff_year}: only papers naming both were fetched</div>`;
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Year
+async function setYear(y: number) {
+  S.year = y;
+  const tok = ++S.token;
+  const m = S.m!;
+  $<HTMLInputElement>("year").value = String(y);
+  $("g-year").textContent = String(y);
+  $("g-year").className = "y" + (S.link.first_year !== null && y >= S.link.first_year ? " ink" : "");
+  $("g-year-note").textContent = y > m.cutoff_year
+    ? `The graph as of 31 December ${y}. After ${m.cutoff_year} only the papers naming both topics were fetched, so other counts stop growing.`
+    : `The graph as it stood on 31 December ${y}. Nothing published later is counted.`;
+  const p = { a: A().id, c: C().id, year: y };
+  const [closed, df, link] = await Promise.all([runQuery("closed-discovery", p), runCypher(Q_DF, p), runCypher(Q_LINK, p)]);
+  if (tok !== S.token) return;
+  for (const r of [closed, df, link]) if (r.error) throw new Error(r.error);
+  S.closed = closed.rows as unknown as ClosedRow[];
+  S.df = { a: Number(df.rows.find((r) => r.id === A().id)?.df ?? 0), c: Number(df.rows.find((r) => r.id === C().id)?.df ?? 0) };
+  S.link = { first_year: (link.rows[0]?.first_year as number | undefined) ?? null, n: Number(link.rows[0]?.n ?? 0) };
+  $("g-year").className = "y" + (S.link.n > 0 ? " ink" : "");
+  if (!S.selB || !S.closed.some((r) => r.b === S.selB)) S.selB = S.closed.find((r) => conceptOf(r.name))?.b ?? S.closed[0]?.b ?? null;
+  const open = S.rk!.by_year[String(y)]?.open;
+  if (open && (!S.selC || !open.some((r) => r.c === S.selC))) S.selC = open[0]?.c ?? null;
+  renderAll();
+  syncUrl();
+}
+function renderAll() {
+  renderGraph();
+  renderList();
+  renderTM();
+  if (S.evMode === "evidence") void renderEvidence();
+}
+function selectBridge(b: string) { S.selB = b; S.mode = "closed"; renderAll(); syncUrl(); if (matchMedia("(max-width: 980px)").matches) $("evidence").scrollIntoView({ block: "start" }); }
+function selectOpen(c: string) { S.selC = c; S.mode = "open"; renderList(); void renderEvidence(); syncUrl(); }
+
+function syncUrl() {
+  const q = new URLSearchParams({ case: S.m!.id, year: String(S.year) });
+  if (S.mode === "closed" && S.selB) q.set("b", S.selB);
+  if (S.mode === "open") { q.set("mode", "open"); if (S.selC) q.set("c", S.selC); }
+  const tab = document.querySelector<HTMLElement>(".tabs [aria-selected=true]")?.id.replace("tab-", "");
+  if (tab && tab !== "replay") q.set("tab", tab);
+  history.replaceState(null, "", `?${q}`);
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Case loading
+async function openCase(c: Case, want: URLSearchParams | null) {
+  S.caseInfo = c;
+  const loading = $("loading");
+  loading.classList.remove("done", "err");
+  loading.querySelector("b")!.textContent = "Loading the graph";
+  $("phase").textContent = `Downloading ${c.title}`;
+  const [m, rk, rp] = await Promise.all([fetchJson<Manifest>(`${c.base}manifest.json`), fetchJson<Rankings>(`${c.base}rankings.json`), fetchJson<Record<string, Replay>>(`${c.base}replay.json`)]);
+  S.m = m; S.rk = rk; S.replay = rp["replay-v2"] ?? rp[Object.keys(rp).pop()!];
+  document.title = `Unlinked: ${m.a.name} and ${m.c?.name ?? ""}, as of any year`;
+  $("lg-a").textContent = m.a.name; $("lg-c").textContent = m.c?.name ?? "C";
+  S.loaded = await loadCase(m.id, new URL(c.base, SITE).href, m.built_at, SITE);
+  renderStatus();
+  const yrs = await runCypher(Q_YEARS, { a: m.a.id, c: m.c!.id });
+  S.years = { a: (yrs.rows.find((r) => r.id === m.a.id)?.years as number[]) ?? [], c: (yrs.rows.find((r) => r.id === m.c!.id)?.years as number[]) ?? [] };
+  const [y0, y1] = yearRange();
+  const slider = $<HTMLInputElement>("year");
+  slider.min = String(y0); slider.max = String(y1);
+  const wy = Number(want?.get("year"));
+  S.selB = want?.get("b") ?? null;
+  S.selC = want?.get("c") ?? null;
+  S.mode = want?.get("mode") === "open" ? "open" : "closed";
+  await setYear(wy >= y0 && wy <= y1 ? wy : m.cutoff_year);
+  loading.classList.add("done");
+  if (S.loaded.persistKey) persist(S.loaded.persistKey, new URL(c.base, SITE).href, m.built_at);
+  if (document.querySelector("#tab-method[aria-selected=true]")) renderMethod();
+  if (document.querySelector("#tab-code[aria-selected=true]")) void renderCode();
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Pages: scoreboard, method, code
+type Metric = { value: number; ci95: [number, number] };
+type Setting = { label: string; source_file: string; command: string; corpus: { label: string; works: number }; scorers: Record<string, Record<string, Metric>>; reliability: Record<string, Array<{ mean_predicted: number; observed_rate: number; n: number }>>; mean_predicted_over_observed?: Record<string, number>; abstention?: { rule: string; test_at_threshold: { coverage: number; positives_retained: number } } };
+type Scoreboard = { about: string; protocol: string; command: string; claims: Array<{ id: string; text: string; path: string; value: number; ci95: [number, number] | null }>; settings: Record<string, Setting> };
+const SCORER: Record<string, string> = { full: "Unlinked", full_cos: "Unlinked + vector (post hoc)", no_path: "without paths (ablation)", no_idf: "without IDF (ablation)", pa: "Preferential attachment", cn: "Common neighbors", aa: "Adamic-Adar", cosine: "Vector similarity", headache_as_is: "Unlinked, headache model as is", vascular_trained: "Unlinked, trained on vascular", era_full: "Unlinked, era model" };
+const OURS = new Set(["full", "headache_as_is", "vascular_trained", "era_full"]);
+const METRICS: Array<[string, string]> = [["roc_auc", "ROC AUC"], ["pr_auc", "PR AUC"], ["hard_roc_auc", "Hard set AUC"], ["mrr", "MRR"], ["hit_at_10", "Hit@10"]];
+let sbCache: Scoreboard | null = null;
+async function renderScoreboard() {
+  const v = $("view-scoreboard");
+  if (sbCache) return;
+  v.innerHTML = `<p>Loading eval/results/scoreboard.json...</p>`;
+  const sb = sbCache = await fetchJson<Scoreboard>("eval/scoreboard.json");
+  const url = `${REPO}/blob/main/eval/results/scoreboard.json`;
+  let html = `<h1>Scoreboard</h1><p>${esc(sb.about)} Rebuild it with <code>${esc(sb.command)}</code>; the protocol was written before the results: <a href="${REPO}/blob/main/${esc(sb.protocol)}">${esc(sb.protocol)}</a>. Intervals are 95% bootstrap. Where a baseline wins, the line says so.</p><h2>Claims</h2>`;
+  for (const c of sb.claims) {
+    const isAuc = c.path.endsWith("roc_auc.value") && c.ci95;
+    const x = (v: number) => `${((v - 0.5) / 0.5) * 100}%`;
+    const val = Number.isInteger(c.value) ? String(c.value) : c.value < 0.1 ? f3(c.value) : c.value >= 2 ? f2(c.value) : f3(c.value);
+    html += `<div class="claimrow${/loses/i.test(c.text) ? " loss" : ""}"><p>${esc(c.text)}</p>${isAuc ? `<div class="ax"><div class="line"></div><div class="ci" style="left:${x(c.ci95![0])};width:calc(${x(c.ci95![1])} - ${x(c.ci95![0])})"></div><div class="pt" style="left:${x(c.value)}"></div><span class="t" style="left:0">0.5</span><span class="t" style="left:100%">1</span></div>` : `<div></div>`}<a class="v" href="${url}" title="${esc(c.path)}"><b>${val}</b><span>${c.ci95 ? `95% CI ${f3(c.ci95[0])} to ${f3(c.ci95[1])}` : ""}</span><span>${esc(c.path).replace(/\./g, ".<wbr>")}</span></a></div>`;
+  }
+  for (const [key, s] of Object.entries(sb.settings)) {
+    html += `<h2>${esc(s.label)}</h2><p>${esc(s.corpus.label)}, ${fmtInt(s.corpus.works)} works. Source: <a href="${REPO}/blob/main/${esc(s.source_file)}">${esc(s.source_file)}</a>, <code>${esc(s.command)}</code>.${s.mean_predicted_over_observed ? ` Mean predicted over observed: ${Object.entries(s.mean_predicted_over_observed).map(([k, v]) => `${esc(SCORER[k] ?? k)} ${f2(v)}`).join(", ")}.` : ""}${s.abstention ? ` Abstention (${esc(s.abstention.rule)}): coverage ${f3(s.abstention.test_at_threshold.coverage)}, ${fmtInt(s.abstention.test_at_threshold.positives_retained)} positives kept.` : ""}</p>`;
+    const best: Record<string, number> = {};
+    for (const [mk] of METRICS) best[mk] = Math.max(...Object.values(s.scorers).map((x) => x[mk]?.value ?? -1));
+    html += `<div class="tablewrap"><table class="sb"><thead><tr><th>Method</th>${METRICS.map(([, l]) => `<th>${l}</th>`).join("")}</tr></thead><tbody>`;
+    for (const [sk, sc] of Object.entries(s.scorers)) {
+      html += `<tr class="${OURS.has(sk) ? "ours" : ""}"><td>${esc(SCORER[sk] ?? sk)}</td>${METRICS.map(([mk]) => { const mv = sc[mk]; return mv ? `<td class="${mv.value === best[mk] ? "win" : ""}" title="settings.${esc(key)}.scorers.${esc(sk)}.${mk}"><span class="v">${f3(mv.value)}</span><span class="ci">${f3(mv.ci95[0])} to ${f3(mv.ci95[1])}</span></td>` : "<td></td>"; }).join("")}</tr>`;
+    }
+    html += `</tbody></table></div>`;
+    html += `<div class="relgrid">${Object.entries(s.reliability).map(([rk, bins]) => `<figure>${reliability(bins)}<figcaption>Reliability, ${esc(rk.replace(/_/g, " "))}: mean predicted against observed rate per bin (log scales). On the diagonal = calibrated.</figcaption></figure>`).join("")}</div>`;
+  }
+  html += `<p>Violet: the best value in its column. Ablations and the post hoc variant are listed for completeness; the shipped model is the first row of each table.</p>`;
+  v.innerHTML = html;
+}
+function reliability(bins: Array<{ mean_predicted: number; observed_rate: number; n: number }>) {
+  const pts = bins.filter((b) => b.mean_predicted > 0 && b.observed_rate > 0);
+  const all = pts.flatMap((b) => [b.mean_predicted, b.observed_rate]);
+  if (!all.length) return "<svg viewBox='0 0 240 200'></svg>";
+  const lo = Math.floor(Math.log10(Math.min(...all))), hi = Math.ceil(Math.log10(Math.max(...all)));
+  const X = (v: number) => 30 + ((Math.log10(v) - lo) / (hi - lo)) * 200, Y = (v: number) => 180 - ((Math.log10(v) - lo) / (hi - lo)) * 170;
+  let s = `<svg viewBox="0 0 240 200" role="img" aria-label="Reliability diagram"><line x1="30" y1="180" x2="230" y2="10" stroke="var(--graphite)" stroke-dasharray="4 4"/><line x1="30" y1="180" x2="230" y2="180" stroke="var(--rule)"/><line x1="30" y1="10" x2="30" y2="180" stroke="var(--rule)"/>`;
+  s += `<text x="30" y="196" font-size="9" font-family="Martian Mono, monospace" fill="var(--ink-2)">1e${lo}</text><text x="230" y="196" font-size="9" text-anchor="end" font-family="Martian Mono, monospace" fill="var(--ink-2)">1e${hi}</text>`;
+  s += `<polyline fill="none" stroke="var(--violet)" stroke-width="1.6" points="${pts.map((b) => `${X(b.mean_predicted)},${Y(b.observed_rate)}`).join(" ")}"/>`;
+  s += pts.map((b) => `<circle cx="${X(b.mean_predicted)}" cy="${Y(b.observed_rate)}" r="3" fill="var(--violet)"/>`).join("");
+  return s + "</svg>";
+}
+function renderMethod() {
+  const m = S.m!;
+  const v = $("view-method");
+  const doc = (p: string, t: string) => `<a href="${REPO}/blob/main/${p}">${t}</a>`;
+  v.innerHTML = `<h1>Method</h1>
+  <p>Unlinked replays Swanson's literature-based discovery (the ABC model) on a graph built from OpenAlex: works mention terms (MeSH descriptors and title phrases), and two terms co-occur when a work mentions both. "The graph as of 31 December Y" counts only the works published up to Y; nothing in the store changes with the year, the queries filter on it.</p>
+  <h2>Closed discovery</h2><p>Given A and C, the bridges B are the terms printed with both, in at least 2 works on each side. Score = idf(B) times the weaker of P(B|A) and P(B|C), a transparent heuristic. The method (v2c) was frozen on the fish oil case before the two held-out cases were run: ${doc("docs/specs/2026-12-08-swanson-protocol.md", "Swanson protocol")}.</p>
+  <h2>Open discovery and the model score</h2><p>From A alone, candidates C never printed with A are ranked by the sum of path links on the open corpus (the C literature is left out, so the known answer cannot leak in). The model score p is a logistic model over graph features, calibrated with Platt scaling and given a 90% bootstrap interval with refit; it abstains when the interval is too wide. ${esc(S.rk?.model.calibration_note ?? "")} Benchmark: ${doc("docs/specs/2026-12-08-eval-protocol.md", "evaluation protocol")}, ${doc("eval/results/REPORT.md", "report")}.</p>
+  <h2>Confidence on every number</h2><ul><li>Each edge count opens the works behind it, up to 12 per edge, with the abstract sentence naming the terms when OpenAlex has an abstract.</li><li>Rates carry 95% Wilson intervals. An edge resting on one work is tagged fragile.</li><li>Every number opens its Cypher; the same files in ${doc("queries", "queries/")} run in the relate CLI and the MCP server.</li></ul>
+  <h2>This case: ${esc(m.title)}</h2><p>${esc(m.subtitle)}. Built with <code>${esc(m.command)}</code> on ${esc(m.built_at.slice(0, 10))}: ${fmtInt(m.counts.works)} works, ${fmtInt(m.counts.terms)} terms, ${fmtInt(m.counts.co_occurs)} co-occurrence pairs. Data contract: ${doc("docs/specs/2026-12-08-data-contract.md", "data contract")}.</p>
+  <h3>Notes shipped with the snapshot</h3><ul>${m.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>`;
+}
+async function renderCode() {
+  const v = $("view-code");
+  const m = S.m!;
+  const index = await fetchJson<Record<string, string>>("queries.json");
+  const defaults: Record<string, Params> = {
+    "closed-discovery": { a: m.a.id, c: m.c!.id, year: S.year },
+    "open-discovery": { a: m.a.id, year: S.year },
+    "edge-evidence": { from: m.a.id, to: S.selB ?? m.c!.id, year: S.year },
+    "term-search": { q: m.a.name.split(/[ ,]/)[0].toLowerCase() },
+    "hybrid-evidence": { vector: null, q: `${m.c!.name} ${S.closed.find((r) => r.b === S.selB)?.name ?? ""}`.trim(), terms: [m.a.id, m.c!.id], year: S.year },
+  };
+  let html = `<h1>Code</h1><p>Everything this page computes runs in Relate 1.6.0 compiled to WebAssembly, in a worker of this tab. The same named queries run on your machine:</p>
+  <div class="codeblk"><div class="ch"><span>terminal, Node 22.18 or later, nothing to install first</span></div><pre><span class="c"># replay the three Swanson cases</span>
+npx -y github:solanathouu/unlinked swanson
+
+<span class="c"># one named query, its Cypher printed</span>
+npx -y github:solanathouu/unlinked query ${esc(m.id)} closed-discovery a=${esc(m.a.id)} c=${esc(m.c!.id)} year=${S.year}
+
+<span class="c"># the same graph for your assistant, read-only (needs the relate CLI 1.6.0)</span>
+npx -y github:solanathouu/unlinked mcp ${esc(m.id)}
+claude mcp add unlinked -- relate serve --mcp stdio --database ./data/${esc(m.id)}.rl --read-only</pre></div>
+  <p>MCP details: <a href="${REPO}/blob/main/docs/mcp.md">docs/mcp.md</a>. Source: <a href="${REPO}">github.com/solanathouu/unlinked</a>.</p><h2>Named queries</h2><p>Run any of them here, on ${esc(m.title)} as of ${S.year}. Parameters are editable.</p>`;
+  const names = Object.keys(index).sort();
+  for (const n of names) html += `<div class="codeblk" id="code-${esc(n)}"><div class="ch"><span>queries/${esc(n)}.cypher</span>${defaults[n] ? `<button class="run" data-q="${esc(n)}">Run in page</button>` : `<span>needs the vector index: CLI and MCP only</span>`}</div><pre>Loading...</pre>${defaults[n] ? `<label class="params" style="display:block;padding:0 12px 8px;font-size:11px;color:var(--ink-2)">Parameters<textarea rows="2" style="display:block;width:100%;font-family:var(--mono);font-size:11px">${esc(JSON.stringify(defaults[n]))}</textarea></label>` : ""}<div class="res"></div></div>`;
+  v.innerHTML = html;
+  for (const n of names) {
+    const blk = $(`code-${n}`);
+    fetch(new URL(index[n], SITE)).then((r) => r.text()).then((t) => { blk.querySelector("pre")!.innerHTML = hiCypher(t.trim()); });
+    blk.querySelector<HTMLButtonElement>(".run")?.addEventListener("click", async () => {
+      const res = blk.querySelector(".res")!;
+      let params: Params;
+      try { params = JSON.parse(blk.querySelector("textarea")!.value); } catch { res.innerHTML = `<span class="err">Parameters are not valid JSON.</span>`; return; }
+      res.textContent = "Running...";
+      const r = await runQuery(n, params);
+      res.innerHTML = r.error ? `<span class="err">${esc(r.error)}</span>` : `${plural(r.rows.length, "row")} in ${r.ms} ms (engine ${r.engineMs ?? "?"} ms)<table><thead><tr>${r.columns.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${r.rows.slice(0, 20).map((row) => `<tr>${r.columns.map((c) => `<td>${esc(cell(row[c]))}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+    });
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Wiring
+function showTab(name: string) {
+  for (const t of ["replay", "scoreboard", "method", "code"]) {
+    $(`tab-${t}`).setAttribute("aria-selected", String(t === name));
+    $(`view-${t}`).hidden = t !== name;
+  }
+  if (name === "scoreboard") void renderScoreboard().catch(fail);
+  if (name === "method" && S.m) renderMethod();
+  if (name === "code" && S.m) void renderCode().catch(fail);
+  if (name === "replay" && S.m) requestAnimationFrame(() => { renderGraph(); renderTM(); });
+  if (S.m) syncUrl();
+}
+function fail(e: unknown) {
+  console.error(e);
+  const msg = e instanceof Error ? e.message : String(e);
+  const s = $("status"); s.textContent = `Error: ${msg}`; s.classList.add("err");
+  const l = $("loading"); l.classList.remove("done"); l.classList.add("err");
+  l.querySelector("b")!.textContent = "Could not load the graph";
+  $("phase").textContent = msg;
+}
+
+async function main() {
+  onPhase((t) => { $("phase").textContent = t; });
+  for (const t of ["replay", "scoreboard", "method", "code"]) $(`tab-${t}`).addEventListener("click", () => showTab(t));
+  $("mode-closed").addEventListener("click", () => { S.mode = "closed"; renderList(); void renderEvidence(); syncUrl(); });
+  $("mode-open").addEventListener("click", () => { S.mode = "open"; renderList(); void renderEvidence(); syncUrl(); });
+  $("ev-tab-evidence").addEventListener("click", () => { S.evMode = "evidence"; $("ev-tab-evidence").setAttribute("aria-selected", "true"); $("ev-tab-brief").setAttribute("aria-selected", "false"); $("evidence").hidden = false; $("brief").hidden = true; void renderEvidence(); });
+  $("ev-tab-brief").addEventListener("click", () => { S.evMode = "brief"; $("ev-tab-brief").setAttribute("aria-selected", "true"); $("ev-tab-evidence").setAttribute("aria-selected", "false"); $("evidence").hidden = true; $("brief").hidden = false; void renderBrief(); });
+  $("year").addEventListener("input", (e) => { void setYear(Number((e.target as HTMLInputElement).value)).catch(fail); });
+  $("sh-close").addEventListener("click", closeSheet);
+  $("sh-run").addEventListener("click", () => void runSheet());
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("sheet").hidden) closeSheet(); });
+  new ResizeObserver(() => { if (S.m) { renderGraph(); renderTM(); } }).observe($("g").parentElement!);
+
+  S.cases = await fetchJson<Case[]>("cases.json");
+  const sel = $<HTMLSelectElement>("case");
+  for (const c of S.cases) sel.add(new Option(c.title, c.id));
+  const q = new URLSearchParams(location.search);
+  const first = S.cases.find((c) => c.id === q.get("case")) ?? S.cases[0];
+  if (!first) throw new Error("No case is published.");
+  sel.value = first.id;
+  sel.addEventListener("change", () => { const c = S.cases.find((x) => x.id === sel.value); if (c) void openCase(c, null).catch(fail); });
+  const tab = q.get("tab");
+  if (tab && ["scoreboard", "method", "code"].includes(tab)) showTab(tab);
+  await openCase(first, q);
+  if (tab && ["method", "code"].includes(tab)) showTab(tab);
+}
+main().catch(fail);

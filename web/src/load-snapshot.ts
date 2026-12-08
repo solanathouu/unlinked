@@ -57,8 +57,13 @@ export function isComplete(db: RelateDb, builtAt: string): boolean {
   }
 }
 
+/** The same indexes as the CLI and MCP stores (pipeline/store.ts), minus the vector index. */
 export function ensureIndexes(db: RelateDb) {
-  execOn(db)("CREATE FULLTEXT INDEX term_name IF NOT EXISTS FOR (t:Term) ON EACH [t.name]");
+  const exec = execOn(db);
+  exec("CREATE INDEX term_id IF NOT EXISTS FOR (t:Term) ON (t.id)");
+  exec("CREATE INDEX work_id IF NOT EXISTS FOR (w:Work) ON (w.id)");
+  exec("CREATE FULLTEXT INDEX term_name IF NOT EXISTS FOR (t:Term) ON EACH [t.name]");
+  exec("CREATE FULLTEXT INDEX work_text IF NOT EXISTS FOR (w:Work) ON EACH [w.title, w.sentence]");
 }
 
 export function counts(db: RelateDb): { nodes: number; relationships: number } {
@@ -116,13 +121,10 @@ export async function loadSnapshot(db: RelateDb, base: string, builtAt: string, 
     for (const chunk of batches(mentions)) {
       exec("UNWIND $rows AS row MATCH (a) WHERE id(a) = row.s MATCH (b) WHERE id(b) = row.t CREATE (a)-[:MENTIONS]->(b)", { rows: chunk });
     }
-    const co = rels.filter((r) => r.type === "CO_OCCURS").map((r) => ({ s: node(r.from), t: node(r.to), n: r.n, first_year: r.first_year, years: r.years }));
+    // CO_OCCURS keeps every property the pipeline wrote (n, first_year, years, open_years, ...).
+    const co = rels.filter((r) => r.type === "CO_OCCURS").map(({ type: _t, from, to, ...p }) => ({ s: node(from), t: node(to), p }));
     for (const chunk of batches(co)) {
-      exec(
-        `UNWIND $rows AS row MATCH (a) WHERE id(a) = row.s MATCH (b) WHERE id(b) = row.t
-         CREATE (a)-[r:CO_OCCURS]->(b) SET r.n = row.n, r.first_year = row.first_year, r.years = row.years`,
-        { rows: chunk },
-      );
+      exec("UNWIND $rows AS row MATCH (a) WHERE id(a) = row.s MATCH (b) WHERE id(b) = row.t CREATE (a)-[r:CO_OCCURS]->(b) SET r = row.p", { rows: chunk });
     }
     exec(`CREATE (:${MARKER} {built_at: $b})`, { b: builtAt });
     db.commit();
@@ -130,6 +132,6 @@ export async function loadSnapshot(db: RelateDb, base: string, builtAt: string, 
     try { db.rollback(); } catch { /* the error that matters is the first one */ }
     throw e;
   }
-  phase("Indexing term names");
+  phase("Indexing terms and works");
   ensureIndexes(db);
 }

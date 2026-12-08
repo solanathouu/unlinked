@@ -1,8 +1,13 @@
-// Vite config for the browser app (root = web/, served under /unlinked/ on GitHub Pages).
-// The "unlinked-data" plugin publishes the repository's data/snapshots/<case>/ and queries/*.cypher
-// with the site, plus two generated indexes:
-//   cases.json   [{ id, title, subtitle, base, fixture }]  real cases, or the fixture when there are none
-//   queries.json { name: url }                              queries/ first, fixture copies for missing names
+// Vite config for the site (root = web/, served under /unlinked/ on GitHub Pages).
+// Two pages: the landing (index.html) and the app (app/index.html).
+// The "unlinked-data" plugin publishes, with the site:
+//   snapshots/<case>/*       data/snapshots/<case>/ (manifest, nodes, rels, rankings, replay; no embeddings)
+//   queries/<name>.cypher    queries/*.cypher, the same files the CLI and the MCP server run
+//   eval/scoreboard.json     eval/results/scoreboard.json
+//   img/*.webp               docs/design/images/web/b-*.webp (direction B plates and paper)
+//   cases.json               [{ id, title, subtitle, base }]
+//   queries.json             { name: url }
+//   landing.json             the hero case reduced to what the landing draws (see landingData below)
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,41 +17,118 @@ const web = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(web, "..");
 const snapshotsDir = join(repo, "data", "snapshots");
 const queriesDir = join(repo, "queries");
-const fixtureDir = join(web, "public", "fixtures", "demo");
+const scoreboard = join(repo, "eval", "results", "scoreboard.json");
+const imagesDir = join(repo, "docs", "design", "images", "web");
+const HERO_CASE = "raynaud-fish-oil";
+const SNAPSHOT_FILES = ["manifest.json", "nodes.jsonl", "rels.jsonl", "rankings.json", "replay.json"];
 const relateVersion = JSON.parse(readFileSync(join(repo, "node_modules", "@relate", "relate-wasm", "package.json"), "utf8")).version;
 
-type Case = { id: string; title: string; subtitle: string; base: string; fixture: boolean };
+type Case = { id: string; title: string; subtitle: string; base: string };
+const readJson = (p: string) => JSON.parse(readFileSync(p, "utf8"));
+const jsonl = (p: string) => readFileSync(p, "utf8").split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l));
 
-function realCases(): Case[] {
+function caseDirs(): string[] {
   if (!existsSync(snapshotsDir)) return [];
   return readdirSync(snapshotsDir, { withFileTypes: true })
     .filter((d) => d.isDirectory() && existsSync(join(snapshotsDir, d.name, "manifest.json")))
-    .map((d) => {
-      const m = JSON.parse(readFileSync(join(snapshotsDir, d.name, "manifest.json"), "utf8"));
-      return { id: String(m.id ?? d.name), title: String(m.title ?? d.name), subtitle: String(m.subtitle ?? ""), base: `snapshots/${d.name}/`, fixture: false };
-    })
-    .sort((a, b) => a.id.localeCompare(b.id));
+    .map((d) => d.name);
 }
 
 function casesIndex(): Case[] {
-  const real = realCases();
-  if (real.length) return real;
-  const m = JSON.parse(readFileSync(join(fixtureDir, "manifest.json"), "utf8"));
-  return [{ id: m.id, title: m.title, subtitle: m.subtitle, base: "fixtures/demo/", fixture: true }];
+  const cases = caseDirs().map((dir) => {
+    const m = readJson(join(snapshotsDir, dir, "manifest.json"));
+    return { id: String(m.id ?? dir), title: String(m.title ?? dir), subtitle: String(m.subtitle ?? ""), base: `snapshots/${dir}/` };
+  });
+  // The hero case first, then by id.
+  return cases.sort((a, b) => (a.id === HERO_CASE ? -1 : b.id === HERO_CASE ? 1 : a.id.localeCompare(b.id)));
 }
 
 const cypherNames = (dir: string) =>
   existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(".cypher")).map((f) => f.slice(0, -".cypher".length)) : [];
 
 function queriesIndex(): Record<string, string> {
-  const index: Record<string, string> = {};
-  for (const name of cypherNames(join(fixtureDir, "queries"))) index[name] = `fixtures/demo/queries/${name}.cypher`;
-  for (const name of cypherNames(queriesDir)) index[name] = `queries/${name}.cypher`;
-  return index;
+  return Object.fromEntries(cypherNames(queriesDir).map((n) => [n, `queries/${n}.cypher`]));
+}
+
+/**
+ * Everything the landing draws, read from the hero snapshot and the scoreboard. Nothing is typed by hand:
+ * counts per year come from Term.years, bridge ranks from replay.json (frozen method), counts and first
+ * shared years from rankings.json and rels.jsonl, the pair score from rankings.json pair_by_year.
+ */
+function landingData() {
+  const dir = join(snapshotsDir, HERO_CASE);
+  const m = readJson(join(dir, "manifest.json"));
+  const rankings = readJson(join(dir, "rankings.json"));
+  const replayAll = readJson(join(dir, "replay.json"));
+  const replay = replayAll["replay-v2"] ?? replayAll[Object.keys(replayAll).pop()!];
+  const frozen = replay.frozen?.name ?? "v2c";
+  const variant = replay.variants[frozen];
+  const nodes = jsonl(join(dir, "nodes.jsonl"));
+  const rels = jsonl(join(dir, "rels.jsonl"));
+  const term = new Map(nodes.filter((n) => n.label === "Term").map((n) => [n.id, n]));
+  const co = new Map<string, any>();
+  for (const r of rels) if (r.type === "CO_OCCURS") co.set([r.from, r.to].sort().join("|"), r);
+  const edge = (x: string, y: string) => co.get([x, y].sort().join("|"));
+  const cutoff = m.cutoff_year;
+  const closed = rankings.by_year[String(cutoff)].closed as Array<{ b: string; name: string; rank: number; n_ab: number; n_bc: number }>;
+  const countRanks = new Map<string, number | null>(
+    (variant.closed.baselines?.count?.concept_ranks ?? []).map((c: any) => [c.concept, c.rank]),
+  );
+  const bridges = (variant.closed.concept_ranks as Array<{ concept: string; rank: number | null; term: string | null }>).map((c) => {
+    const row = c.term ? closed.find((r) => r.name === c.term) : undefined;
+    const ab = row ? edge(m.a.id, row.b) : undefined;
+    const bc = row ? edge(row.b, m.c.id) : undefined;
+    return {
+      concept: c.concept,
+      term: c.term,
+      b: row?.b ?? null,
+      rank: c.rank,
+      count_rank: countRanks.get(c.concept) ?? null,
+      n_ab: row?.n_ab ?? null,
+      n_bc: row?.n_bc ?? null,
+      shared_from: ab && bc ? Math.max(ab.first_year, bc.first_year) : null,
+    };
+  });
+  const target = (variant.open?.targets ?? []).find((t: any) => t.id === m.c.id) ?? null;
+  const reveal = nodes
+    .filter((n) => n.label === "Work" && Array.isArray(n.lits) && n.lits.includes("reveal"))
+    .map((w) => ({ id: w.id, year: w.year, title: w.title, doi: w.doi }))
+    .sort((x, y) => x.year - y.year);
+  const sb = readJson(scoreboard);
+  return {
+    case: HERO_CASE,
+    built_at: m.built_at,
+    command: m.command,
+    cutoff,
+    reveal_year: m.reveal_year,
+    reveal_label: m.reveal_label,
+    a: { id: m.a.id, name: m.a.name, years: term.get(m.a.id)?.years ?? [] },
+    c: { id: m.c.id, name: m.c.name, years: term.get(m.c.id)?.years ?? [] },
+    method: frozen,
+    candidates: variant.closed.candidates,
+    recall_at_10: variant.closed.recall_at_10,
+    count_recall_at_10: variant.closed.baselines?.count?.recall_at_10 ?? null,
+    bridges,
+    open_target: target && {
+      rank: target.rank,
+      open_corpus_works_by_cutoff: target.open_corpus_works_by_cutoff,
+      works_with_a_by_cutoff: target.works_with_a_by_cutoff,
+      first_year_with_a: target.first_year_with_a,
+    },
+    pair_by_year: rankings.pair_by_year,
+    model: rankings.model,
+    reveal,
+    scoreboard: { command: sb.command, protocol: sb.protocol, ci_level: sb.ci_level, claims: sb.claims },
+  };
 }
 
 function unlinkedData(): Plugin {
   let outDir = "";
+  const generated = () => ({
+    "cases.json": casesIndex(),
+    "queries.json": queriesIndex(),
+    "landing.json": landingData(),
+  });
   return {
     name: "unlinked-data",
     configResolved(config) {
@@ -57,31 +139,40 @@ function unlinkedData(): Plugin {
       server.middlewares.use((req, res, next) => {
         const path = decodeURIComponent((req.url ?? "").split("?")[0]);
         const rel = path.startsWith(base) ? path.slice(base.length) : path.replace(/^\//, "");
-        const json = (v: unknown) => {
+        const gen = generated() as Record<string, unknown>;
+        if (rel in gen) {
           res.setHeader("Content-Type", "application/json");
-          res.end(JSON.stringify(v));
-        };
-        if (rel === "cases.json") return json(casesIndex());
-        if (rel === "queries.json") return json(queriesIndex());
+          return res.end(JSON.stringify(gen[rel]));
+        }
         const file =
           rel.startsWith("snapshots/") ? join(snapshotsDir, rel.slice("snapshots/".length))
           : rel.startsWith("queries/") ? join(queriesDir, rel.slice("queries/".length))
+          : rel === "eval/scoreboard.json" ? scoreboard
+          : rel.startsWith("img/") ? join(imagesDir, rel.slice("img/".length))
           : null;
         if (file && !file.includes("..") && existsSync(file)) {
-          res.setHeader("Content-Type", file.endsWith(".json") ? "application/json" : "text/plain; charset=utf-8");
+          const type = file.endsWith(".json") ? "application/json" : file.endsWith(".webp") ? "image/webp" : "text/plain; charset=utf-8";
+          res.setHeader("Content-Type", type);
           return res.end(readFileSync(file));
         }
         next();
       });
     },
     writeBundle() {
-      if (existsSync(snapshotsDir)) cpSync(snapshotsDir, join(outDir, "snapshots"), { recursive: true });
-      if (existsSync(queriesDir)) {
-        mkdirSync(join(outDir, "queries"), { recursive: true });
-        for (const name of cypherNames(queriesDir)) cpSync(join(queriesDir, `${name}.cypher`), join(outDir, "queries", `${name}.cypher`));
+      for (const dir of caseDirs()) {
+        mkdirSync(join(outDir, "snapshots", dir), { recursive: true });
+        for (const f of SNAPSHOT_FILES) {
+          const src = join(snapshotsDir, dir, f);
+          if (existsSync(src)) cpSync(src, join(outDir, "snapshots", dir, f));
+        }
       }
-      writeFileSync(join(outDir, "cases.json"), JSON.stringify(casesIndex(), null, 2));
-      writeFileSync(join(outDir, "queries.json"), JSON.stringify(queriesIndex(), null, 2));
+      mkdirSync(join(outDir, "queries"), { recursive: true });
+      for (const n of cypherNames(queriesDir)) cpSync(join(queriesDir, `${n}.cypher`), join(outDir, "queries", `${n}.cypher`));
+      mkdirSync(join(outDir, "eval"), { recursive: true });
+      cpSync(scoreboard, join(outDir, "eval", "scoreboard.json"));
+      mkdirSync(join(outDir, "img"), { recursive: true });
+      for (const f of readdirSync(imagesDir).filter((f) => f.startsWith("b-") && f.endsWith(".webp"))) cpSync(join(imagesDir, f), join(outDir, "img", f));
+      for (const [name, value] of Object.entries(generated())) writeFileSync(join(outDir, name), JSON.stringify(value));
     },
   };
 }
@@ -90,6 +181,11 @@ export default defineConfig({
   base: "/unlinked/",
   define: { __RELATE_WASM_VERSION__: JSON.stringify(relateVersion) },
   worker: { format: "es" },
-  build: { target: "es2022", outDir: "dist", emptyOutDir: true },
+  build: {
+    target: "es2022",
+    outDir: "dist",
+    emptyOutDir: true,
+    rollupOptions: { input: { landing: join(web, "index.html"), app: join(web, "app", "index.html") } },
+  },
   plugins: [unlinkedData()],
 });
