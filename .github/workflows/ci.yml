@@ -1,0 +1,32 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit -p .
+      - run: npm test
+      - run: npm run check:numbers
+      - name: Build the Relate stores from the committed snapshots (no key)
+        run: node pipeline/cli.ts store
+      - name: Swanson replay from the stores (no key)
+        run: node bin/unlinked.js swanson
+      - name: Install the Relate CLI pinned to v1.6.0 (checksum from the release)
+        run: |
+          base=https://github.com/relatedb/relate/releases/download/v1.6.0
+          curl -sSfL -o relate-linux-amd64 "$base/relate-linux-amd64"
+          curl -sSfL -o SHA256SUMS "$base/SHA256SUMS"
+          grep " relate-linux-amd64$" SHA256SUMS | sha256sum -c -
+          install -m 755 relate-linux-amd64 "$HOME/relate"
+          echo "RELATE_BIN=$HOME/relate" >> "$GITHUB_ENV"
+          "$HOME/relate" --version
+      - run: npm run mcp:smoke

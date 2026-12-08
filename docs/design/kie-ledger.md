@@ -2,7 +2,7 @@
 
 Cap 5 USD for the project, stop at 4 USD. Rows are appended by `docs/design/tools/kie-images.py` with the credits actually debited.
 
-Spent so far: 0 USD. No image has been generated: Nathan's go for spending came only through the orchestrator (see `image-prompts.md`).
+Spent so far: 0.25 USD (5 images, rows below). The rows are the source of truth.
 
 | date | image | model | res | credits | cost |
 |---|---|---|---|---|---|
