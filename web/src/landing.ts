@@ -99,12 +99,20 @@ const rgba = (c: number[], a: number) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 function word(t: string, x: number, y: number, size: number, col: number[], a: number, font = `800 ${size}px "Big Shoulders Display"`) {
   cx.globalCompositeOperation = "multiply"; cx.font = font; cx.textAlign = "center"; cx.fillStyle = rgba(col, a); cx.fillText(t, x, y);
 }
+/** A paper-coloured knockout behind a label, so type never sits on the dots. */
+function knock(t: string, x: number, y: number, font: string, a: number) {
+  cx.font = font;
+  const w = cx.measureText(t).width, m = cx.measureText("M");
+  const h = (m.actualBoundingBoxAscent || 10) * 1.25;
+  cx.globalCompositeOperation = "source-over"; cx.fillStyle = `rgba(246,241,229,${0.82 * a})`;
+  cx.fillRect(x - w / 2 - h * 0.25, y - h, w + h * 0.5, h * 1.25);
+}
 function regMark(x: number, y: number, dx: number, col: number[]) {
   cx.globalCompositeOperation = "multiply"; cx.strokeStyle = rgba(col, .95); cx.lineWidth = 1.6;
   cx.beginPath(); cx.arc(x + dx, y, 11, 0, Math.PI * 2); cx.moveTo(x + dx - 18, y); cx.lineTo(x + dx + 18, y); cx.moveTo(x + dx, y - 18); cx.lineTo(x + dx, y + 18); cx.stroke();
 }
 
-const START = 1955;
+const START = 1962;
 function yearAt(q: number) {
   const K = [[0, START], [0.14, 1975], [0.40, 1985.2], [0.50, 1986.2], [0.62, 1988.6], [0.74, 1989.6], [0.86, 1990.15], [1, 1990.6]];
   for (let i = 1; i < K.length; i++) if (q <= K[i][0]) { const [a0, y0] = K[i - 1], [a1, y1] = K[i]; return y0 + (y1 - y0) * (q - a0) / (a1 - a0); }
@@ -208,14 +216,16 @@ function frame(now = performance.now()) {
   };
   const ha = head(D.a.name, D.a.years), hb = head(D.c.name, D.c.years);
   const ah = Math.max(counting, firstA);
-  if (ha) word(ha, pX, pY - fs * 0.95 - lineGap * 0.2, 0, PINK, .92 * ah, monoFont(m));
-  if (hb && away < 1) word(hb, bX, bY - fs * 0.95 - lineGap * 0.2, 0, BLUE, .92 * ah * (1 - away), monoFont(m));
+  if (ha) { knock(ha, pX, pY - fs * 0.95 - lineGap * 0.2, monoFont(m), ah); word(ha, pX, pY - fs * 0.95 - lineGap * 0.2, 0, PINK, .92 * ah, monoFont(m)); }
+  if (hb && away < 1) { knock(hb, bX, bY - fs * 0.95 - lineGap * 0.2, monoFont(m), ah * (1 - away)); word(hb, bX, bY - fs * 0.95 - lineGap * 0.2, 0, BLUE, .92 * ah * (1 - away), monoFont(m)); }
   shared.forEach((b, k) => {
     const a = ss(year, b.shared_from!, b.shared_from! + 1.2); if (!a) return;
     const t = b.term!.toUpperCase();
     const ly = pY + lineGap * 0.4 + k * fs * 1.08, lb = bY + lineGap * 0.4 + k * fs * 1.08;
+    const tf = `800 ${fs}px "Big Shoulders Display"`;
+    knock(t, pX, ly, tf, a);
     word(t, pX - off * 0.4, ly, fs, PINK, .95 * a);
-    if (away < 1) word(t, bX + off * 0.4, lb, fs, BLUE, .95 * a * (1 - away));
+    if (away < 1) { knock(t, bX, lb, tf, a * (1 - away)); word(t, bX + off * 0.4, lb, fs, BLUE, .95 * a * (1 - away)); }
     if (onto > 0) word(t, pX, ly, fs, BLUE, .95 * onto);
   });
   if (counting > 0 && !phone) {

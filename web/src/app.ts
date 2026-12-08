@@ -152,7 +152,7 @@ async function runSheet() {
     res.innerHTML = `<span class="err">${esc(e instanceof Error ? e.message : e)}</span>`;
   }
 }
-const cell = (v: unknown) => v === null || v === undefined ? "null" : typeof v === "object" ? JSON.stringify(v) : typeof v === "number" && !Number.isInteger(v) ? String(Math.round(v * 1e6) / 1e6) : String(v);
+const cell = (v: unknown) => v === null || v === undefined ? "null" : typeof v === "object" ? JSON.stringify(v) : typeof v === "number" && !Number.isInteger(v) ? String(Math.round(v * 1e4) / 1e4) : String(v);
 function closeSheet() { $("sheet").hidden = true; $("backdrop").hidden = true; sheetBtn?.classList.remove("on"); sheetBtn?.focus(); sheetBtn = null; sheetSpec = null; }
 
 // Specs for the numbers the app shows
@@ -239,7 +239,20 @@ function renderGraph() {
     svg("path", { d: `M${ax} ${midY} L${bx} ${by(i)}`, stroke: "var(--pink)", "stroke-width": sel ? 1.2 : w(r.n_ab), fill: "none", opacity: op, style: "mix-blend-mode:multiply" }, g);
     svg("path", { d: `M${bx} ${by(i)} L${cxp} ${midY}`, stroke: "var(--blue)", "stroke-width": sel ? 1.2 : w(r.n_bc), fill: "none", opacity: op, style: "mix-blend-mode:multiply" }, g);
   });
-  // The selected bridge: each edge becomes a row of dots, one dot per paper (as on the landing), with its count.
+  top.forEach((r, i) => {
+    const sel = r.b === S.selB;
+    const rad = 5 + 6 * Math.sqrt(r.score / maxS);
+    const node = svg("g", { class: "bnode", tabindex: 0, role: "button", "aria-label": `${r.name}, bridge ${i + 1}` }, g);
+    svg("circle", { class: "hit", cx: bx, cy: by(i), r: rad + 6, fill: "transparent" }, node);
+    svg("circle", { cx: bx - 1.5, cy: by(i), r: rad, fill: sel ? "var(--sheet)" : "var(--paper)", stroke: "var(--pink)", "stroke-width": sel ? 3.5 : 2.4 }, node);
+    svg("circle", { cx: bx + 1.5, cy: by(i) + 1, r: rad, fill: "none", stroke: "var(--blue)", "stroke-width": sel ? 3.5 : 2.4, style: "mix-blend-mode:multiply" }, node);
+    const c = conceptOf(r.name);
+    const label = svg("text", { x: bx + rad + 9, y: by(i) + 4, "font-size": sel ? 14 : 12.5, "font-weight": sel || c ? 700 : 500, fill: S.selB && !sel ? "var(--ink-2)" : "var(--ink)", "paint-order": "stroke", stroke: "var(--paper)", "stroke-width": 4, "stroke-linejoin": "round" }, node);
+    label.textContent = `${i + 1}. ${r.name}${c ? "  (Swanson)" : ""}`;
+    node.addEventListener("click", () => selectBridge(r.b));
+    node.addEventListener("keydown", (e) => { if ((e as KeyboardEvent).key === "Enter" || (e as KeyboardEvent).key === " ") { e.preventDefault(); selectBridge(r.b); } });
+  });
+  // The selected bridge, drawn over the labels: each edge becomes a row of dots, one dot per paper, with its count.
   const si = top.findIndex((r) => r.b === S.selB);
   if (si >= 0) {
     const r = top[si];
@@ -260,24 +273,11 @@ function renderGraph() {
       const tx = svg("text", { x, y: y + 3.5, "text-anchor": "middle", "font-size": 11.5, "font-family": "Martian Mono, monospace", fill: "var(--ink)" }, gg);
       tx.textContent = t;
     };
-    const at = (x1: number, y1: number, x2: number, y2: number, t: number) => [x1 + (x2 - x1) * t, y1 + (y2 - y1) * t - 16];
+    const at = (x1: number, y1: number, x2: number, y2: number, t: number) => [x1 + (x2 - x1) * t, y1 + (y2 - y1) * t - 26]; // above the line, clear of its dots
     const [x1, y1] = at(ax, midY, bx, by(si), 0.4), [x2, y2] = at(bx, by(si), cxp, midY, 0.8);
     chip(x1, y1, `${r.n_ab} papers`, "var(--pink)");
     chip(x2, y2, `${r.n_bc} papers`, "var(--blue)");
   }
-  top.forEach((r, i) => {
-    const sel = r.b === S.selB;
-    const rad = 5 + 6 * Math.sqrt(r.score / maxS);
-    const node = svg("g", { class: "bnode", tabindex: 0, role: "button", "aria-label": `${r.name}, bridge ${i + 1}` }, g);
-    svg("circle", { class: "hit", cx: bx, cy: by(i), r: rad + 6, fill: "transparent" }, node);
-    svg("circle", { cx: bx - 1.5, cy: by(i), r: rad, fill: sel ? "var(--sheet)" : "var(--paper)", stroke: "var(--pink)", "stroke-width": sel ? 3.5 : 2.4 }, node);
-    svg("circle", { cx: bx + 1.5, cy: by(i) + 1, r: rad, fill: "none", stroke: "var(--blue)", "stroke-width": sel ? 3.5 : 2.4, style: "mix-blend-mode:multiply" }, node);
-    const c = conceptOf(r.name);
-    const label = svg("text", { x: bx + rad + 9, y: by(i) + 4, "font-size": sel ? 14 : 12.5, "font-weight": sel || c ? 700 : 500, fill: S.selB && !sel ? "var(--ink-2)" : "var(--ink)", "paint-order": "stroke", stroke: "var(--paper)", "stroke-width": 4, "stroke-linejoin": "round" }, node);
-    label.textContent = `${i + 1}. ${r.name}${c ? "  (Swanson)" : ""}`;
-    node.addEventListener("click", () => selectBridge(r.b));
-    node.addEventListener("keydown", (e) => { if ((e as KeyboardEvent).key === "Enter" || (e as KeyboardEvent).key === " ") { e.preventDefault(); selectBridge(r.b); } });
-  });
   if (!top.length) {
     const t = svg("text", { x: bx, y: midY, "text-anchor": "middle", "font-size": 14, fill: "var(--ink-2)" }, g);
     t.textContent = `No bridge with at least 2 works on each side by ${S.year}.`;
@@ -580,10 +580,10 @@ async function renderBrief() {
     return;
   }
   if (!S.m?.c) { box.innerHTML = `<h2>Brief</h2><p>The brief needs a case with both topics.</p>`; return; }
-  box.innerHTML = `<h2>Brief</h2><p>A short brief on ${esc(A().name)} and ${esc(C().name)} as of ${S.year}. Every sentence cites a path; the page replays each one in Cypher and strikes any sentence the graph does not support. Without a key you get a template brief written from the top paths, checked the same way. A key stays in this browser (localStorage) and is sent only to Anthropic.</p>
-    <label>Anthropic API key (optional)<input id="br-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-..."></label>
-    <label>Model<select id="br-model"><option value="haiku">Claude Haiku 5.5</option><option value="sonnet">Claude Sonnet 5.5</option></select></label>
-    <div class="acts"><button class="primary" id="br-run">Write the brief</button><button id="br-forget">Forget my key</button></div>
+  box.innerHTML = `<h2>Brief</h2><p>Six sentences on ${esc(A().name)} and ${esc(C().name)} as of ${S.year}. The page replays every path a sentence cites, in Cypher, and strikes what the graph does not support.</p>
+    <div class="form"><label><span>Anthropic key, optional, kept in this browser</span><input id="br-key" type="password" autocomplete="off" spellcheck="false" placeholder="none: template brief"></label>
+    <label><span>Model</span><select id="br-model"><option value="haiku">Claude Haiku 5.5</option><option value="sonnet">Claude Sonnet 5.5</option></select></label></div>
+    <div class="acts"><button class="btn small" id="br-run">Write and check the brief</button><button class="linkish" id="br-forget">Forget my key</button></div>
     <div class="out" id="br-out"></div>`;
   const key = $<HTMLInputElement>("br-key"), sel = $<HTMLSelectElement>("br-model");
   key.value = localStorage.getItem(KEY) ?? "";
@@ -599,15 +599,35 @@ async function renderBrief() {
         runQuery: async (name: string, params: Params) => { const r = await runQuery(name, params); if (r.error) throw new Error(r.error); return r.rows; },
       });
       const paths = new Map(res.pack.paths.map((p) => [p.id, p.b]));
-      const sentences = res.brief.sentences.map((x) => {
-        const cites = x.path_ids.map((id) => { const b = paths.get(id); return b ? `<button class="cy cite" data-b="${esc(b.id)}" title="Open this path">${esc(id)}: ${esc(b.name)}</button>` : esc(id); }).join(" ");
-        return x.status === "verified"
-          ? `<p class="sent">${esc(x.text)} <span class="cites">${cites}</span></p>`
-          : `<p class="sent struck"><s>${esc(x.text)}</s> <span class="why">struck: ${esc(x.reasons.join("; "))}</span></p>`;
-      }).join("");
-      const meta = `${res.source === "llm" ? `Written by ${esc(res.model)}` : "Template brief"}, ${res.brief.sentences.filter((x) => x.status === "verified").length} of ${res.brief.sentences.length} sentences supported (${Math.round(res.brief.support_rate * 100)}%), ${res.brief.queries} named-query replays in this tab${res.usage ? `, ${res.usage.input_tokens + res.usage.output_tokens} tokens, ${res.usage.cost_usd.toFixed(4)} USD` : ""}.`;
-      out.innerHTML = (res.notice ? `<p class="notice">${esc(res.notice)}</p>` : "") + `<p class="meta">${meta}</p>` + sentences;
-      for (const b of out.querySelectorAll<HTMLButtonElement>("button.cite")) b.addEventListener("click", () => { selectBridge(b.dataset.b!); });
+      const ok = res.brief.sentences.filter((x) => x.status === "verified").length, struck = res.brief.sentences.length - ok;
+      out.replaceChildren();
+      const head = document.createElement("div");
+      head.className = "tally";
+      head.innerHTML = `<b>${ok}</b> supported <b class="${struck ? "bad" : ""}">${struck}</b> struck <span>${res.brief.queries} Cypher replays in this tab. ${res.source === "llm" ? `Written by ${esc(res.model)}${res.usage ? `, ${res.usage.cost_usd.toFixed(4)} USD` : ""}.` : "Template brief, no model called."}</span>`;
+      out.append(head);
+      if (res.notice) out.append(Object.assign(document.createElement("p"), { className: "notice", textContent: res.notice }));
+      for (const x of res.brief.sentences) {
+        const p = document.createElement("div");
+        p.className = `sent ${x.status}`;
+        const mark = document.createElement("span");
+        mark.className = "mark"; mark.textContent = x.status === "verified" ? "checked" : "struck";
+        const body = document.createElement("div");
+        body.innerHTML = x.status === "verified" ? esc(x.text) : `<s>${esc(x.text)}</s><span class="why">${esc(x.reasons.join("; "))}</span>`;
+        const cites = document.createElement("div");
+        cites.className = "cites";
+        for (const id of x.path_ids) {
+          const bt = paths.get(id);
+          if (!bt) continue;
+          const open = document.createElement("button");
+          open.className = "cy"; open.textContent = `${id} via ${bt.name}`; open.title = `Show the path ${A().name}, ${bt.name}, ${C().name} in the graph`;
+          open.addEventListener("click", () => { S.evMode = "evidence"; $("ev-tab-evidence").click(); selectBridge(bt.id); });
+          const replay = cy("replay", () => ({ title: `Path ${id}`, what: `The counts this sentence relies on, replayed on the store in this tab: ${esc(A().name)}, <b>${esc(bt.name)}</b>, ${esc(C().name)} as of ${S.year}.`, name: "path-replay", params: { a: A().id, b: bt.id, c: C().id, year: S.year } }));
+          cites.append(open, " ", replay, " ");
+        }
+        body.append(cites);
+        p.append(mark, body);
+        out.append(p);
+      }
     } catch (e) { out.innerHTML = `<span class="err">${esc(e instanceof Error ? e.message : e)}</span>`; }
   });
 }
@@ -697,6 +717,19 @@ async function setYear(y: number) {
   if (open && (!S.selC || !open.some((r) => r.c === S.selC))) S.selC = open[0]?.c ?? null;
   renderAll();
   syncUrl();
+}
+// Play: step the time machine one year at a time from the start of the range to the end.
+let playing = false;
+function stopPlay() { playing = false; $("play").setAttribute("aria-pressed", "false"); $("play").textContent = "Play the years"; }
+async function play() {
+  const [y0, y1] = yearRange();
+  playing = true;
+  $("play").setAttribute("aria-pressed", "true"); $("play").textContent = "Stop";
+  for (let y = S.year >= y1 ? y0 : S.year; y <= y1 && playing; y++) {
+    await setYear(y).catch(fail);
+    await new Promise((r) => setTimeout(r, y === S.m!.cutoff_year || y === S.link.first_year ? 1400 : 650));
+  }
+  stopPlay();
 }
 function renderAll() {
   renderGraph();
@@ -868,7 +901,8 @@ async function main() {
   $("mode-open").addEventListener("click", () => { S.mode = "open"; renderList(); void renderEvidence(); syncUrl(); });
   $("ev-tab-evidence").addEventListener("click", () => { S.evMode = "evidence"; $("ev-tab-evidence").setAttribute("aria-selected", "true"); $("ev-tab-brief").setAttribute("aria-selected", "false"); $("evidence").hidden = false; $("brief").hidden = true; void renderEvidence(); });
   $("ev-tab-brief").addEventListener("click", () => { S.evMode = "brief"; $("ev-tab-brief").setAttribute("aria-selected", "true"); $("ev-tab-evidence").setAttribute("aria-selected", "false"); $("evidence").hidden = true; $("brief").hidden = false; void renderBrief(); });
-  $("year").addEventListener("input", (e) => { void setYear(Number((e.target as HTMLInputElement).value)).catch(fail); });
+  $("year").addEventListener("input", (e) => { stopPlay(); void setYear(Number((e.target as HTMLInputElement).value)).catch(fail); });
+  $("play").addEventListener("click", () => { if (playing) stopPlay(); else void play(); });
   $("sh-close").addEventListener("click", closeSheet);
   $("backdrop").addEventListener("click", closeSheet);
   $("sh-run").addEventListener("click", () => void runSheet());

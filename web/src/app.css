@@ -125,27 +125,36 @@ ol.rank li.empty { cursor: default; display: block; color: var(--ink-2); font-si
 .placeholder { color: var(--ink-2); font-size: 13px; margin-top: 18px; text-wrap: pretty; }
 .err { color: var(--error); }
 
-/* brief slot */
-.brief label { display: block; font-size: 12px; color: var(--ink-2); margin-top: 10px; }
-.brief input, .brief select { display: block; width: 100%; margin-top: 4px; padding: 7px 9px; border: 1px solid var(--rule); background: var(--paper); font-size: 13px; }
-.brief .acts { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
-.brief .acts button { font-size: 13px; padding: 8px 12px; cursor: pointer; border: 1px solid var(--ink); background: var(--paper); }
-.brief .acts button.primary { background: var(--violet); color: var(--paper); border-color: var(--violet); box-shadow: 3px 3px 0 var(--pink); }
-.brief p { font-size: 12.5px; color: var(--ink-2); margin-top: 8px; text-wrap: pretty; }
-.brief .out { margin-top: 16px; font-size: 13.5px; line-height: 1.5; }
-.brief .out .sent { color: var(--ink); font-size: 14px; margin-top: 10px; line-height: 1.5; }
-.brief .out .struck s { color: var(--ink-2); }
-.brief .out .why { display: block; font-family: var(--mono); font-stretch: 78%; font-size: 11.5px; color: var(--error); }
-.brief .out .cites { font-family: var(--mono); font-stretch: 78%; font-size: 11.5px; }
-.brief .out .meta, .brief .out .notice { font-size: 12.5px; color: var(--ink-2); }
+/* brief */
 .brief h2 { font-family: var(--display); font-weight: 900; font-size: 28px; text-transform: uppercase; }
+.brief > p { font-size: 13px; color: var(--ink-2); margin-top: 4px; text-wrap: pretty; }
+.brief .form { display: grid; grid-template-columns: 1fr 150px; gap: 10px; margin-top: 12px; }
+.brief label span { display: block; font-family: var(--mono); font-stretch: 78%; font-size: 11px; color: var(--ink-2); text-transform: uppercase; }
+.brief input, .brief select { display: block; width: 100%; margin-top: 4px; padding: 6px 2px 5px; border: 0; border-bottom: 2px solid var(--ink); background: transparent; font-size: 13.5px; border-radius: 0; }
+.brief select { appearance: none; cursor: pointer; background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(135deg, var(--ink) 50%, transparent 50%); background-position: calc(100% - 9px) 55%, calc(100% - 4px) 55%; background-size: 5px 5px; background-repeat: no-repeat; }
+.brief .acts { display: flex; gap: 14px; margin-top: 14px; align-items: center; flex-wrap: wrap; }
+.btn.small { font-size: 13.5px; padding: 8px 14px; box-shadow: -3px -2px 0 oklch(0.68 0.235 355 / .85), 3px 2px 0 oklch(0.66 0.13 235 / .9); }
+.linkish { background: none; border: 0; padding: 0; font-size: 12.5px; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.brief .tally { margin-top: 16px; padding: 8px 0; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); font-size: 13px; color: var(--ink-2); }
+.brief .tally b { font-family: var(--display); font-weight: 900; font-size: 26px; color: var(--violet); margin-right: 2px; }
+.brief .tally b.bad { color: var(--error); } .brief .tally b + b { margin-left: 10px; }
+.brief .tally span { display: block; font-size: 12px; margin-top: 2px; }
+.brief .notice { font-size: 12.5px; color: var(--ink-2); margin-top: 8px; }
+.brief .sent { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 10px; padding: 10px 0; border-bottom: 1px dashed var(--rule); font-size: 13.5px; line-height: 1.5; }
+.brief .sent .mark { font-family: var(--mono); font-stretch: 78%; font-size: 10.5px; text-transform: uppercase; padding-top: 3px; color: var(--violet); border-left: 3px solid var(--violet); padding-left: 6px; height: fit-content; }
+.brief .sent.struck .mark { color: var(--error); border-left-color: var(--error); }
+.brief .sent s { color: var(--ink-2); }
+.brief .sent .why { display: block; font-family: var(--mono); font-stretch: 78%; font-size: 11.5px; color: var(--error); }
+.brief .sent .cites { margin-top: 4px; font-family: var(--mono); font-stretch: 78%; font-size: 11.5px; color: var(--ink-2); }
 
 /* ---------- time machine ---------- */
 .tm { height: 132px; overflow: hidden; border-top: 1px solid var(--rule); display: grid; grid-template-columns: 220px minmax(0, 1fr) 260px; background: var(--paper); }
 .tm .l { padding: 12px 20px; }
 .tm .l .k { font-size: 12px; color: var(--ink-2); display: block; }
 .tm .l .d { font-family: var(--display); font-size: 30px; font-weight: 900; text-transform: uppercase; margin-top: 2px; }
-.tm .l p { font-size: 12px; color: var(--ink-2); margin-top: 4px; line-height: 1.35; }
+.tm .play { margin-top: 6px; font-size: 12.5px; font-weight: 700; padding: 4px 10px; border: 1.5px solid var(--ink); background: var(--paper); cursor: pointer; }
+.tm .play[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.tm .l p { display: none; }
 .tm .track { position: relative; min-width: 0; }
 .tm svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .tm input[type="range"] { position: absolute; left: 0; right: 0; top: 0; bottom: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0; }
@@ -200,7 +209,8 @@ table.sb td.win .v { color: var(--violet); font-weight: 500; }
 .res:empty { display: none; }
 .res .ok { color: var(--violet); }
 .res table { border-collapse: collapse; margin-top: 6px; display: block; overflow-x: auto; max-height: 300px; }
-.res th, .res td { border: 1px solid var(--rule); padding: 2px 6px; text-align: left; font-size: 10.5px; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.res th, .res td { border: 1px solid var(--rule); padding: 2px 4px; text-align: left; font-size: 10.5px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet .res table { max-width: 100%; }
 
 /* ---------- Cypher sheet ---------- */
 .sheet { position: fixed; top: 56px; right: 0; bottom: 0; width: 500px; z-index: 20; background: var(--paper); border-left: 2px solid var(--ink); display: flex; flex-direction: column; padding: 16px 18px; overflow-y: auto; }
@@ -242,7 +252,7 @@ table.sb td.win .v { color: var(--violet); font-weight: 500; }
   ol.rank li.more-btn { padding: 12px 18px; }
   .evbody { overflow: visible; -webkit-mask-image: none; mask-image: none; }
   .tm { position: sticky; bottom: 0; z-index: 4; height: 96px; grid-template-columns: 94px minmax(0, 1fr); box-shadow: 0 -2px 0 var(--ink); }
-  .tm .l { padding: 8px 10px; } .tm .l .k { font-size: 10.5px; } .tm .l .d { font-size: 22px; } .tm .l p { display: none; }
+  .tm .l { padding: 6px 10px; } .tm .l .k { display: none; } .tm .l .d { font-size: 20px; } .tm .l p { display: none; } .tm .play { margin-top: 4px; font-size: 11.5px; padding: 3px 8px; }
   .tm .r { display: none; }
   .page { padding: 24px 16px 60px; }
   .page h1 { font-size: 48px; }

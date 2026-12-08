@@ -1,5 +1,5 @@
 /* The benchmark chart and claim list, shared by the landing and the app's Scoreboard tab. */
-svg.dumbbell { width: 100%; max-width: 980px; height: auto; display: block; }
+svg.dumbbell { width: 100%; height: auto; display: block; }
 .dleg { border-top: 3px solid var(--ink); padding-top: 10px; margin: 0; font-size: 13.5px; color: var(--ink-2); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; max-width: none; }
 .dleg span { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; }
 .dleg .k-o { background: var(--violet); } .dleg .k-b { border: 2px solid var(--ink); background: var(--paper); margin-left: 10px; }
