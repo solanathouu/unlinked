@@ -1,0 +1,88 @@
+{"label":"Term","id":"title:fixture-topic-a","name":"fixture topic A","kind":"title","df":24}
+{"label":"Term","id":"mesh:FIXB1","name":"bridge term B1","kind":"mesh","df":16}
+{"label":"Term","id":"mesh:FIXB2","name":"bridge term B2","kind":"mesh","df":14}
+{"label":"Term","id":"mesh:FIXB3","name":"bridge term B3","kind":"mesh","df":11}
+{"label":"Term","id":"mesh:FIXB4","name":"bridge term B4","kind":"mesh","df":9}
+{"label":"Term","id":"mesh:FIXB5","name":"bridge term B5","kind":"mesh","df":7}
+{"label":"Term","id":"mesh:FIXB6","name":"bridge term B6","kind":"mesh","df":6}
+{"label":"Term","id":"title:fixture-candidate-c1","name":"candidate C1","kind":"title","df":15}
+{"label":"Term","id":"title:fixture-candidate-c2","name":"candidate C2","kind":"title","df":6}
+{"label":"Term","id":"title:fixture-candidate-c3","name":"candidate C3","kind":"title","df":5}
+{"label":"Term","id":"title:fixture-candidate-c4","name":"candidate C4","kind":"title","df":3}
+{"label":"Term","id":"title:fixture-candidate-c5","name":"candidate C5","kind":"title","df":2}
+{"label":"Term","id":"title:fixture-filler-1","name":"filler term F1","kind":"title","df":7}
+{"label":"Term","id":"title:fixture-filler-2","name":"filler term F2","kind":"title","df":7}
+{"label":"Term","id":"title:fixture-filler-3","name":"filler term F3","kind":"title","df":6}
+{"label":"Term","id":"title:fixture-filler-4","name":"filler term F4","kind":"title","df":6}
+{"label":"Work","id":"WFIX0001","title":"Synthetic fixture work 1 (fixture topic A, bridge term B1)","year":1981,"doi":null}
+{"label":"Work","id":"WFIX0002","title":"Synthetic fixture work 2 (fixture topic A, bridge term B1)","year":1979,"doi":null}
+{"label":"Work","id":"WFIX0003","title":"Synthetic fixture work 3 (fixture topic A, bridge term B1)","year":1984,"doi":null}
+{"label":"Work","id":"WFIX0004","title":"Synthetic fixture work 4 (fixture topic A, bridge term B1)","year":1982,"doi":null}
+{"label":"Work","id":"WFIX0005","title":"Synthetic fixture work 5 (fixture topic A, bridge term B1)","year":1976,"doi":null}
+{"label":"Work","id":"WFIX0006","title":"Synthetic fixture work 6 (fixture topic A, bridge term B1)","year":1980,"doi":null}
+{"label":"Work","id":"WFIX0007","title":"Synthetic fixture work 7 (fixture topic A, bridge term B2)","year":1978,"doi":null}
+{"label":"Work","id":"WFIX0008","title":"Synthetic fixture work 8 (fixture topic A, bridge term B2)","year":1981,"doi":null}
+{"label":"Work","id":"WFIX0009","title":"Synthetic fixture work 9 (fixture topic A, bridge term B2)","year":1984,"doi":null}
+{"label":"Work","id":"WFIX0010","title":"Synthetic fixture work 10 (fixture topic A, bridge term B2)","year":1980,"doi":null}
+{"label":"Work","id":"WFIX0011","title":"Synthetic fixture work 11 (fixture topic A, bridge term B2)","year":1977,"doi":null}
+{"label":"Work","id":"WFIX0012","title":"Synthetic fixture work 12 (fixture topic A, bridge term B3)","year":1984,"doi":null}
+{"label":"Work","id":"WFIX0013","title":"Synthetic fixture work 13 (fixture topic A, bridge term B3)","year":1983,"doi":null}
+{"label":"Work","id":"WFIX0014","title":"Synthetic fixture work 14 (fixture topic A, bridge term B3)","year":1978,"doi":null}
+{"label":"Work","id":"WFIX0015","title":"Synthetic fixture work 15 (fixture topic A, bridge term B3)","year":1977,"doi":null}
+{"label":"Work","id":"WFIX0016","title":"Synthetic fixture work 16 (fixture topic A, bridge term B4)","year":1980,"doi":null}
+{"label":"Work","id":"WFIX0017","title":"Synthetic fixture work 17 (fixture topic A, bridge term B4)","year":1982,"doi":null}
+{"label":"Work","id":"WFIX0018","title":"Synthetic fixture work 18 (fixture topic A, bridge term B4)","year":1981,"doi":null}
+{"label":"Work","id":"WFIX0019","title":"Synthetic fixture work 19 (fixture topic A, bridge term B5)","year":1975,"doi":null}
+{"label":"Work","id":"WFIX0020","title":"Synthetic fixture work 20 (fixture topic A, bridge term B5)","year":1980,"doi":null}
+{"label":"Work","id":"WFIX0021","title":"Synthetic fixture work 21 (fixture topic A, bridge term B6)","year":1984,"doi":null}
+{"label":"Work","id":"WFIX0022","title":"Synthetic fixture work 22 (bridge term B1, candidate C1)","year":1977,"doi":null}
+{"label":"Work","id":"WFIX0023","title":"Synthetic fixture work 23 (bridge term B1, candidate C1)","year":1982,"doi":null}
+{"label":"Work","id":"WFIX0024","title":"Synthetic fixture work 24 (bridge term B1, candidate C1)","year":1977,"doi":null}
+{"label":"Work","id":"WFIX0025","title":"Synthetic fixture work 25 (bridge term B1, candidate C1)","year":1979,"doi":null}
+{"label":"Work","id":"WFIX0026","title":"Synthetic fixture work 26 (bridge term B2, candidate C1)","year":1977,"doi":null}
+{"label":"Work","id":"WFIX0027","title":"Synthetic fixture work 27 (bridge term B2, candidate C1)","year":1978,"doi":null}
+{"label":"Work","id":"WFIX0028","title":"Synthetic fixture work 28 (bridge term B2, candidate C1)","year":1984,"doi":null}
+{"label":"Work","id":"WFIX0029","title":"Synthetic fixture work 29 (bridge term B3, candidate C1)","year":1981,"doi":null}
+{"label":"Work","id":"WFIX0030","title":"Synthetic fixture work 30 (bridge term B3, candidate C1)","year":1977,"doi":null}
+{"label":"Work","id":"WFIX0031","title":"Synthetic fixture work 31 (bridge term B3, candidate C1)","year":1978,"doi":null}
+{"label":"Work","id":"WFIX0032","title":"Synthetic fixture work 32 (bridge term B4, candidate C1)","year":1984,"doi":null}
+{"label":"Work","id":"WFIX0033","title":"Synthetic fixture work 33 (bridge term B4, candidate C1)","year":1981,"doi":null}
+{"label":"Work","id":"WFIX0034","title":"Synthetic fixture work 34 (bridge term B1, candidate C2)","year":1984,"doi":null}
+{"label":"Work","id":"WFIX0035","title":"Synthetic fixture work 35 (bridge term B1, candidate C2)","year":1979,"doi":null}
+{"label":"Work","id":"WFIX0036","title":"Synthetic fixture work 36 (bridge term B5, candidate C2)","year":1981,"doi":null}
+{"label":"Work","id":"WFIX0037","title":"Synthetic fixture work 37 (bridge term B5, candidate C2)","year":1977,"doi":null}
+{"label":"Work","id":"WFIX0038","title":"Synthetic fixture work 38 (bridge term B2, candidate C3)","year":1977,"doi":null}
+{"label":"Work","id":"WFIX0039","title":"Synthetic fixture work 39 (bridge term B2, candidate C3)","year":1982,"doi":null}
+{"label":"Work","id":"WFIX0040","title":"Synthetic fixture work 40 (bridge term B6, candidate C3)","year":1982,"doi":null}
+{"label":"Work","id":"WFIX0041","title":"Synthetic fixture work 41 (bridge term B3, candidate C4)","year":1979,"doi":null}
+{"label":"Work","id":"WFIX0042","title":"Synthetic fixture work 42 (bridge term B4, candidate C4)","year":1982,"doi":null}
+{"label":"Work","id":"WFIX0043","title":"Synthetic fixture work 43 (bridge term B6, candidate C5)","year":1978,"doi":null}
+{"label":"Work","id":"WFIX0044","title":"Synthetic fixture work 44 (filler term F1, bridge term B1)","year":1979,"doi":null}
+{"label":"Work","id":"WFIX0045","title":"Synthetic fixture work 45 (filler term F2, bridge term B2)","year":1986,"doi":null}
+{"label":"Work","id":"WFIX0046","title":"Synthetic fixture work 46 (filler term F3, bridge term B3)","year":1988,"doi":null}
+{"label":"Work","id":"WFIX0047","title":"Synthetic fixture work 47 (filler term F4, bridge term B4)","year":1983,"doi":null}
+{"label":"Work","id":"WFIX0048","title":"Synthetic fixture work 48 (filler term F1, bridge term B5)","year":1978,"doi":null}
+{"label":"Work","id":"WFIX0049","title":"Synthetic fixture work 49 (filler term F2, bridge term B6)","year":1979,"doi":null}
+{"label":"Work","id":"WFIX0050","title":"Synthetic fixture work 50 (filler term F3, bridge term B1)","year":1979,"doi":null}
+{"label":"Work","id":"WFIX0051","title":"Synthetic fixture work 51 (filler term F4, bridge term B2)","year":1976,"doi":null}
+{"label":"Work","id":"WFIX0052","title":"Synthetic fixture work 52 (filler term F1, bridge term B3)","year":1985,"doi":null}
+{"label":"Work","id":"WFIX0053","title":"Synthetic fixture work 53 (filler term F2, bridge term B4)","year":1985,"doi":null}
+{"label":"Work","id":"WFIX0054","title":"Synthetic fixture work 54 (filler term F3, bridge term B5)","year":1986,"doi":null}
+{"label":"Work","id":"WFIX0055","title":"Synthetic fixture work 55 (filler term F4, bridge term B6)","year":1989,"doi":null}
+{"label":"Work","id":"WFIX0056","title":"Synthetic fixture work 56 (filler term F1, bridge term B1)","year":1976,"doi":null}
+{"label":"Work","id":"WFIX0057","title":"Synthetic fixture work 57 (filler term F2, bridge term B2)","year":1990,"doi":null}
+{"label":"Work","id":"WFIX0058","title":"Synthetic fixture work 58 (filler term F3, bridge term B3)","year":1981,"doi":null}
+{"label":"Work","id":"WFIX0059","title":"Synthetic fixture work 59 (filler term F4, bridge term B4)","year":1990,"doi":null}
+{"label":"Work","id":"WFIX0060","title":"Synthetic fixture work 60 (filler term F1, bridge term B5)","year":1977,"doi":null}
+{"label":"Work","id":"WFIX0061","title":"Synthetic fixture work 61 (filler term F2, bridge term B6)","year":1976,"doi":null}
+{"label":"Work","id":"WFIX0062","title":"Synthetic fixture work 62 (filler term F3, bridge term B1)","year":1975,"doi":null}
+{"label":"Work","id":"WFIX0063","title":"Synthetic fixture work 63 (filler term F4, bridge term B2)","year":1980,"doi":null}
+{"label":"Work","id":"WFIX0064","title":"Synthetic fixture work 64 (filler term F1, candidate C2)","year":1982,"doi":null}
+{"label":"Work","id":"WFIX0065","title":"Synthetic fixture work 65 (filler term F2, candidate C3)","year":1984,"doi":null}
+{"label":"Work","id":"WFIX0066","title":"Synthetic fixture work 66 (filler term F3, candidate C4)","year":1989,"doi":null}
+{"label":"Work","id":"WFIX0067","title":"Synthetic fixture work 67 (filler term F4, candidate C5)","year":1976,"doi":null}
+{"label":"Work","id":"WFIX0068","title":"Synthetic fixture work 68 (filler term F1, candidate C1)","year":1986,"doi":null}
+{"label":"Work","id":"WFIX0069","title":"Synthetic fixture work 69 (filler term F2, candidate C2)","year":1989,"doi":null}
+{"label":"Work","id":"WFIX0070","title":"Synthetic fixture work 70 (fixture topic A, candidate C1)","year":1989,"doi":null}
+{"label":"Work","id":"WFIX0071","title":"Synthetic fixture work 71 (fixture topic A, candidate C1)","year":1990,"doi":null}
+{"label":"Work","id":"WFIX0072","title":"Synthetic fixture work 72 (fixture topic A, candidate C3)","year":1990,"doi":null}

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Unlinked: hidden connections between literatures that never cite each other</title>
+    <meta name="description" content="Literature-based discovery on a Relate graph running in your browser (WebAssembly)." />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Unlinked</h1>
+      <p>Two literatures that never cite each other, connected through shared terms. The graph runs in your browser on Relate (WebAssembly), with no server and no key.</p>
+    </header>
+
+    <section id="controls" aria-label="Case and year">
+      <label>Case <select id="case"></select></label>
+      <label class="year">Graph as of 31 Dec <output id="year-out">-</output>
+        <input id="year" type="range" min="0" max="0" step="1" value="0" disabled />
+      </label>
+      <p id="case-subtitle"></p>
+      <p id="banner" role="note" hidden></p>
+      <p id="reveal" role="note" hidden></p>
+    </section>
+
+    <main>
+      <section id="graph-section" aria-label="Paths A to B to C">
+        <h2>Paths from <span id="a-name">A</span></h2>
+        <div id="graph" role="img" aria-label="Graph of the top hypotheses and their bridge terms"></div>
+        <p class="legend">Left: the starting topic A. Middle: bridge terms B. Right: candidate topics C never linked to A in the selected year.</p>
+      </section>
+
+      <section id="hypotheses-section" aria-label="Ranked hypotheses">
+        <h2>Hypotheses</h2>
+        <p class="hint">Click a number to see the Cypher behind it and run it again. Click a path to see the works that support it.</p>
+        <ol id="hypotheses"></ol>
+      </section>
+
+      <section id="closed-section" aria-label="Closed discovery" hidden>
+        <h2>Bridges between <span id="closed-a">A</span> and <span id="closed-c">C</span></h2>
+        <ol id="closed"></ol>
+      </section>
+
+      <section id="evidence-section" aria-label="Evidence" hidden>
+        <h2>Evidence</h2>
+        <div id="evidence"></div>
+      </section>
+
+      <section id="search-section" aria-label="Term search">
+        <h2>Search terms in this graph</h2>
+        <form id="search">
+          <input id="q" type="search" placeholder="term name" aria-label="Term name" />
+          <button type="submit">Search</button>
+        </form>
+        <div id="search-results"></div>
+      </section>
+    </main>
+
+    <footer>
+      <p id="status" role="status" aria-live="polite">Starting the graph engine</p>
+    </footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

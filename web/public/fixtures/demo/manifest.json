@@ -1,0 +1,33 @@
+{
+  "id": "demo",
+  "title": "Fixture (synthetic data)",
+  "subtitle": "Generated test data for the web shell. Not a research result.",
+  "a": {
+    "id": "title:fixture-topic-a",
+    "name": "fixture topic A"
+  },
+  "c": {
+    "id": "title:fixture-candidate-c1",
+    "name": "candidate C1"
+  },
+  "cutoff_year": 1985,
+  "reveal_year": 1989,
+  "reveal_label": "Fixture: A and C1 first co-occur",
+  "year_range": [
+    1975,
+    1990
+  ],
+  "counts": {
+    "works": 72,
+    "terms": 16,
+    "mentions": 144,
+    "co_occurs": 37
+  },
+  "built_at": "2026-12-08T00:00:00Z",
+  "command": "node web/scripts/make-fixture.ts",
+  "source": "synthetic fixture",
+  "fixture": true,
+  "notes": [
+    "Synthetic fixture for the web shell. Every name and number is generated, none is a result."
+  ]
+}
