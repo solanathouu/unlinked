@@ -42,3 +42,4 @@ One query per file, header comment with name, params and what it returns. The sa
 - Size caps: < 8 MB per snapshot, < 40 MB of committed data in total.
 - G1 v2 (2026-12-08): `Term.kind` may be `title` (id `title:<normalized phrase>`); `Term.mech` (bool) marks mechanism-like terms (MeSH tree categories, see docs/specs/2026-12-08-swanson-protocol.md); named queries filter B and C on `mech`.
 - `.rl` stores are not committed: `node pipeline/cli.ts store` rebuilds them from the snapshots, no key needed.
+- Evidence sentences (2026-12-08): `Work.sentence` (best abstract sentence naming both terms of a shown edge, else one) and `Work.sentence_terms` (list of strings `"start:end:termId"`, end exclusive; Relate properties cannot hold maps). `edge-evidence.cypher` returns both.
