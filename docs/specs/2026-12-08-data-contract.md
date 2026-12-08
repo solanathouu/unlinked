@@ -33,3 +33,10 @@ Loadable in the browser with `UNWIND $rows` batches (statement < 4 MB). Target <
 
 ## Named queries (`queries/*.cypher`)
 One query per file, header comment with name, params and what it returns. The same text runs in the browser (WASM), the CLI and the MCP. Minimum set: `open-discovery.cypher` (A -> B -> C as of $year, C not linked to A), `closed-discovery.cypher` (B between $a and $c as of $year), `edge-evidence.cypher` (works behind a pair as of $year), `term-search.cypher` (full-text on Term.name).
+
+## Approved extras (2026-12-08, after G1 v1)
+- `Term`: `years` (works per year), `open_years`, `bg_df`, `idf`, `hub` (bool, degree cap hit), `first_year`.
+- `CO_OCCURS`: `open_years` (years counted in the open-discovery corpus, which excludes the C literature to avoid leaking the answer).
+- `Work`: `lits` (which literatures it was fetched for), `open` (bool, part of the open corpus).
+- `rankings.json` open rows: `score`, `n_paths`. Wilson intervals are 95%.
+- Size caps: < 8 MB per snapshot, < 40 MB of committed data in total.
