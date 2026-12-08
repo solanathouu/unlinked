@@ -105,7 +105,11 @@ function cy(label: string, spec: () => Spec, cls = ""): HTMLButtonElement {
   b.addEventListener("click", (ev) => { ev.stopPropagation(); openSheet(spec(), b); });
   return b;
 }
-function hiCypher(text: string) {
+function hiCypher(text: string, collapse = false): string {
+  if (collapse) {
+    const lines = text.split("\n"), n = lines.findIndex((l) => !l.trim().startsWith("//"));
+    if (n > 2) return `<details class="hdr"><summary>Header: what the query returns (${n} comment lines)</summary>${hiCypher(lines.slice(0, n).join("\n"))}</details>${hiCypher(lines.slice(n).join("\n"))}`;
+  }
   return text.split("\n").map((l) => {
     const i = l.indexOf("//");
     const code = i >= 0 ? l.slice(0, i) : l, com = i >= 0 ? l.slice(i) : "";
@@ -119,7 +123,7 @@ async function openSheet(spec: Spec, btn: HTMLElement) {
   $("sh-title").textContent = spec.title;
   $("sh-what").innerHTML = spec.what;
   $("sh-name").textContent = spec.name ? `queries/${spec.name}.cypher` : "inline statement";
-  $("sh-cypher").innerHTML = spec.cypher ? hiCypher(spec.cypher) : "Loading the query text...";
+  $("sh-cypher").innerHTML = spec.cypher ? hiCypher(spec.cypher, true) : "Loading the query text...";
   $<HTMLTextAreaElement>("sh-params").value = JSON.stringify(spec.params, null, 1).replace(/\n\s*/g, " ");
   $("sheet").hidden = false;
   $("backdrop").hidden = false;
@@ -134,7 +138,7 @@ async function runSheet() {
   try {
     const r = spec.name ? await runQuery(spec.name, params) : await runCypher(spec.cypher!, params);
     if (spec !== sheetSpec) return;
-    $("sh-cypher").innerHTML = hiCypher(r.cypher.trim());
+    $("sh-cypher").innerHTML = hiCypher(r.cypher.trim(), true);
     if (r.error) { res.innerHTML = `<span class="err">${esc(r.error)}</span>`; return; }
     const check = JSON.stringify(params) === JSON.stringify(spec.params) && spec.check ? spec.check(r) : null;
     const cols = r.columns;
@@ -142,7 +146,8 @@ async function runSheet() {
     res.innerHTML = `<div>${plural(r.rows.length, "row")} in ${r.ms} ms (engine ${r.engineMs ?? "?"} ms), Relate WASM ${esc(S.loaded?.relateVersion)}</div>`
       + (check ? `<div class="ok">${check}</div>` : "")
       + (rows.length ? `<table><thead><tr>${cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${cols.map((c) => `<td title="${esc(cell(row[c]))}">${esc(cell(row[c]))}</td>`).join("")}</tr>`).join("")}</tbody></table>` : "")
-      + (r.rows.length > rows.length ? `<div>First ${rows.length} rows shown.</div>` : "");
+      + (r.rows.length > rows.length ? `<div>First ${rows.length} rows shown.</div>` : "")
+      + (cols.length > 4 ? `<div>${cols.length} columns: scroll the table sideways.</div>` : "");
   } catch (e) {
     res.innerHTML = `<span class="err">${esc(e instanceof Error ? e.message : e)}</span>`;
   }
@@ -209,8 +214,9 @@ function renderGraph() {
   g.replaceChildren();
   const phone = W < 600;
   const top = S.closed.slice(0, phone ? 8 : 12);
-  const ax = phone ? 40 : Math.max(70, W * 0.1), cxp = W - (phone ? 46 : Math.max(120, W * 0.16)), bx = phone ? W * 0.42 : W * 0.46;
-  const y0 = phone ? 130 : 150, y1 = H - (phone ? 90 : 100);
+  // A and C carry their labels on the outer side, so no edge or arc crosses them.
+  const ax = phone ? 40 : Math.max(140, W * 0.2), cxp = W - (phone ? 46 : Math.max(140, W * 0.2)), bx = phone ? W * 0.42 : W * 0.44;
+  const y0 = phone ? 130 : 178, y1 = H - (phone ? 90 : 100);
   const midY = (y0 + y1) / 2;
   const by = (i: number) => top.length <= 1 ? midY : y0 + (i * (y1 - y0)) / (top.length - 1);
   const linked = S.link.n > 0;
@@ -282,13 +288,23 @@ function renderGraph() {
   svg("circle", { cx: cxp, cy: midY, r: 20, fill: "none", stroke: "var(--blue)", "stroke-width": 3 }, g);
   svg("circle", { cx: cxp, cy: midY, r: 13, fill: "var(--blue)" }, g);
   const lab = (x: number, y: number, t: string, sub: string, anchor: string) => {
-    const a = svg("text", { x, y, "text-anchor": anchor, "font-size": phone ? 13 : 16, "font-weight": 700, fill: "var(--ink)", "paint-order": "stroke", stroke: "var(--paper)", "stroke-width": 5 }, g);
-    a.textContent = t;
-    const b = svg("text", { x, y: y + 16, "text-anchor": anchor, "font-size": 10.5, "font-family": "Martian Mono, monospace", fill: "var(--ink-2)", "paint-order": "stroke", stroke: "var(--paper)", "stroke-width": 4 }, g);
+    const words = t.split(" "), lines: string[] = [];
+    for (const w of words) { const last = lines[lines.length - 1]; if (last && (last + " " + w).length <= 14) lines[lines.length - 1] = last + " " + w; else lines.push(w); }
+    const lh = phone ? 15 : 18;
+    lines.forEach((l, i) => {
+      const a = svg("text", { x, y: y + i * lh, "text-anchor": anchor, "font-size": phone ? 13 : 16, "font-weight": 700, fill: "var(--ink)", "paint-order": "stroke", stroke: "var(--paper)", "stroke-width": 5 }, g);
+      a.textContent = l;
+    });
+    const b = svg("text", { x, y: y + lines.length * lh, "text-anchor": anchor, "font-size": 11, "font-family": "Martian Mono, monospace", fill: "var(--ink-2)", "paint-order": "stroke", stroke: "var(--paper)", "stroke-width": 4 }, g);
     b.textContent = sub;
   };
-  lab(phone ? 8 : ax - 24, midY + 40, A().name, `A · ${plural(S.df.a, "paper")}`, "start");
-  lab(phone ? W - 8 : cxp + 24, midY + 40, C().name, `C · ${plural(S.df.c, "paper")}`, phone ? "end" : "start");
+  if (phone) {
+    lab(8, midY + 40, A().name, `A · ${plural(S.df.a, "paper")}`, "start");
+    lab(W - 8, midY + 40, C().name, `C · ${plural(S.df.c, "paper")}`, "end");
+  } else {
+    lab(ax - 30, midY - 4, A().name, `A · ${plural(S.df.a, "paper")}`, "end");
+    lab(cxp + 30, midY - 4, C().name, `C · ${plural(S.df.c, "paper")}`, "start");
+  }
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -366,7 +382,7 @@ function renderList() {
     $("list-title").textContent = "Open discovery";
     $("list-sub").innerHTML = `Topics never printed with ${esc(A().name)} up to ${S.year}, reached through shared terms. Ranked by the path score (right). The bar is the model score p with its 90% interval: the chance of being printed together within five years.`;
     const t = variant().open?.targets?.find((x) => x.id === C().id);
-    $("list-meta").innerHTML = rows ? `<span>${plural(rows.length, "candidate")} shown, top 50</span><span>${plural(rows.filter((r) => r.abstain).length, "abstention")}</span>` : "";
+    $("list-meta").innerHTML = rows ? `<span>${plural(rows.length, "candidate")} (top 50), sorted by path score</span><span>${plural(rows.filter((r) => r.abstain).length, "abstention")}</span>` : "";
     if (t) sw.innerHTML = t.rank === null
       ? `<b>${esc(C().name)} is not an open-discovery candidate from this corpus</b>: ${t.open_corpus_works_by_cutoff} works of the open corpus mention it by ${m.cutoff_year}. The list below is the open ranking as computed.`
       : `<b>${esc(C().name)}</b> ranks #${t.rank} in open discovery as of ${m.cutoff_year}.`;

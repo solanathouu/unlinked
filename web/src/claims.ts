@@ -22,31 +22,32 @@ export function dumbbell(claims: Claim[], width = typeof matchMedia !== "undefin
   const by = new Map(claims.map((c) => [c.id, c]));
   const rows = PAIRS.filter((p) => by.has(p.ours));
   const narrow = width < 600;
-  const lo = 0.6, hi = 1.0, left = narrow ? 150 : 230, right = width - 20, rowH = 52, top = 52;
+  const lo = 0.6, hi = 1.0, left = narrow ? 150 : 230, right = width - 20, rowH = 52, top = 30;
   const X = (v: number) => left + ((v - lo) / (hi - lo)) * (right - left);
   const H = top + rows.length * rowH + 10;
-  let s = `<svg class="dumbbell" viewBox="0 0 ${width} ${H}" role="img" aria-label="ROC AUC of Unlinked against named baselines, with 95% intervals">`;
+  const legend = `<p class="dleg"><span class="k-o"></span>Unlinked <span class="k-b"></span>the comparison named on the left <span class="k-h"></span>95% bootstrap interval. ROC AUC, higher is better.</p>`;
+  let s = legend + `<svg class="dumbbell" viewBox="0 0 ${width} ${H}" role="img" aria-label="ROC AUC of Unlinked against named baselines, with 95% intervals">`;
   s += `<defs><pattern id="ht" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1.4" fill="oklch(0.40 0.16 300 / .8)"/></pattern><pattern id="htb" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1.4" fill="oklch(0.44 0.02 262 / .55)"/></pattern></defs>`;
   for (let v = lo; v <= hi + 1e-9; v += 0.1) {
     s += `<line x1="${X(v)}" x2="${X(v)}" y1="${top - 8}" y2="${H - 8}" stroke="var(--rule)"/><text x="${X(v)}" y="${top - 14}" text-anchor="middle" class="tk">${v.toFixed(1)}</text>`;
   }
-  s += narrow
-    ? `<text x="0" y="14" class="tk">ROC AUC, 95% interval. Violet: Unlinked; hollow: comparison.</text>`
-    : `<text x="${left}" y="14" class="tk">ROC AUC, higher is better. Violet: Unlinked. Hollow: the comparison named on the left. Halftone: 95% interval.</text>`;
   rows.forEach((r, i) => {
     const y = top + i * rowH + rowH / 2;
     const o = by.get(r.ours)!, b = r.base ? by.get(r.base) : undefined;
     s += `<text x="0" y="${y - 3}" class="rl">${esc(r.label)}</text>` + (narrow ? "" : `<text x="0" y="${y + 13}" class="rs">${esc(r.sub)}</text>`);
     if (b) s += `<line x1="${X(Math.min(o.value, b.value))}" x2="${X(Math.max(o.value, b.value))}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-width="1.5"/>`;
-    const dot = (c: Claim, ours: boolean, name: string) => {
-      const ci = c.ci95 ? `<rect x="${X(c.ci95[0])}" y="${y - 7}" width="${Math.max(2, X(c.ci95[1]) - X(c.ci95[0]))}" height="14" fill="url(#${ours ? "ht" : "htb"})"/>` : "";
-      const mark = ours ? `<circle cx="${X(c.value)}" cy="${y}" r="7" fill="var(--violet)"/>` : `<circle cx="${X(c.value)}" cy="${y}" r="6" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/>`;
+    const dot = (c: Claim, ours: boolean, name: string, dy = 0) => {
+      const yy = y + dy;
+      const ci = c.ci95 ? `<rect x="${X(c.ci95[0])}" y="${yy - 7}" width="${Math.max(2, X(c.ci95[1]) - X(c.ci95[0]))}" height="14" fill="url(#${ours ? "ht" : "htb"})"/>` : "";
+      const mark = ours ? `<circle cx="${X(c.value)}" cy="${yy}" r="7" fill="var(--violet)"/>` : `<circle cx="${X(c.value)}" cy="${yy}" r="6" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/>`;
       const above = ours;
-      const lab = `<text x="${X(c.value)}" y="${above ? y - 13 : y + 23}" text-anchor="middle" class="${ours ? "vo" : "vb"}">${fmtClaim(c.value)}</text>`;
+      const lab = `<text x="${X(c.value)}" y="${above ? yy - 13 : yy + 23}" text-anchor="middle" class="${ours ? "vo" : "vb"}">${fmtClaim(c.value)}</text>`;
       return `<a href="${SCOREBOARD_URL}"><title>${esc(name)}: ${fmtClaim(c.value)}${c.ci95 ? ` [${c.ci95[0].toFixed(3)}, ${c.ci95[1].toFixed(3)}]` : ""}. ${esc(c.path)}</title>${ci}${mark}${lab}</a>`;
     };
-    if (b) s += dot(b, false, r.baseName);
-    s += dot(o, true, "Unlinked");
+    // Near ties: the two dots are nudged apart vertically so both stay visible.
+    const tie = b && Math.abs(o.value - b.value) < 0.012;
+    if (b) s += dot(b, false, r.baseName, tie ? 6 : 0);
+    s += dot(o, true, "Unlinked", tie ? -6 : 0);
   });
   return s + "</svg>";
 }

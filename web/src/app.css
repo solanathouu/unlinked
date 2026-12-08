@@ -87,7 +87,7 @@ ol.rank li.empty { cursor: default; display: block; color: var(--ink-2); font-si
 .honest:empty { display: none; }
 
 /* ---------- evidence ---------- */
-.evbody { padding: 14px 20px 20px; overflow-y: auto; flex: 1; min-height: 0; scrollbar-width: thin; }
+.evbody { padding: 14px 20px 28px; overflow-y: auto; flex: 1; min-height: 0; scrollbar-width: thin; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); }
 .pairc { border: 2px solid var(--ink); background: var(--paper); box-shadow: -4px -3px 0 oklch(0.68 0.235 355 / .85), 5px 4px 0 oklch(0.66 0.13 235 / .9); padding: 10px 12px 12px; margin: 4px 6px 0 4px; }
 .pairc .k { font-size: 11.5px; color: var(--ink-2); }
 .pairc .row { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
@@ -214,7 +214,8 @@ table.sb td.win .v { color: var(--violet); font-weight: 500; }
 .sheet .code { margin-top: 12px; border: 1px solid var(--rule); background: var(--sheet); }
 .sheet .ch { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 10px; font-family: var(--mono); font-stretch: 78%; font-size: 11px; color: var(--ink-2); border-bottom: 1px solid var(--rule); }
 .sheet pre { font-size: 11px; line-height: 1.55; padding: 8px 10px; white-space: pre-wrap; word-break: break-word; color: var(--ink); max-height: 46vh; overflow-y: auto; }
-.sheet pre .c { color: var(--graphite); } .sheet pre .pr { color: var(--pink-ink); }
+.sheet pre .c { color: var(--graphite); }
+.sheet pre details.hdr summary { cursor: pointer; color: var(--ink-2); font-size: 11px; margin-bottom: 4px; } .sheet pre .pr { color: var(--pink-ink); }
 .sheet .params { display: block; padding: 0 10px 8px; font-size: 11px; color: var(--ink-2); }
 .sheet textarea { display: block; width: 100%; margin-top: 4px; font-family: var(--mono); font-stretch: 78%; font-size: 11px; padding: 6px; border: 1px solid var(--rule); background: var(--paper); resize: vertical; }
 
@@ -239,7 +240,7 @@ table.sb td.win .v { color: var(--violet); font-weight: 500; }
   ol.rank { overflow: visible; -webkit-mask-image: none; mask-image: none; padding-bottom: 0; }
   ol.rank.short li:nth-child(n+11):not(.more-btn) { display: none; }
   ol.rank li.more-btn { padding: 12px 18px; }
-  .evbody { overflow: visible; }
+  .evbody { overflow: visible; -webkit-mask-image: none; mask-image: none; }
   .tm { position: sticky; bottom: 0; z-index: 4; height: 96px; grid-template-columns: 94px minmax(0, 1fr); box-shadow: 0 -2px 0 var(--ink); }
   .tm .l { padding: 8px 10px; } .tm .l .k { font-size: 10.5px; } .tm .l .d { font-size: 22px; } .tm .l p { display: none; }
   .tm .r { display: none; }

@@ -164,7 +164,7 @@ function frame(now = performance.now()) {
   const minX = Math.min(0, IW * 0.52 + cdx), maxX = Math.max(IW * 0.5, IW * 0.99 + cdx), minY = -IH * 0.1, maxY = Math.max(IH, IH + cdy) + (phone ? IH * 0.26 : IH * 0.16);
   const cw = maxX - minX, ch = maxY - minY;
   const leadIn = reduce && forced === null ? 0 : ss(year, 1990.1, 1990.35);
-  const box0 = phone ? { x: 6, y: out ? H * 0.13 : H * 0.67, w: W - 12, h: out ? H * 0.64 : H * 0.33 }
+  const box0 = phone ? { x: 6, y: lerp(H * 1.02, H * 0.13, out), w: W - 12, h: H * 0.64 } // on a phone the print rises under the headline as you scroll
     : { x: lerp(W * 0.42, W * 0.05, out), y: lerp(108, 96, out), w: lerp(W * 0.56, W * 0.74, out), h: lerp(H - 170, H - 200, out) };
   const box = phone ? box0 : { x: lerp(box0.x, W * 0.03, leadIn), y: box0.y, w: lerp(box0.w, W * 0.58, leadIn), h: box0.h };
   const hold = ss(year, 1989.5, 1990.1);
@@ -196,34 +196,33 @@ function frame(now = performance.now()) {
   const bX = phone ? IW * 0.26 : IW * 0.80, bY = phone ? IH * 1.74 : IH * 1.06;
   const away = ss(meet, 0.05, 0.45), onto = ss(meet, 0.55, 0.95);
   const shared = D.bridges.filter((b) => b.shared_from !== null && b.term).sort((x, y) => x.shared_from! - y.shared_from!);
+  // One label line per plate (paper count, then the shared terms on their own lines below it).
   const firstA = shared.length ? ss(year, shared[0].shared_from!, shared[0].shared_from! + 1.2) : 0;
-  if (firstA) {
-    const lm = monoFont(phone ? 10.5 : 11.5);
-    word(`SHARED TERMS, IN THE ${D.a.name.toUpperCase()} PAPERS`, pX, pY - fs * 0.95, 0, PINK, .9 * firstA, lm);
-    if (away < 1) word(`THE SAME TERMS, IN THE ${D.c.name.toUpperCase()} PAPERS`, bX, bY - fs * 0.95, 0, BLUE, .9 * firstA * (1 - away), lm);
-  }
+  const counting = year < 1986.2 ? ss(year, START + 1, START + 3) * (1 - ss(year, 1985.6, 1986.2)) : 0;
+  const yc = Math.min(Math.floor(year), D.cutoff);
+  const m = phone ? 11 : 12.5, lineGap = m * u * 1.9;
+  const head = (name: string, years: number[]) => {
+    const n = counting > 0.02 ? `${countUpTo(years, yc)} ${name.toUpperCase()} PAPERS` : "";
+    const t = firstA > 0.02 ? "SHARED TERMS" : "";
+    return n && t ? `${n}. ${t}:` : n || (t ? `${t}:` : "");
+  };
+  const ha = head(D.a.name, D.a.years), hb = head(D.c.name, D.c.years);
+  const ah = Math.max(counting, firstA);
+  if (ha) word(ha, pX, pY - fs * 0.95 - lineGap * 0.2, 0, PINK, .92 * ah, monoFont(m));
+  if (hb && away < 1) word(hb, bX, bY - fs * 0.95 - lineGap * 0.2, 0, BLUE, .92 * ah * (1 - away), monoFont(m));
   shared.forEach((b, k) => {
     const a = ss(year, b.shared_from!, b.shared_from! + 1.2); if (!a) return;
     const t = b.term!.toUpperCase();
-    word(t, pX - off * 0.4, pY + k * fs * 1.05, fs, PINK, .95 * a);
-    if (away < 1) word(t, bX + off * 0.4, bY + k * fs * 1.05, fs, BLUE, .95 * a * (1 - away));
-    if (onto > 0) word(t, pX, pY + k * fs * 1.05, fs, BLUE, .95 * onto);
+    const ly = pY + lineGap * 0.4 + k * fs * 1.08, lb = bY + lineGap * 0.4 + k * fs * 1.08;
+    word(t, pX - off * 0.4, ly, fs, PINK, .95 * a);
+    if (away < 1) word(t, bX + off * 0.4, lb, fs, BLUE, .95 * a * (1 - away));
+    if (onto > 0) word(t, pX, ly, fs, BLUE, .95 * onto);
   });
-  // Per-plate counters (works up to the year shown, frozen at the cutoff: later only papers naming both were fetched).
-  if (year < 1986.2) {
-    const c = ss(year, START + 1, START + 3) * (1 - ss(year, 1985.6, 1986.2));
-    const yc = Math.min(Math.floor(year), D.cutoff);
-    const m = phone ? 11 : 13;
-    // Counters sit above the term labels, clear of the plates.
-    const above = fs * 0.95 + (phone ? 10.5 : 11.5) * u * 1.6;
-    word(`${D.a.name.toUpperCase()}: ${countUpTo(D.a.years, yc)} PAPERS`, pX, pY - above, 0, PINK, .95 * c, monoFont(m));
-    word(`${D.c.name.toUpperCase()}: ${countUpTo(D.c.years, yc)} PAPERS`, bX, bY - above, 0, BLUE, .95 * c, monoFont(m));
-    if (!phone) {
-      const nx = IW * 0.56, ny = IH * 0.24, ink = [60, 40, 90];
-      const both = D.reveal.filter((w) => w.year <= yc).length;
-      word("BOTH INKS", nx, ny, 0, ink, .9 * c, monoFont(13)); word("ON ONE PAPER", nx, ny + 18 * u, 0, ink, .9 * c, monoFont(13));
-      word(String(both), nx, ny + 42 * u, 0, ink, .9 * c, monoFont(20));
-    }
+  if (counting > 0 && !phone) {
+    const nx = IW * 0.56, ny = IH * 0.24, ink = [60, 40, 90];
+    const both = D.reveal.filter((w) => w.year <= yc).length;
+    word("BOTH INKS", nx, ny, 0, ink, .9 * counting, monoFont(13)); word("ON ONE PAPER", nx, ny + 18 * u, 0, ink, .9 * counting, monoFont(13));
+    word(String(both), nx, ny + 42 * u, 0, ink, .9 * counting, monoFont(20));
   }
   // 1986: Swanson's inference, a keyline from the fingertips along the fish's path; behind the fish it prints violet in 1989.
   const key = ss(year, 1986.2, 1987.4), trail = 1 - ss(year, 1989.6, 1990.0);
