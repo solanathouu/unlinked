@@ -48,6 +48,8 @@ canvas#c { position: absolute; inset: 0; width: 100%; height: 100%; }
 .key span { display: inline-flex; gap: 7px; align-items: center; }
 .key i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
 
+.cue { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 3; font-family: var(--mono); font-stretch: 78%; font-size: 12.5px; color: var(--ink); background: var(--paper); padding: 3px 10px; border-bottom: 2px solid var(--violet); white-space: nowrap; pointer-events: none; }
+.cue::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-3px) rotate(45deg); }
 .after { max-width: 1180px; margin: 0 auto; padding: 0 40px; }
 .blk { padding: 110px 0 20px; }
 .blk .yr { font-family: var(--display); font-weight: 900; font-size: 112px; line-height: .85; text-transform: uppercase; text-shadow: -3px -2px 0 oklch(0.68 0.235 355 / .55), 3px 2px 0 oklch(0.66 0.13 235 / .6); }
@@ -99,6 +101,7 @@ footer span { max-width: 560px; }
   .lead { left: 14px; right: 14px; width: auto; top: auto; bottom: 14px; transform: none; padding: 12px 14px 16px; }
   .lead .pair b { font-size: 44px; }
   .key { display: none; }
+  .cue { bottom: 12px; font-size: 11px; }
   .after { padding: 0 20px; }
   .blk { padding-top: 80px; }
   .blk .yr { font-size: 64px; } .blk h2 { font-size: 36px; }
@@ -107,6 +110,7 @@ footer span { max-width: 560px; }
   .final h2 { font-size: 78px; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .cue { display: none; }
   .scene { height: auto; }
   .stage { position: relative; height: 100vh; }
   .cap, .lead { transition: none; }

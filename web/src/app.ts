@@ -206,6 +206,7 @@ function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string,
   parent?.append(el);
   return el;
 }
+let stampShown = false;
 function renderGraph() {
   const g = $("g") as unknown as SVGSVGElement;
   const box = g.getBoundingClientRect();
@@ -228,9 +229,20 @@ function renderGraph() {
   const arc = `M${ax} ${midY} C ${ax + 60} ${ctl}, ${cxp - 60} ${ctl}, ${cxp} ${midY}`;
   if (linked) svg("path", { d: arc, fill: "none", stroke: "var(--violet)", "stroke-width": 4, "stroke-linecap": "round" }, g);
   else svg("path", { d: arc, fill: "none", stroke: "var(--graphite)", "stroke-width": 2.4, "stroke-dasharray": "9 6", opacity: .8 }, g);
-  const al = svg("text", { x: (ax + cxp) / 2, y: low - 9, "text-anchor": "middle", "font-size": 12, "font-weight": 600, fill: linked ? "var(--violet)" : "var(--ink-2)", "paint-order": "stroke", stroke: "var(--paper)", "stroke-width": 5 }, g);
-  al.textContent = linked ? `printed together: ${plural(S.link.n, "work")} since ${S.link.first_year}` : pair?.p != null ? `not printed together; model score ${f3(pair.p)} [${f3(pair.lo!)}, ${f3(pair.hi!)}]` : "not printed together up to this year";
+  const al = linked ? null : svg("text", { x: (ax + cxp) / 2, y: low - 9, "text-anchor": "middle", "font-size": 12, "font-weight": 600, fill: linked ? "var(--violet)" : "var(--ink-2)", "paint-order": "stroke", stroke: "var(--paper)", "stroke-width": 5 }, g);
+  if (al) al.textContent = linked ? `printed together: ${plural(S.link.n, "work")} since ${S.link.first_year}` : pair?.p != null ? `not printed together; model score ${f3(pair.p)} [${f3(pair.lo!)}, ${f3(pair.hi!)}]` : "not printed together up to this year";
 
+  if (linked) {
+    // The same stamp as the landing, struck where the arc is printed.
+    const st = svg("g", { class: "stamp", transform: `translate(${(ax + cxp) / 2} ${low - 2}) rotate(-4)` }, g);
+    svg("rect", { x: -118, y: -26, width: 236, height: 46, fill: "var(--paper)", stroke: "var(--violet)", "stroke-width": 3 }, st);
+    svg("rect", { x: -112, y: -20, width: 224, height: 34, fill: "none", stroke: "var(--violet)", "stroke-width": 1.2 }, st);
+    const t1 = svg("text", { x: 0, y: -1, "text-anchor": "middle", "font-family": "Big Shoulders Display, Impact, sans-serif", "font-weight": 800, "font-size": 21, fill: "var(--violet)" }, st);
+    t1.textContent = "PRINTED TOGETHER";
+    const t2 = svg("text", { x: 0, y: 11, "text-anchor": "middle", "font-family": "Martian Mono, monospace", "font-size": 9.5, fill: "var(--violet)" }, st);
+    t2.textContent = `FIRST IN ${S.link.first_year} · ${S.link.n} ${S.link.n === 1 ? "WORK" : "WORKS"} BY ${S.year}`;
+    if (!stampShown) { st.classList.add("strike"); stampShown = true; }
+  } else stampShown = false;
   const maxS = Math.max(...top.map((r) => r.score), 1e-9);
   const w = (n: number) => 1 + Math.min(6, Math.log2(1 + n));
   top.forEach((r, i) => {
@@ -264,8 +276,6 @@ function renderGraph() {
         svg("circle", { cx: x1 + (x2 - x1) * t, cy: y1 + (y2 - y1) * t, r: rad, fill: col, style: "mix-blend-mode:multiply" }, g);
       }
     };
-    row(ax, midY, bx, by(si), r.n_ab, "var(--pink)");
-    row(bx, by(si), cxp, midY, r.n_bc, "var(--blue)");
     const chip = (x: number, y: number, t: string, col: string) => {
       const gg = svg("g", {}, g);
       const wdt = 14 + t.length * 7;
@@ -277,6 +287,9 @@ function renderGraph() {
     const [x1, y1] = at(ax, midY, bx, by(si), 0.4), [x2, y2] = at(bx, by(si), cxp, midY, 0.8);
     chip(x1, y1, `${r.n_ab} papers`, "var(--pink)");
     chip(x2, y2, `${r.n_bc} papers`, "var(--blue)");
+    // Dots last, so no label or chip ever hides one: the count on the chip is the number of dots.
+    row(ax, midY, bx, by(si), r.n_ab, "var(--pink)");
+    row(bx, by(si), cxp, midY, r.n_bc, "var(--blue)");
   }
   if (!top.length) {
     const t = svg("text", { x: bx, y: midY, "text-anchor": "middle", "font-size": 14, fill: "var(--ink-2)" }, g);
@@ -605,7 +618,7 @@ async function renderBrief() {
       head.className = "tally";
       head.innerHTML = `<b>${ok}</b> supported <b class="${struck ? "bad" : ""}">${struck}</b> struck <span>${res.brief.queries} Cypher replays in this tab. ${res.source === "llm" ? `Written by ${esc(res.model)}${res.usage ? `, ${res.usage.cost_usd.toFixed(4)} USD` : ""}.` : "Template brief, no model called."}</span>`;
       out.append(head);
-      if (res.notice) out.append(Object.assign(document.createElement("p"), { className: "notice", textContent: res.notice }));
+      if (res.notice && !/^No API key/.test(res.notice)) out.append(Object.assign(document.createElement("p"), { className: "notice", textContent: res.notice }));
       for (const x of res.brief.sentences) {
         const p = document.createElement("div");
         p.className = `sent ${x.status}`;
@@ -720,11 +733,11 @@ async function setYear(y: number) {
 }
 // Play: step the time machine one year at a time from the start of the range to the end.
 let playing = false;
-function stopPlay() { playing = false; $("play").setAttribute("aria-pressed", "false"); $("play").textContent = "Play the years"; }
+function stopPlay() { playing = false; $("play").setAttribute("aria-pressed", "false"); $("play").innerHTML = `<i aria-hidden="true"></i>Play`; $("play").setAttribute("aria-label", "Play the years"); }
 async function play() {
   const [y0, y1] = yearRange();
   playing = true;
-  $("play").setAttribute("aria-pressed", "true"); $("play").textContent = "Stop";
+  $("play").setAttribute("aria-pressed", "true"); $("play").innerHTML = `<i aria-hidden="true"></i>Stop`; $("play").setAttribute("aria-label", "Stop");
   for (let y = S.year >= y1 ? y0 : S.year; y <= y1 && playing; y++) {
     await setYear(y).catch(fail);
     await new Promise((r) => setTimeout(r, y === S.m!.cutoff_year || y === S.link.first_year ? 1400 : 650));

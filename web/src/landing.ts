@@ -172,7 +172,7 @@ function frame(now = performance.now()) {
   const minX = Math.min(0, IW * 0.52 + cdx), maxX = Math.max(IW * 0.5, IW * 0.99 + cdx), minY = -IH * 0.1, maxY = Math.max(IH, IH + cdy) + (phone ? IH * 0.26 : IH * 0.16);
   const cw = maxX - minX, ch = maxY - minY;
   const leadIn = reduce && forced === null ? 0 : ss(year, 1990.1, 1990.35);
-  const box0 = phone ? { x: 6, y: lerp(H * 1.02, H * 0.13, out), w: W - 12, h: H * 0.64 } // on a phone the print rises under the headline as you scroll
+  const box0 = phone ? { x: 6, y: lerp(H * 0.68, H * 0.13, out), w: W - 12, h: lerp(H * 0.32, H * 0.64, out) } // on a phone the print starts under the headline and grows as you scroll
     : { x: lerp(W * 0.42, W * 0.05, out), y: lerp(108, 96, out), w: lerp(W * 0.56, W * 0.74, out), h: lerp(H - 170, H - 200, out) };
   const box = phone ? box0 : { x: lerp(box0.x, W * 0.03, leadIn), y: box0.y, w: lerp(box0.w, W * 0.58, leadIn), h: box0.h };
   const hold = ss(year, 1989.5, 1990.1);
@@ -299,6 +299,7 @@ function frame(now = performance.now()) {
   const hero = $("hero");
   hero.style.opacity = String(1 - out); hero.style.transform = `translateY(${-out * 30}px)`; hero.style.pointerEvents = out > .5 ? "none" : "auto";
   hero.setAttribute("aria-hidden", out > .5 ? "true" : "false");
+  $("cue").style.opacity = String(Math.max(0, 1 - out * 3));
   const lead = reduce && forced === null ? 0 : phone ? ss(year, 1990.38, 1990.55) : ss(year, 1990.1, 1990.35);
   $("clock").style.opacity = String(out);
   const leadEl = $("lead");
@@ -432,6 +433,7 @@ function abcDiagram() {
 async function main() {
   D = await (await fetch(`${BASE}landing.json`)).json();
   CAPS = captions();
+  $("cue").textContent = `Scroll: the papers print year by year, ${START} to ${D.reveal_year}`;
   fillStatic();
   void fillQuery();
   const [mA, mC, paper] = await Promise.all([load(`${BASE}img/b-plate-pink.webp`), load(`${BASE}img/b-plate-blue.webp`), load(`${BASE}img/b-paper.webp`), document.fonts.ready]);
