@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unlinked: the papers that should have met (direction A, The Aisle, mockup)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@400;500&family=Besley:ital,wght@0,500;0,700;0,800;1,500&family=Georama:wght@400;500;600&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js"}}</script>
+<style>
+:root{
+  --paper: oklch(0.965 0.012 80);
+  --sheet: oklch(0.985 0.008 80);
+  --oak: oklch(0.80 0.05 70);
+  --ink: oklch(0.24 0.035 255);
+  --ink-2: oklch(0.42 0.025 255);
+  --graphite: oklch(0.50 0.012 70);
+  --thread: oklch(0.47 0.14 250);
+  --verified: oklch(0.45 0.15 315);
+  --topic: oklch(0.53 0.17 30);
+  --foxing: oklch(0.66 0.12 70);
+  --display: "Besley", Georgia, serif;
+  --sans: "Georama", system-ui, sans-serif;
+  --mono: "Azeret Mono", ui-monospace, monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.5}
+a{color:inherit}
+.tbd{font-family:var(--mono);font-size:.78em;color:oklch(0.45 0.10 65);background:oklch(0.92 0.05 80);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.stamp{position:fixed;left:50%;transform:translateX(-50%);top:8px;z-index:20;font-family:var(--mono);font-size:11px;color:var(--topic);background:var(--sheet);border:1px solid currentColor;padding:3px 7px;border-radius:3px}
+
+/* the pinned scene: scroll walks you down the aisle, 1965 to 1989 */
+.scene{position:relative;height:520vh}
+.stage{position:sticky;top:0;height:100vh;overflow:hidden}
+canvas#c,#c + img{position:absolute;inset:0;width:100%;height:100%;display:block;clip-path:inset(var(--ct,96px) var(--cr,40px) var(--cb,40px) var(--cl,48%) round var(--rad,22px))}
+.still{position:absolute;inset:0;background:linear-gradient(var(--paper),var(--oak));display:none}
+.top{position:absolute;left:0;right:0;top:0;background:linear-gradient(oklch(0.965 0.012 80 / var(--navbg,0)) 60%, transparent);display:flex;justify-content:space-between;align-items:center;padding:22px 40px;z-index:3}
+.word{font-family:var(--display);font-weight:800;font-size:24px;letter-spacing:-0.01em;text-decoration:none}
+.top nav{display:flex;gap:28px;font-size:15px;color:var(--ink-2)}
+.top nav a{text-decoration:none}
+.hero{position:absolute;left:40px;top:96px;max-width:640px;z-index:3;transition:opacity .5s cubic-bezier(.23,1,.32,1),transform .5s cubic-bezier(.23,1,.32,1)}
+.hero h1{font-family:var(--display);font-weight:800;font-size:68px;line-height:.98;letter-spacing:-0.025em}
+.hero h1 em{font-style:italic;font-weight:500}
+.hero p{font-size:19px;color:var(--ink-2);margin-top:18px;max-width:540px;text-wrap:pretty}
+.hero p b{color:var(--ink);font-weight:600}
+.btn{display:inline-flex;align-items:center;gap:10px;font-weight:600;font-size:17px;text-decoration:none;border-radius:999px;padding:14px 24px;background:var(--ink);color:var(--sheet);transition:background-color .15s cubic-bezier(.23,1,.32,1),transform .12s}
+.btn:hover{background:oklch(0.33 0.05 255)}
+.btn:active{transform:scale(.97)}
+.act{display:flex;align-items:center;gap:18px;margin-top:26px}
+.act small{font-size:14px;color:var(--ink-2);max-width:260px;line-height:1.35}
+.scrollhint{position:absolute;left:40px;bottom:28px;font-family:var(--mono);font-size:12px;color:var(--ink-2);z-index:3}
+
+/* the year and the caption: what the reader should see right now */
+.clock{position:absolute;right:40px;top:78px;text-align:right;z-index:3;transition:opacity .4s;background:oklch(0.985 0.008 80 / .9);border-radius:18px;padding:10px 20px 12px;box-shadow:0 10px 30px -18px oklch(0.3 0.03 80 / .5)}
+.clock .y{font-family:var(--display);font-weight:800;font-size:88px;line-height:.9;letter-spacing:-0.03em;font-variant-numeric:tabular-nums}
+.clock .y.pencil{color:oklch(0.33 0.012 70)}
+.clock .y.ink{color:var(--verified)}
+.clock .lbl{font-family:var(--mono);font-size:12px;color:var(--ink-2);margin-top:6px}
+.cap{position:absolute;left:40px;bottom:72px;max-width:560px;z-index:3;background:oklch(0.985 0.008 80 / .92);border-radius:14px;padding:16px 20px;box-shadow:0 10px 30px -18px oklch(0.3 0.03 80 / .5);transition:opacity .4s}
+.cap .k{font-family:var(--mono);font-size:12px;color:var(--ink-2)}
+.cap p{font-family:var(--display);font-size:24px;line-height:1.2;font-weight:500;margin-top:4px}
+.cap p b{font-weight:800}
+.cap.hidden{opacity:0}
+.legend{position:absolute;right:40px;bottom:22px;z-index:3;display:flex;gap:20px;font-size:13px;color:var(--ink);background:oklch(0.985 0.008 80 / .9);border-radius:999px;padding:7px 16px}
+.legend span{display:inline-flex;gap:8px;align-items:center}
+.legend i{display:inline-block;width:26px;height:0;border-top:3px solid}
+
+/* after the aisle */
+.after{max-width:1180px;margin:0 auto;padding:0 40px}
+.blk{padding:110px 0 30px;display:grid;grid-template-columns:300px 1fr;gap:60px}
+.blk .yr{font-family:var(--display);font-weight:800;font-size:64px;line-height:.95;letter-spacing:-0.03em}
+.blk .yr small{display:block;font-family:var(--mono);font-size:12px;font-weight:400;letter-spacing:0;color:var(--ink-2);margin-top:10px}
+.blk h2{font-family:var(--display);font-weight:700;font-size:42px;line-height:1.06;letter-spacing:-0.02em;max-width:760px;text-wrap:balance}
+.blk p.t{font-size:18px;color:var(--ink-2);max-width:640px;margin-top:14px;text-wrap:pretty}
+.blk p.t b{color:var(--ink);font-weight:600}
+.rows{margin-top:26px;border-top:2px solid var(--ink)}
+.row{display:grid;grid-template-columns:250px 1fr 130px;gap:20px;align-items:center;padding:15px 0;border-bottom:1px solid oklch(0.86 0.015 80)}
+.row b{font-weight:600}
+.row small{display:block;font-size:13.5px;color:var(--ink-2)}
+.row .ax{height:2px;border-top:2px dotted oklch(0.80 0.012 70)}
+.row .v{text-align:right}
+.note{display:flex;gap:12px;align-items:baseline;margin-top:18px;font-size:16px}
+.note i{flex:none;width:22px;border-top:3px solid var(--foxing);transform:translateY(-5px)}
+.bench{margin-top:26px;display:grid;grid-template-columns:1fr 1fr;border-radius:16px;overflow:hidden;background:oklch(0.25 0.035 255);color:oklch(0.92 0.01 255)}
+.bench > div{padding:20px 24px 22px;min-width:0}
+.bench > div + div{border-left:1px solid oklch(0.36 0.03 255)}
+.bench h3{font-family:var(--sans);font-size:13.5px;font-weight:500;color:oklch(0.75 0.02 255)}
+.bench pre{font-family:var(--mono);font-size:12.5px;line-height:1.7;margin-top:10px;white-space:pre-wrap;word-break:break-word}
+.bench .c{color:oklch(0.65 0.02 255)}
+.bench .p{color:oklch(0.80 0.10 250)}
+.final{padding:120px 0 100px}
+.final h2{font-family:var(--display);font-weight:800;font-size:84px;line-height:.98;letter-spacing:-0.025em}
+.final .act{margin-top:28px}
+footer{border-top:1px solid oklch(0.86 0.015 80);padding:26px 0 44px;font-size:13.5px;color:var(--ink-2)}
+footer .after{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+
+@media (max-width:760px){
+  .stamp{top:auto;bottom:4px;font-size:9px}
+  .top{padding:16px 20px}.top nav{display:none}
+  .hero{left:20px;right:20px;top:70px}
+  .hero h1{font-size:44px}
+  .hero p{font-size:16.5px}
+  .act{flex-direction:column;align-items:flex-start;gap:10px}
+  .clock{right:20px;top:64px;bottom:auto;padding:6px 14px 8px}
+  .clock .y{font-size:52px}
+  .cap{left:20px;right:20px;bottom:24px;padding:12px 14px}
+  .cap p{font-size:18px}
+  .legend,.scrollhint{display:none}
+  .after{padding:0 20px}
+  .blk{grid-template-columns:1fr;gap:10px;padding-top:70px}
+  .blk .yr{font-size:44px}
+  .blk h2{font-size:30px}
+  .row{grid-template-columns:1fr 100px}.row .ax{display:none}
+  .bench{grid-template-columns:1fr}.bench > div + div{border-left:0;border-top:1px solid oklch(0.36 0.03 255)}
+  .final h2{font-size:46px}
+}
+@media (prefers-reduced-motion: reduce){ .scene{height:auto} .stage{position:relative} }
+.capmode *{transition:none!important}
+</style>
+</head>
+<body>
+<span class="stamp">mockup, direction A "The Aisle", figures pending</span>
+
+<section class="scene" id="scene">
+  <div class="stage">
+    <canvas id="c" aria-hidden="true"></canvas>
+    <div class="still" id="still"></div>
+    <header class="top"><a class="word" href="#">Unlinked</a><nav><a href="#how">How it works</a><a href="#bench">Benchmark</a><a href="#today">Run it locally</a><a href="#">GitHub</a></nav></header>
+
+    <div class="hero" id="hero">
+      <h1>Find the papers that <em>should</em> have met</h1>
+      <p>For researchers hunting leads across fields. Unlinked finds topics <b>joined by shared findings but never studied together</b>, ranks each lead with a calibrated probability, and shows the papers behind it.</p>
+      <div class="act"><a class="btn" href="#">Replay the fish oil discovery <span aria-hidden="true">→</span></a><small>Swanson, 1986, from two literatures that never cited each other. In your browser, no key.</small></div>
+    </div>
+
+    <div class="clock" id="clock"><div class="y" id="year">1976</div><div class="lbl" id="ylbl">walk the aisle: scroll</div></div>
+    <div class="cap hidden" id="cap"><div class="k" id="capk"></div><p id="capt"></p></div>
+    <div class="legend"><span><i style="border-color:var(--thread)"></i>shared finding, in print</span><span><i style="border-color:oklch(0.33 0.012 70);border-top-style:dashed"></i>inferred</span><span><i style="border-color:var(--verified)"></i>printed together</span></div>
+    <div class="scrollhint" id="hint">scroll to walk from 1976 to 1989</div>
+  </div>
+</section>
+
+<main class="after">
+  <section class="blk" id="how">
+    <div class="yr">1986<small>how it works</small></div>
+    <div>
+      <h2>Three hops through the literature, each one you can open</h2>
+      <p class="t">From a topic A, Unlinked walks to shared terms B, then to every topic C <b>never published with A</b>. Each C gets a <b>calibrated probability with a 90% interval</b>, every edge shows the papers that carry it, and when the evidence is thin it answers <b>not enough evidence</b>.</p>
+    </div>
+  </section>
+
+  <section class="blk" id="bench">
+    <div class="yr">2015<small>to 2019, a whole field</small></div>
+    <div>
+      <h2>One famous case proves little, so we froze a field in 2015</h2>
+      <p class="t">Which term pairs, never published together before 2015, were by 2019? Unlinked against named baselines, each score with its <b>95% bootstrap interval</b>.</p>
+      <div class="rows">
+        <div class="row"><span><b>Unlinked</b><small>paths, IDF, calibration</small></span><span class="ax"></span><span class="v"><span class="tbd">[AUC TBD]</span></span></div>
+        <div class="row"><span><b>Preferential attachment</b><small>popular terms link first</small></span><span class="ax"></span><span class="v"><span class="tbd">[AUC TBD]</span></span></div>
+        <div class="row"><span><b>Common neighbors</b><small>count of shared terms</small></span><span class="ax"></span><span class="v"><span class="tbd">[AUC TBD]</span></span></div>
+        <div class="row"><span><b>Vector similarity</b><small>abstract embeddings alone</small></span><span class="ax"></span><span class="v"><span class="tbd">[AUC TBD]</span></span></div>
+      </div>
+      <p class="note"><i></i><span>Where a baseline beats Unlinked, the scoreboard marks it next to the number.</span></p>
+    </div>
+  </section>
+
+  <section class="blk" id="today">
+    <div class="yr">Today<small>check any number</small></div>
+    <div>
+      <h2>Every count opens the query that made it</h2>
+      <p class="t">The demo runs Relate, compiled to WebAssembly, in your tab. The same named Cypher queries answer in the relate CLI and through a read-only MCP server.</p>
+      <div class="bench">
+        <div><h3>In the page</h3><pre><span class="c">// queries/edge-evidence.cypher</span>
+MATCH (x:Term {id: <span class="p">$from</span>})&lt;-[:MENTIONS]-(w:Work)
+      -[:MENTIONS]-&gt;(y:Term {id: <span class="p">$to</span>})
+WHERE w.year &lt;= <span class="p">$year</span>
+RETURN w.title, w.year ORDER BY w.year</pre></div>
+        <div><h3>On your machine</h3><pre><span class="c"># replay the 1986 case</span>
+npx github:solanathouu/unlinked swanson
+
+<span class="c"># the same graph for your assistant, read-only</span>
+relate serve --mcp stdio --read-only \
+  --database data/swanson-raynaud.rl</pre></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="final">
+    <h2>Walk it again, from 1985</h2>
+    <div class="act"><a class="btn" href="#">Replay the fish oil discovery <span aria-hidden="true">→</span></a><small>Loads in your browser. Nothing to install.</small></div>
+  </section>
+</main>
+<footer><div class="after"><span>Unlinked, built on Relate 1.6.0 by Neo4j. Literature metadata from OpenAlex. MIT licensed.</span><span>Swanson DR, Perspect Biol Med 1986. DiGiacomo RA et al., Am J Med 1989. Leads, not findings.</span></div></footer>
+
+<script>addEventListener('error',e=>{document.body.insertAdjacentHTML('afterbegin','<pre style="position:fixed;z-index:99;top:0;left:0;background:#fee;color:#900;font-size:12px">'+e.message+' '+e.filename+':'+e.lineno+'</pre>')})</script>
+<script type="module">
+import * as THREE from 'three';
+
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const params = new URLSearchParams(location.search);
+let forced = params.has('p') ? parseFloat(params.get('p')) : null;   // capture hook: ?p=0..1
+const capture = params.has('p') || params.has('cap');
+if (capture) document.documentElement.classList.add('capmode');
+
+// --- time model: the aisle is the time axis. One metre of aisle = half a year.
+const Y0 = 1965, Y1 = 1992, ZPY = -2.0;            // z per year
+const zOf = y => (y - Y0) * ZPY;
+const READ = 1986;                                  // reading line: everything printed by 31 Dec 1985
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, preserveDrawingBuffer: capture});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+
+let paneLab = null;
+const TL = new THREE.TextureLoader();
+const tex = (src, rx = 1, ry = 1) => { const t = TL.load(src); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; return t; };
+const IMG = '../../images/web/';
+const scene = new THREE.Scene();
+const PAPER = new THREE.Color('#f5f0e6');
+scene.background = PAPER;
+scene.fog = new THREE.Fog(PAPER, 14, 46);
+
+const cam = new THREE.PerspectiveCamera(46, 1, 0.1, 200);
+
+// daylight: a bright sky, a low sun through the right-hand windows
+scene.add(new THREE.HemisphereLight('#fffaf0', '#c9b79a', 1.5));
+const sun = new THREE.DirectionalLight('#fff1d6', 2.2);
+sun.position.set(9, 12, 6);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, {left:-12, right:12, top:12, bottom:-12, near:1, far:80});
+scene.add(sun, sun.target);
+
+// floor: pale oak boards
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(9, 64), new THREE.MeshStandardMaterial({map: tex(IMG+'a-wood.webp', 3, 22), color:'#ffffff', emissive:'#a38866', emissiveIntensity:.55, roughness:.45}));
+floor.rotation.x = -Math.PI/2; floor.position.set(0, 0, -27); floor.receiveShadow = true;
+scene.add(floor);
+// board seams
+const seams = new THREE.Group();
+
+scene.add(seams);
+
+// two shelves facing each other: left = Raynaud syndrome literature, right = dietary fish oil literature
+const SX = 2.25, ROWS = [0.35, 0.95, 1.55, 2.15];
+const wood = new THREE.MeshStandardMaterial({map: tex(IMG+'a-wood.webp', 40, 1), color:'#c9a27a', roughness:.5});
+const woodPost = new THREE.MeshStandardMaterial({map: tex(IMG+'a-wood.webp', 1, 2), color:'#c9a27a', roughness:.5});
+function shelfFrame(side){
+  const g = new THREE.Group();
+  const len = 56, zc = -27;
+  for (const h of [0.08, ...ROWS.map(r => r + 0.5)]) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.05, len), wood);
+    b.position.set(side*SX, h + 0.22, zc); b.castShadow = b.receiveShadow = true; g.add(b);
+  }
+  const back = new THREE.Mesh(new THREE.BoxGeometry(0.04, 2.6, len), new THREE.MeshStandardMaterial({map: tex(IMG+'a-wood.webp', 40, 2), color:'#8a6a4c', roughness:.7}));
+  back.position.set(side*(SX+0.3), 1.3, zc); g.add(back);
+  for (let y = Y0; y <= Y1; y += 1) {                      // year posts, labelled every 5 years
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.64, 2.68, 0.06), woodPost);
+    post.position.set(side*SX, 1.34, zOf(y)); post.castShadow = true; g.add(post);
+  }
+  scene.add(g);
+}
+shelfFrame(-1); shelfFrame(1);
+
+// books: one book = one paper. Counts per year are SCHEMATIC for the mockup (the app uses real counts).
+const CLOTH_A = ['#9b2f24','#b8492e','#7a2330','#d2783f','#e2b06a','#5b1f26','#c45a3b','#efe3c8','#8a3d1f'];   // warm cloths, Raynaud shelf
+const CLOTH_C = ['#1f4e7a','#2b6f86','#173a5c','#4f87a8','#9cc3cf','#21504f','#3c6e9e','#e8eef0','#0f2f4a'];   // sea cloths, fish oil shelf
+function rnd(s){return()=>{s=(s*16807)%2147483647;return s/2147483647}}
+const SPINES = tex(IMG+'a-spines.webp'); SPINES.wrapS = SPINES.wrapT = THREE.ClampToEdgeWrapping; SPINES.repeat.set(1,1);
+const books = [];
+function fillShelf(side, perYear, cloths, seed){
+  const r = rnd(seed), geo = new THREE.BoxGeometry(1,1,1);
+  const mat = new THREE.MeshStandardMaterial({map: SPINES, roughness:.8, metalness:0});
+  mat.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aSpine;')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\n  vMapUv = vec2((aSpine + 0.08 + vMapUv.x * 0.84) / 17.0, vMapUv.y);\n#endif');
+  };
+  const list = [];
+  for (let y = Y0; y < Y1; y++) {
+    const n = perYear(y), slot = Math.abs(ZPY);
+    for (let i = 0; i < n; i++) {
+      const row = Math.floor(r()*ROWS.length);
+      const w = 0.022 + r()*0.03, h = 0.24 + r()*0.2, d = 0.26 + r()*0.1;
+      const z = zOf(y) - 0.05 - r()*(slot-0.1);
+      list.push({y: y + r(), x: side*(SX - 0.04) , yy: ROWS[row] + 0.25 + h/2, z, w: w*1.25, h, d, c: cloths[Math.floor(r()*cloths.length)], lean:(r()-.5)*0.06, spine: side < 0 ? Math.floor(r()*8) : 8 + Math.floor(r()*9)});
+    }
+  }
+  const idx = new Float32Array(list.length); list.forEach((b,i) => idx[i] = b.spine);
+  geo.setAttribute('aSpine', new THREE.InstancedBufferAttribute(idx, 1));
+  const mesh = new THREE.InstancedMesh(geo, mat, list.length);
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  const col = new THREE.Color();
+  list.forEach((b,i)=>{ const k = 0.82 + (i*0.618 % 1)*0.25; mesh.setColorAt(i, col.setRGB(k, k, k)); });
+  scene.add(mesh);
+  books.push({mesh, list});
+  return list;
+}
+const A = fillShelf(-1, y => Math.round(96 + (y-Y0)*4), CLOTH_A, 7);
+const C = fillShelf( 1, y => y < 1970 ? 14 : Math.round(24 + (y-1970)*5), CLOTH_C, 11);
+const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+function placeBooks(year){
+  for (const {mesh, list} of books) {
+    list.forEach((b,i)=>{
+      const grow = THREE.MathUtils.clamp((year - b.y) * 2.5, 0, 1);       // a book slides in over ~5 months
+      const ease = 1 - Math.pow(1-grow, 3);
+      e.set(0, 0, b.lean); q.setFromEuler(e);
+      sc.set(b.d, b.h * Math.max(ease, 0.0001), b.w);
+      const pull = b.pulled ? THREE.MathUtils.clamp((year - (b.pulled - 2.4)) * 1.5, 0, 1) * 0.09 : 0;
+      v.set(b.x + (1-ease)*(b.x<0?-0.32:0.32) - Math.sign(b.x)*pull, b.yy - (1-ease)*b.h*0.5, b.z);
+      m4.compose(v, q, sc); mesh.setMatrixAt(i, m4);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+  }
+}
+
+// shared findings: hanging catalogue cards with a thread to papers on BOTH shelves
+function cardTexture(text, sub){
+  const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 360;
+  const x = cv.getContext('2d');
+  x.fillStyle = '#fbf7ee'; x.fillRect(0,0,1280,360);
+  x.strokeStyle = '#c0533e'; x.lineWidth = 4; x.beginPath(); x.moveTo(0,92); x.lineTo(1280,92); x.stroke();
+  x.fillStyle = '#2a3550'; x.font = '500 40px "Azeret Mono"'; x.fillText(sub, 48, 64);
+  x.fillStyle = '#1f3d7a'; x.font = '800 92px "Besley"'; x.fillText(text, 48, 220);
+  x.fillStyle = '#5a6275'; x.font = '400 30px "Georama"'; x.fillText('shared finding, in print on both shelves', 48, 300);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+const threadMat = new THREE.LineBasicMaterial({color:'#2d5aa8', transparent:true, opacity:.9});
+const cards = [];
+function hangCard(text, sub, year){
+  const z = zOf(year);
+  const card = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.506), new THREE.MeshStandardMaterial({map: cardTexture(text, sub), roughness:.9, side:THREE.DoubleSide, transparent:true}));
+  card.position.set(0, 2.55, z); card.castShadow = true;
+  scene.add(card);
+  const pick = (list) => list.filter(b => b.y > year + 0.2 && b.y < year + 1.6).filter((b,i)=>i%11===0).slice(0, 3);
+  const ends = [...pick(A), ...pick(C)];
+  const lines = new THREE.Group(); const tm = new THREE.MeshStandardMaterial({color:'#ffffff', vertexColors:false, roughness:.5, transparent:true});
+  const tmA = new THREE.MeshStandardMaterial({color:'#b8492e', roughness:.5, transparent:true}), tmC = new THREE.MeshStandardMaterial({color:'#2f5f9a', roughness:.5, transparent:true});
+  ends.forEach(b => {
+    const c = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 2.29, z), new THREE.Vector3(b.x*0.5, 2.45, (z+b.z)/2), new THREE.Vector3(b.x*0.9, b.yy + b.h/2, b.z));
+    lines.add(new THREE.Mesh(new THREE.TubeGeometry(c, 24, 0.014, 6, false), b.x < 0 ? tmA : tmC)); b.pulled = year;
+  });
+  lines.material = tm; lines.mats = [tmA, tmC]; scene.add(lines);
+  cards.push({card, lines, year});
+}
+
+const win = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 9.2), new THREE.MeshBasicMaterial({map: tex(IMG+'a-window.webp'), fog:false}));
+win.position.set(0, 4.3, zOf(1992) - 3.5); scene.add(win);
+// dust in the daylight: slow motes along the aisle
+const DUST = 900, dpos = new Float32Array(DUST*3), dr = rnd(21);
+for (let i = 0; i < DUST; i++){ dpos[i*3] = (dr()-.5)*4.2; dpos[i*3+1] = dr()*3.2; dpos[i*3+2] = -dr()*58; }
+const dustGeo = new THREE.BufferGeometry(); dustGeo.setAttribute('position', new THREE.BufferAttribute(dpos, 3));
+const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({color:'#fff3d6', size:0.012, map:(()=>{const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d');const r=g.createRadialGradient(16,16,0,16,16,16);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,32,32);return new THREE.CanvasTexture(c)})(), transparent:true, opacity:.8, depthWrite:false}));
+scene.add(dust);
+// shafts of light from the high windows, very soft
+{ const g = document.createElement('canvas'); g.width = 64; g.height = 256; const x = g.getContext('2d');
+  const gr = x.createLinearGradient(0,0,0,256); gr.addColorStop(0,'rgba(255,248,230,0)'); gr.addColorStop(.35,'rgba(255,248,230,.55)'); gr.addColorStop(1,'rgba(255,248,230,0)');
+  x.fillStyle = gr; x.fillRect(0,0,64,256);
+  const sm = new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(g), transparent:true, opacity:.22, depthWrite:false, blending:THREE.AdditiveBlending, side:THREE.DoubleSide, fog:false});
+}
+// the reading line: a pane of glass across the aisle at the end of 1985
+const pane = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 3.2), new THREE.MeshBasicMaterial({color:'#ffffff', transparent:true, opacity:.07, side:THREE.DoubleSide, depthWrite:false}));
+pane.position.set(0, 1.6, zOf(READ)); scene.add(pane);
+
+
+
+// the bridge across the aisle: pencil in 1986, ink in 1989
+const bA = A.filter(b => b.y > 1984 && b.y < 1985.9)[0], bC = C.filter(b => b.y > 1984 && b.y < 1985.9)[0];
+const p0 = new THREE.Vector3(bA.x*0.9, bA.yy + bA.h/2, bA.z), p2 = new THREE.Vector3(bC.x*0.9, bC.yy + bC.h/2, bC.z);
+const curve = new THREE.QuadraticBezierCurve3(p0, new THREE.Vector3(0, 4.1, (p0.z+p2.z)/2), p2);
+const N = 160, cpts = curve.getPoints(N);
+// pencil: a jittered dashed line
+const pencil = new THREE.Group(); const pencilMat = new THREE.MeshBasicMaterial({color:'#3f3c38', transparent:true});
+const DASH = 70;
+for (let i = 0; i < DASH; i++) {                       // graphite dashes, slightly uneven like a hand-drawn line
+  const t0 = i / DASH, t1 = t0 + 0.62 / DASH;
+  const seg = new THREE.CatmullRomCurve3([0,.5,1].map(k => curve.getPoint(t0 + (t1-t0)*k).add(new THREE.Vector3(0, Math.sin(i*2.1)*0.01, 0))));
+  pencil.add(new THREE.Mesh(new THREE.TubeGeometry(seg, 4, 0.016 + (i%3)*0.002, 6, false), pencilMat));
+}
+scene.add(pencil);
+// ink: a solid green tube
+const inkGeo = new THREE.TubeGeometry(curve, 160, 0.04, 12, false);
+{ const uv = inkGeo.attributes.uv, cols = [], c0 = new THREE.Color('#b8492e'), c1 = new THREE.Color('#6a3d9a'), c2 = new THREE.Color('#1f4e7a'), c = new THREE.Color();
+  for (let i = 0; i < uv.count; i++){ const t = uv.getX(i); t < .5 ? c.lerpColors(c0, c1, t*2) : c.lerpColors(c1, c2, (t-.5)*2); cols.push(c.r, c.g, c.b); }
+  inkGeo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); }
+const ink = new THREE.Mesh(inkGeo, new THREE.MeshStandardMaterial({vertexColors:true, roughness:.35, emissive:'#3a2350', emissiveIntensity:.25}));
+scene.add(ink);
+
+await document.fonts.ready;
+{ const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 96; const x = cv.getContext('2d');
+  x.fillStyle = '#24304a'; x.fillRect(0,0,1024,96); x.fillStyle = '#f5f0e6'; x.font = '500 44px "Azeret Mono"'; x.textAlign = 'center';
+  x.fillText('31 DEC 1985 · UNLINKED READS TO HERE', 512, 63);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  const lab = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.18), new THREE.MeshBasicMaterial({map:t}));
+  lab.position.set(0, 4.85, zOf(READ) - 0.4); scene.add(lab); paneLab = lab; }
+hangCard('blood viscosity', 'SHARED TERM B', 1978.5);
+hangCard('platelet aggregation', 'SHARED TERM B', 1982.6);
+
+// --- captions: one sentence at a time, the reader always knows where to look
+const CAP = [
+  [1960, 1976.5, 'Left shelf: Raynaud syndrome. Right shelf: dietary fish oil.', 'Two literatures, <b>shelved apart</b>. Each book is a paper.'],
+  [1976.5, 1984.4, 'Threads: terms in print on both shelves.', 'They share findings: <b>blood viscosity</b>, <b>platelet aggregation</b>. Never a citation.'],
+  [1984.4, 1986.2, '31 December 1985. Unlinked reads up to this pane, not beyond.', '<b>No paper</b> mentions fish oil and Raynaud together.'],
+  [1986.2, 1988.9, 'Inferred in 1986, still unprinted: drawn in pencil, with a probability.', 'Swanson sees the bridge. Unlinked ranks it: <b>p</b> <span class="tbd">[TBD]</span>, 90% interval <span class="tbd">[TBD]</span>.'],
+  [1988.9, 1993, '1989. A double-blind trial prints the link.', 'Printed together, in the colours of <b>both shelves</b>. Fish oil helped patients with Raynaud phenomenon.'],
+];
+const $ = id => document.getElementById(id);
+let lastCap = -1;
+function setCaption(year){
+  const i = CAP.findIndex(c => year >= c[0] && year < c[1]);
+  if (i === lastCap) return; lastCap = i;
+  const cap = $('cap');
+  if (i < 0) { cap.classList.add('hidden'); return; }
+  $('capk').textContent = CAP[i][2]; $('capt').innerHTML = CAP[i][3]; cap.classList.remove('hidden');
+}
+
+// --- scroll drives time. Native scroll, nothing intercepts the wheel.
+const sceneEl = $('scene');
+function progress(){
+  if (forced !== null) return forced;
+  if (reduce) return 1;
+  const r = sceneEl.getBoundingClientRect(), span = sceneEl.offsetHeight - innerHeight;
+  return THREE.MathUtils.clamp(-r.top / span, 0, 1);
+}
+function resize(){
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < 760 ? 68 : 46; cam.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+let shown = 0;
+function frame(){
+  const p = progress();
+  shown += (p - shown) * (forced !== null || reduce ? 1 : 0.12);         // damped follow, the scroll itself stays native
+  const K = [[0,1976],[0.36,1985.2],[0.46,1986.2],[0.62,1988.6],[0.76,1989.5],[1,1990.2]];
+  let year = 1990.2; for (let i = 1; i < K.length; i++) if (shown <= K[i][0]) { const [a0,y0] = K[i-1], [a1,y1] = K[i]; year = y0 + (y1-y0)*(shown-a0)/(a1-a0); break; }
+  placeBooks(year);
+  if (paneLab) paneLab.visible = pane.visible = year > 1983;
+  // camera walks the aisle, stops short of the pane, then turns to face the bridge
+  const walkZ = zOf(Math.min(year, 1985.0)) + 6.2;
+  const turn = THREE.MathUtils.smoothstep(year, 1985.4, 1987.6);
+  const apex = curve.getPoint(0.5);
+  const camPos = new THREE.Vector3(THREE.MathUtils.lerp(0.35, 0.0, turn), THREE.MathUtils.lerp(1.62, 2.3, turn), THREE.MathUtils.lerp(walkZ, apex.z + 2.9, turn));
+  cam.position.copy(camPos);
+  const look = new THREE.Vector3(THREE.MathUtils.lerp(0.1, apex.x, turn), THREE.MathUtils.lerp(1.45, apex.y - 0.6, turn), THREE.MathUtils.lerp(walkZ - 9, apex.z, turn));
+  const crane = THREE.MathUtils.smoothstep(year, 1989.1, 1990.4);
+  cam.position.lerp(new THREE.Vector3(0, 2.2, apex.z + 2.5), crane);
+  look.lerp(new THREE.Vector3(0, apex.y - 0.7, apex.z), crane);
+  cam.lookAt(look);
+  // the frame on the wall opens to full bleed in the first eighth of the walk
+  const phone = innerWidth < 760;
+  const open = THREE.MathUtils.smoothstep(shown, 0.0, 0.09);
+  const st = document.documentElement.style;
+  st.setProperty('--ct', phone ? `${(1-open)*72}%` : `${(1-open)*96}px`); st.setProperty('--cr', `${(1-open)*(phone?20:40)}px`); st.setProperty('--cb', `${(1-open)*(phone?20:40)}px`);
+  st.setProperty('--cl', phone ? `${(1-open)*20}px` : `${(1-open)*48}%`); st.setProperty('--rad', `${(1-open)*22}px`);
+  if (phone) $('cap').style.visibility = open < .5 ? 'hidden' : 'visible';
+  document.getElementById('clock').style.opacity = open;
+  st.setProperty('--navbg', open.toFixed(2));
+  { const W = canvas.clientWidth, H = canvas.clientHeight;
+    const fx = phone ? W/2 : (0.48*W + (W - 40))/2, fy = phone ? (0.72*H + (H - 20))/2 : (96 + (H - 40))/2;
+    cam.setViewOffset(W, H, -(fx - W/2)*(1-open), -(fy - H/2)*(1-open)*0.9, W, H); }
+  sun.position.set(9, 12, walkZ + 4); sun.target.position.set(0, 0, walkZ - 6);
+
+  cards.forEach(c => {
+    const a = THREE.MathUtils.clamp((year - (c.year - 2.6)) * 1.2, 0, 1);
+    const near = THREE.MathUtils.clamp((cam.position.z - c.card.position.z - 2.5) / 2.5, 0, 1);   // fade before the camera walks under it
+    const fade = a * (1 - turn) * near; c.card.visible = c.lines.visible = fade > 0.01;
+    c.card.material.opacity = fade; c.lines.mats.forEach(m => m.opacity = fade); c.card.rotation.y = Math.sin(performance.now()/1600 + c.year)*0.04*(reduce?0:1);
+  });
+  // pencil draws itself across 1986-1987, ink replaces it at 1989
+  const draw = THREE.MathUtils.clamp((year - 1986.2) / 1.0, 0, 1);
+  const inked = THREE.MathUtils.clamp((year - 1988.9) / 0.6, 0, 1);
+  pencil.children.forEach((d,i) => { d.visible = i < draw * DASH; });
+  pencilMat.opacity = 1 - inked;
+  ink.visible = inked > 0;
+  ink.geometry.setDrawRange(0, Math.floor(inked * ink.geometry.index.count / 6) * 6);
+
+  // HUD
+  const y = year >= 1984.4 && year < 1986.2 ? 1985 : Math.min(Math.floor(year), 1989);
+  $('year').textContent = y;
+  $('year').className = 'y' + (year >= 1988.9 ? ' ink' : year >= 1986.2 ? ' pencil' : '');
+  $('ylbl').textContent = year < 1986.2 ? 'papers in print up to this year' : year < 1988.9 ? 'inferred, nothing printed yet' : 'printed together';
+  setCaption(year);
+  const heroOut = THREE.MathUtils.clamp(shown * 16, 0, 1);
+  $('hero').style.opacity = 1 - heroOut; $('hero').style.transform = `translateY(${-heroOut*30}px)`;
+  $('hero').style.pointerEvents = heroOut > .5 ? 'none' : 'auto';
+  $('hint').style.opacity = 1 - heroOut;
+
+  const tt = capture ? year * 3 : performance.now()/1000;
+  dust.position.y = Math.sin(tt*0.15)*0.08; dust.position.x = Math.sin(tt*0.11)*0.05;
+  ink.material.emissiveIntensity = 0.2 + 0.5*Math.max(0, Math.sin((year - 1988.9)*5)) * (1 - THREE.MathUtils.clamp((year-1989.8)*2,0,1));
+  if (!capture && !reduce) { cam.position.y += Math.sin(tt*0.7)*0.012; cam.position.x += Math.sin(tt*0.43)*0.01; }
+  renderer.render(scene, cam);
+  if (params.has('debug')) document.getElementById('ylbl').textContent = `calls ${renderer.info.render.calls} tris ${renderer.info.render.triangles} ${canvas.width}x${canvas.height} cam ${cam.position.toArray().map(n=>n.toFixed(1))}`;
+  if (!reduce && forced === null) requestAnimationFrame(frame);
+}
+frame();
+let pin = null;
+window.__setP = p => { forced = p; for (let i = 0; i < 2; i++) frame(); if (capture){ if (!pin){ pin = new Image(); pin.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:1'; canvas.after(pin); } pin.src = canvas.toDataURL('image/jpeg', .92); } };
+if (forced !== null) { THREE.DefaultLoadingManager.onLoad = () => window.__setP(forced); setTimeout(() => window.__setP(forced), 1500); }
+if (reduce) { frame(); }
+</script>
+</body>
+</html>

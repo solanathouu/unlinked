@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unlinked, two directions side by side</title>
+<style>
+:root{--paper:#f6f1e6;--ink:#1d2433;--ink2:#5a6072;--rule:#ddd3c2}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,-apple-system,sans-serif;padding:28px 32px 60px}
+h1{font-size:26px;letter-spacing:-.01em}
+.lede{color:var(--ink2);max-width:900px;margin-top:6px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:24px}
+.col h2{font-size:20px;display:flex;align-items:baseline;gap:12px}
+.col h2 small{font-size:13px;font-weight:400;color:var(--ink2)}
+.frame{position:relative;width:100%;aspect-ratio:1440/900;border:1px solid var(--rule);border-radius:10px;overflow:hidden;background:#fff;margin-top:10px}
+.frame iframe{position:absolute;left:0;top:0;width:1440px;height:900px;border:0;transform-origin:0 0}
+.bar{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
+button{font:600 14px system-ui;padding:8px 14px;border-radius:8px;border:1.5px solid var(--ink);background:var(--ink);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink)}
+.bar span{font-size:13px;color:var(--ink2)}
+.scores{margin-top:12px;border-top:1px solid var(--rule)}
+.scores div{display:grid;grid-template-columns:150px 1fr;gap:10px;padding:6px 0;border-bottom:1px solid var(--rule);font-size:13.5px}
+.scores b{font-weight:600}
+.note{margin-top:28px;max-width:1100px;color:var(--ink2);font-size:14px}
+.note code{font-size:12.5px}
+</style>
+</head>
+<body>
+<h1>Unlinked: two art directions, side by side</h1>
+<p class="lede">Each landing runs live below (scaled down). "Play the scroll" scrolls it from 1976 to 1989 in about 14 seconds, as a visitor would. Scroll inside a frame to drive it by hand. The app screen of each direction is underneath. Figures are placeholders until the evaluation lands. A 16 s clip of each landing is in the scratchpad (<code>final/a.mp4</code>, <code>final/b.mp4</code>).</p>
+
+<div class="grid">
+  <section class="col">
+    <h2>A, The Aisle <small>3D library walk, three.js 0.187.0</small></h2>
+    <div class="frame"><iframe id="la" src="directions/a-aisle/index.html" title="Direction A landing"></iframe></div>
+    <div class="bar"><button data-play="la">Play the scroll</button><button class="ghost" data-top="la">Back to top</button><span>shelves fill by year, threads, the 1985 pane, pencil bridge, then ink</span></div>
+    <div class="frame"><iframe src="directions/a-aisle/app.html" title="Direction A app" scrolling="no"></iframe></div>
+    <div class="scores">
+      <div><b>Judge, stills</b><span>pass 1: 7 global, 6.5 wow. pass 2: 7.5 global, 7 wow</span></div>
+      <div><b>Judge, motion</b><span id="sa">round 1: 5.5 / 4.5 wow. round 2: 6 / 5. round 3: 6 / 5</span></div>
+    </div>
+  </section>
+  <section class="col">
+    <h2>B, Overprint <small>two-ink risograph, canvas 2D</small></h2>
+    <div class="frame"><iframe id="lb" src="directions/b-overprint/index.html" title="Direction B landing"></iframe></div>
+    <div class="bar"><button data-play="lb">Play the scroll</button><button class="ghost" data-top="lb">Back to top</button><span>the pictures print dot by dot, the keyline is inferred in 1986, the fish travels it in 1989, the stamp, then the ranked lead</span></div>
+    <div class="frame"><iframe src="directions/b-overprint/app.html" title="Direction B app" scrolling="no"></iframe></div>
+    <div class="scores">
+      <div><b>Judge, stills</b><span>pass 1: 6.5 global, 6 wow. pass 2: 7 global, 6.5 wow</span></div>
+      <div><b>Judge, motion</b><span id="sb">round 1: 7 / 6.5 wow. round 2: 8 / 7.5. round 3: 8.5 / 8 (then 3 fixes from the judge, not re-judged)</span></div>
+    </div>
+  </section>
+</div>
+
+<p class="note">Images: generated on kie.ai (GPT Image 2.5, 5 images, 0.25 USD, see <code>kie-ledger.md</code>). Web versions in <code>images/web/</code> (each under 400 KB). The riso plates of B were separated from one generated print. Fonts load from Google Fonts at view time, three.js from jsDelivr (pinned to the app's version).</p>
+
+<script>
+function fit(){ document.querySelectorAll('.frame').forEach(f => { const s = f.clientWidth / 1440; f.querySelector('iframe').style.transform = `scale(${s})`; }); }
+addEventListener('resize', fit); fit();
+const anim = {};
+document.querySelectorAll('[data-play]').forEach(b => b.addEventListener('click', () => {
+  const w = document.getElementById(b.dataset.play).contentWindow, doc = w.document;
+  const scene = doc.getElementById('scene'), end = scene.offsetTop + scene.offsetHeight - w.innerHeight;
+  cancelAnimationFrame(anim[b.dataset.play]); w.scrollTo(0, 0);
+  const t0 = performance.now(), D = 14000;
+  const step = now => { const t = Math.min(1, (now - t0) / D), e = t < .5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2)/2;
+    w.scrollTo(0, e * end); if (t < 1) anim[b.dataset.play] = requestAnimationFrame(step); };
+  anim[b.dataset.play] = requestAnimationFrame(step);
+}));
+document.querySelectorAll('[data-top]').forEach(b => b.addEventListener('click', () => { cancelAnimationFrame(anim[b.dataset.top]); document.getElementById(b.dataset.top).contentWindow.scrollTo(0, 0); }));
+</script>
+</body>
+</html>

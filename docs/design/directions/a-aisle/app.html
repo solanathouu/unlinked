@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unlinked, app, direction A The Aisle (mockup)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@400;500&family=Besley:ital,wght@0,500;0,700;0,800;1,500&family=Georama:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper: oklch(0.955 0.014 78);
+  --sheet: oklch(0.982 0.009 80);
+  --sheet-hi: oklch(0.92 0.022 75);
+  --rule: oklch(0.86 0.018 75);
+  --ink: oklch(0.24 0.035 255);
+  --ink-2: oklch(0.44 0.020 262);
+  --graphite: oklch(0.56 0.012 70);
+  --graphite-soft: oklch(0.80 0.010 70);
+  --topic: oklch(0.55 0.170 28);
+  --verified: oklch(0.50 0.110 158);
+  --foxing: oklch(0.68 0.120 70);
+  --path-1: oklch(0.47 0.14 250);
+  --shelf-a: oklch(0.50 0.15 35);
+  --shelf-c: oklch(0.45 0.10 245);
+  --together: oklch(0.45 0.15 315);
+  --path-2: oklch(0.50 0.15 35);
+  --path-3: oklch(0.52 0.09 175);
+  --sans: "Georama", system-ui, sans-serif;
+  --display: "Besley", Georgia, serif;
+  --wood: oklch(0.42 0.06 55);
+  --mono: "Azeret Mono", ui-monospace, monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.4;-webkit-font-smoothing:auto}
+.mono,.p,.n,.ct{font-variant-numeric:tabular-nums}
+.mono{font-family:var(--mono)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+
+/* ---------- header ---------- */
+header{height:56px;display:flex;align-items:center;gap:28px;padding:0 20px;border-bottom:1px solid var(--rule);background:var(--paper)}
+.wordmark{font-family:var(--display);font-weight:800;font-size:21px}
+.topic{display:flex;align-items:baseline;gap:10px}
+.topic label{font-size:12px;color:var(--ink-2)}
+.topic .field{font-weight:600;font-size:15px;padding:2px 2px 3px;border-bottom:2px solid var(--topic);min-width:190px}
+.status{font-family:var(--mono);font-size:11px;color:var(--ink-2);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status b{font-weight:400;color:var(--ink)}
+nav{display:flex;gap:20px;font-size:13.5px;color:var(--ink-2)}
+nav a{color:inherit;text-decoration:none}
+nav a.on{color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-color:var(--ink);text-underline-offset:6px;text-decoration-thickness:2px}
+.stamp{font-family:var(--mono);font-size:10.5px;color:var(--topic);border:1px solid currentColor;padding:2px 6px;border-radius:3px;transform:rotate(-2deg)}
+
+/* ---------- layout ---------- */
+main{display:grid;grid-template-columns:minmax(0,1fr) 352px 440px;height:calc(100vh - 52px - 128px);min-height:620px}
+.graph{position:relative;overflow:hidden;background:radial-gradient(120% 80% at 50% 40%, oklch(0.975 0.012 80), oklch(0.93 0.025 75))}
+.graph::before{content:"";position:absolute;left:0;right:0;top:0;height:10px;background:repeating-linear-gradient(90deg,#9b2f24 0 5px,#d2783f 5px 8px,#5b1f26 8px 12px,#e2b06a 12px 15px,#1f4e7a 15px 20px,#9cc3cf 20px 23px,#173a5c 23px 27px,#efe3c8 27px 30px);opacity:.9}
+.rail{border-left:1px solid var(--rule);background:var(--sheet);overflow:hidden;display:flex;flex-direction:column}
+
+/* ---------- graph panel ---------- */
+.year{position:absolute;left:24px;top:16px;pointer-events:none}
+.year .y{font-family:var(--display);font-size:84px;font-weight:800;letter-spacing:-0.03em;line-height:1}
+.year p{font-size:12.5px;color:var(--ink-2);max-width:270px;margin-top:4px}
+.gtools{position:absolute;right:16px;top:16px;display:flex;gap:6px}
+.btn{font-size:12px;padding:5px 9px;border:1px solid var(--rule);border-radius:7px;background:var(--sheet);color:var(--ink-2)}
+.btn .k{font-family:var(--mono);color:var(--ink)}
+svg.g{position:absolute;inset:0;width:100%;height:100%}
+.legend{position:absolute;left:24px;bottom:16px;display:flex;gap:18px;font-size:12px;color:var(--ink-2);align-items:center}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend svg{overflow:visible}
+
+/* ---------- ranked list ---------- */
+.rail h2{font-family:var(--display);font-size:21px;font-weight:800}
+.lhead{padding:18px 18px 10px}
+.lhead p{font-size:12.5px;color:var(--ink-2);margin-top:3px;text-wrap:pretty}
+.lmeta{font-family:var(--mono);font-size:11px;color:var(--ink-2);margin-top:10px;display:flex;justify-content:space-between}
+.scale{display:grid;grid-template-columns:26px 1fr 52px;padding:0 18px;font-family:var(--mono);font-size:10px;color:var(--graphite);margin-top:2px}
+.scale .ticks{display:flex;justify-content:space-between;border-bottom:1px solid var(--rule);padding-bottom:3px}
+ol.rank{list-style:none;flex:1;overflow:hidden}
+ol.rank li{display:grid;grid-template-columns:26px 1fr 52px;column-gap:0;padding:9px 18px 8px;border-bottom:1px solid var(--rule);align-items:baseline}
+ol.rank li .n{font-family:var(--mono);font-size:11px;color:var(--graphite)}
+ol.rank li .name{font-family:var(--display);font-weight:700;font-size:15.5px}
+ol.rank li .p{font-family:var(--mono);font-size:15px;text-align:right}
+ol.rank li .bar{grid-column:2/4;position:relative;height:12px;margin-top:6px}
+ol.rank li .bar .axis{position:absolute;left:0;right:52px;top:6px;height:1px;background:var(--rule)}
+ol.rank li .bar .iv{position:absolute;top:1px;height:11px;background:repeating-linear-gradient(135deg,oklch(0.56 0.012 70 / .8) 0 1.3px,transparent 1.3px 4.5px),oklch(0.56 0.012 70 / .10);border-radius:2px}
+ol.rank li .bar .pt{position:absolute;top:-2px;width:2.5px;height:16px;background:var(--ink);border-radius:1px}
+ol.rank li .sub{grid-column:2/4;display:flex;justify-content:space-between;font-family:var(--mono);font-size:10.5px;color:var(--ink-2);margin-top:3px}
+ol.rank li.sel{background:var(--sheet-hi)}
+ol.rank li.sel .name::after{content:"  open";font-family:var(--mono);font-weight:400;font-size:10.5px;color:var(--ink-2)}
+ol.rank li.abs .name{color:var(--ink-2);font-weight:500}
+ol.rank li.abs .p{font-size:10.5px;color:var(--graphite);line-height:1.15;align-self:center}
+ol.rank li.abs .bar .iv{background:none;border-top:1.6px dotted var(--graphite);height:0;top:6px}
+.tag{font-family:var(--mono);font-size:10px;color:oklch(0.48 0.10 65);background:oklch(0.93 0.05 80);padding:0 5px;border-radius:3px}
+.honest{padding:10px 18px 14px;font-size:12px;color:var(--ink-2);border-top:1px solid var(--rule)}
+
+/* ---------- evidence ---------- */
+.ev{padding:18px 22px 0;overflow:hidden}
+.ev .kicker{font-size:12px;color:var(--ink-2)}
+.ev h3{font-family:var(--display);font-size:32px;font-weight:800;letter-spacing:-0.015em;line-height:1.05;margin-top:2px}
+.ev h3 small{display:block;font-size:13.5px;font-weight:500;letter-spacing:0;color:var(--ink-2);margin-top:3px}
+.prob{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin-top:14px;align-items:end}
+.prob .big{font-family:var(--display);font-size:50px;font-weight:800;letter-spacing:-0.02em;line-height:.9}
+.prob .lab{font-size:12px;color:var(--ink-2);line-height:1.35}
+.prob .lab b{color:var(--ink);font-weight:600}
+.cy{font-family:var(--mono);font-size:10.5px;color:var(--ink-2);border:1px solid var(--rule);border-radius:5px;padding:1px 5px;margin-left:4px;vertical-align:1px;background:var(--sheet)}
+.cy.on{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
+.ivbig{grid-column:1/3;position:relative;height:16px;margin-top:8px}
+.ivbig .axis{position:absolute;left:0;right:0;top:8px;height:1px;background:var(--rule)}
+.ivbig .iv{position:absolute;top:2px;height:13px;left:18%;width:26%;border-radius:2px;background:repeating-linear-gradient(135deg,oklch(0.56 0.012 70 / .8) 0 1.4px,transparent 1.4px 4.8px),oklch(0.56 0.012 70 / .10)}
+.ivbig .pt{position:absolute;top:0;left:31%;width:2px;height:17px;background:var(--ink)}
+.ivbig .t{position:absolute;top:18px;font-family:var(--mono);font-size:9.5px;color:var(--graphite)}
+.pencilnote{display:flex;gap:10px;align-items:center;font-size:12.5px;color:var(--ink-2);margin-top:24px;padding:7px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.sec{font-size:12px;color:var(--ink-2);margin:10px 0 4px;display:flex;justify-content:space-between}
+.path{display:grid;grid-template-columns:10px 1fr auto;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--rule);font-size:13px}
+.path .dot{width:8px;height:8px;border-radius:50%;align-self:center}
+.path .ct{font-family:var(--mono);font-size:11.5px;color:var(--ink-2);display:flex;align-items:flex-end;gap:8px}
+.spines{display:inline-flex;align-items:flex-end;gap:1px;height:16px}
+.spines i{display:block;width:3px;border-radius:1px 1px 0 0}
+.path .ct b{color:var(--ink);font-weight:400}
+.path.open{border-bottom:0}
+.edge{margin:2px 0 0 20px;border-left:2px solid var(--shelf-c);padding:4px 0 2px 12px}
+.edge .eh{font-size:12.5px}
+.edge .eh .w{display:block;font-family:var(--mono);font-size:10.5px;color:var(--ink-2);margin-top:2px}
+.paper{display:grid;grid-template-columns:38px 1fr;gap:8px;padding:5px 0;font-size:12.5px;line-height:1.3;border-top:1px dashed var(--rule)}
+.paper:first-of-type{border-top:0}
+.paper .yr{font-family:var(--mono);font-size:11px;color:var(--ink-2);padding-top:1px}
+.paper i{font-style:normal;font-family:var(--mono);font-size:10.5px;color:var(--graphite);display:block;margin-top:1px}
+.more{font-family:var(--mono);font-size:11px;color:var(--ink-2);padding:4px 0 0 46px}
+.code{margin-top:10px;background:oklch(0.955 0.006 262);border-radius:8px;overflow:hidden}
+.code .ch{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;font-family:var(--mono);font-size:10.5px;color:var(--ink-2);border-bottom:1px solid oklch(0.90 0.008 262)}
+.code .run{font-family:var(--sans);font-size:11.5px;font-weight:600;color:var(--sheet);background:var(--ink);border-radius:6px;padding:3px 9px;white-space:nowrap}
+.code pre{font-family:var(--mono);font-size:10.3px;line-height:1.5;padding:8px 10px;color:var(--ink-2);white-space:pre-wrap}
+.code pre .kw{color:var(--ink);font-weight:400;text-decoration:underline;text-decoration-color:oklch(0.80 0.01 262);text-underline-offset:2px}
+.code pre .pr{color:var(--path-1)}
+.code .res{padding:5px 10px 7px;font-family:var(--mono);font-size:10.5px;color:var(--ink-2);border-top:1px solid oklch(0.90 0.008 262)}
+.code .res b{color:var(--verified);font-weight:400}
+
+/* ---------- time machine ---------- */
+.tm{height:128px;border-top:1px solid var(--rule);display:grid;grid-template-columns:220px minmax(0,1fr) 250px;background:var(--paper)}
+.tm .l{padding:14px 20px}
+.tm .l .k{font-size:12px;color:var(--ink-2)}
+.tm .l .d{font-family:var(--display);font-size:24px;font-weight:800;margin-top:2px}
+.tm .l p{font-size:11.5px;color:var(--ink-2);margin-top:6px;line-height:1.35}
+.tm svg{width:100%;height:100%;display:block}
+.tm .r{padding:14px 20px;border-left:1px solid var(--rule);font-size:12px;color:var(--ink-2)}
+.tm .r .row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.tm .r .sw{width:18px;height:8px;border-radius:1px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wordmark">Unlinked</div>
+  <div class="topic"><label>Topic A</label><div class="field">Raynaud disease</div></div>
+  <div class="status">Relate 1.6.0 WASM · <b>1,914</b> terms · <b>22,407</b> links · <b>412 ms</b></div>
+  <nav><a class="on" href="#">Replay</a><a href="#">Scoreboard</a><a href="#">Method</a><a href="#">Code</a></nav>
+  <span class="stamp">mockup A, numbers illustrative</span>
+</header>
+
+<main>
+  <!-- ================= GRAPH ================= -->
+  <section class="graph">
+    <div class="year"><div class="y">1985</div><p>The graph as it stood on 31 December 1985. Nothing published later is loaded.</p></div>
+    <div class="gtools"><button class="btn">Fit</button><button class="btn">Labels</button><button class="btn"><span class="k">{ }</span> Cypher</button></div>
+
+    <svg class="g" viewBox="0 0 648 720" preserveAspectRatio="xMidYMid meet" aria-label="Graph from Raynaud disease">
+      <defs>
+        <filter id="pencil" filterUnits="userSpaceOnUse" x="-200" y="-200" width="2000" height="2000">
+          <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" result="n"/>
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+        </filter>
+        <filter id="grain">
+          <feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="1" seed="2" result="t"/>
+          <feColorMatrix in="t" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.35" result="m"/>
+          <feComposite in="SourceGraphic" in2="m" operator="in"/>
+        </filter>
+      </defs>
+
+      <!-- background edges (graphite soft: published, not on the selected hypothesis) -->
+      <g stroke="var(--graphite-soft)" stroke-width="1.2" fill="none">
+        <path d="M92 400 L262 150"/>
+        <path d="M92 400 L150 232"/>
+        <path d="M262 150 L486 150"/>
+        <path d="M150 232 L282 252"/>
+        <path d="M282 252 L486 246"/>
+        <path d="M312 372 L486 246"/>
+        <path d="M312 372 L492 486"/>
+        <path d="M296 482 L492 486"/>
+        <path d="M282 252 L492 560"/>
+        <path d="M296 482 L492 560"/>
+        <path d="M296 482 L486 652"/>
+      </g>
+      <!-- fragile edge: one paper -->
+      <path d="M262 150 L486 82" stroke="var(--foxing)" stroke-width="1.8" stroke-dasharray="2 4" stroke-linecap="round" fill="none"/>
+      <g font-family="Azeret Mono, monospace" font-size="10" fill="oklch(0.50 0.10 65)">
+        <rect x="342" y="105" width="68" height="14" fill="var(--paper)"/>
+        <text x="346" y="116">1 · fragile</text>
+      </g>
+
+      <!-- the inferred link: pencil -->
+      <g filter="url(#pencil)" fill="none" stroke-linecap="round">
+        <path d="M100 416 C 170 650, 420 650, 486 414" stroke="var(--graphite)" stroke-width="2.8" opacity=".5"/>
+        <path d="M101 415 C 172 647, 418 652, 487 415" stroke="var(--graphite)" stroke-width="1.3" opacity=".75" stroke-dasharray="16 5 24 4"/>
+      </g>
+      <g font-family="Georama, sans-serif">
+        <rect x="168" y="602" width="252" height="40" fill="var(--paper)"/>
+        <text x="294" y="617" text-anchor="middle" font-size="12.5" fill="var(--ink-2)">inferred, never published together</text>
+        <text x="294" y="634" text-anchor="middle" font-size="11" font-family="Azeret Mono, monospace" fill="var(--graphite)">p 0.31 · 90% 0.18 to 0.44</text>
+      </g>
+
+      <!-- selected paths, in ink: one hue per path, width by paper count -->
+      <g fill="none" stroke-linecap="round">
+        <path d="M282 252 L486 400" stroke="var(--shelf-c)" stroke-width="10" opacity=".13"/>
+        <path d="M92 400 L282 252" stroke="var(--shelf-a)" stroke-width="3.6"/>
+        <path d="M282 252 L486 400" stroke="var(--shelf-c)" stroke-width="3"/>
+        <path d="M92 400 L312 372" stroke="var(--shelf-a)" stroke-width="3"/>
+        <path d="M312 372 L486 400" stroke="var(--shelf-c)" stroke-width="3.4"/>
+        <path d="M92 400 L296 482" stroke="var(--shelf-a)" stroke-width="4"/>
+        <path d="M296 482 L486 400" stroke="var(--shelf-c)" stroke-width="2"/>
+      </g>
+
+      <!-- paper counts sit on the edge they count -->
+      <g font-family="Azeret Mono, monospace" font-size="11" text-anchor="middle">
+        <g><rect x="171" y="315" width="24" height="16" rx="3" fill="var(--paper)"/><text x="183" y="327" fill="var(--shelf-a)">14</text></g>
+        <g><rect x="364" y="303" width="76" height="17" rx="4" fill="var(--ink)"/><text x="402" y="315" fill="var(--sheet)">6 papers ▸</text></g>
+        <g><rect x="190" y="377" width="18" height="16" rx="3" fill="var(--paper)"/><text x="199" y="389" fill="var(--shelf-a)">9</text></g>
+        <g><rect x="388" y="377" width="22" height="16" rx="3" fill="var(--paper)"/><text x="399" y="389" fill="var(--shelf-c)">11</text></g>
+        <g><rect x="208" y="438" width="22" height="16" rx="3" fill="var(--paper)"/><text x="219" y="450" fill="var(--shelf-a)">17</text></g>
+        <g><rect x="384" y="434" width="18" height="16" rx="3" fill="var(--paper)"/><text x="393" y="446" fill="var(--shelf-c)">3</text></g>
+      </g>
+
+      <!-- B nodes -->
+      <g>
+        <circle cx="262" cy="150" r="5.5" fill="var(--graphite-soft)"/>
+        <circle cx="150" cy="232" r="6" fill="var(--graphite-soft)"/>
+        <circle cx="282" cy="252" r="9" fill="var(--sheet)" stroke="var(--ink)" stroke-width="3"/>
+        <circle cx="312" cy="372" r="10" fill="var(--sheet)" stroke="var(--ink)" stroke-width="3"/>
+        <circle cx="296" cy="482" r="9.5" fill="var(--sheet)" stroke="var(--ink)" stroke-width="3"/>
+      </g>
+      <g font-family="Georama, sans-serif" font-size="12.5" fill="var(--ink-2)">
+        <text x="272" y="174">Prostaglandins</text>
+        <text x="138" y="236" text-anchor="end">Cold Temperature</text>
+      </g>
+      <g font-family="Georama, sans-serif" font-size="13.5" font-weight="600" fill="var(--ink)">
+        <rect x="190" y="219" width="104" height="18" fill="var(--paper)"/>
+        <text x="194" y="232">Blood Viscosity</text>
+        <rect x="246" y="338" width="138" height="18" fill="var(--paper)"/>
+        <text x="250" y="351">Platelet Aggregation</text>
+        <rect x="236" y="504" width="122" height="18" fill="var(--paper)"/>
+        <text x="240" y="517">Vasoconstriction</text>
+      </g>
+
+      <!-- C candidates -->
+      <g>
+        <circle cx="486" cy="82" r="6" fill="var(--paper)" stroke="var(--graphite)" stroke-width="1.4" stroke-dasharray="2 2.5"/>
+        <circle cx="486" cy="150" r="6" fill="var(--graphite-soft)"/>
+        <circle cx="486" cy="246" r="7" fill="var(--graphite-soft)"/>
+        <circle cx="492" cy="486" r="6.5" fill="var(--graphite-soft)"/>
+        <circle cx="492" cy="560" r="6" fill="var(--graphite-soft)"/>
+        <circle cx="486" cy="652" r="5.5" fill="var(--graphite-soft)"/>
+        <circle cx="486" cy="400" r="17" fill="none" stroke="var(--graphite)" stroke-width="1.3" filter="url(#pencil)" opacity=".85"/>
+        <circle cx="486" cy="400" r="10" fill="var(--ink)"/>
+      </g>
+      <g font-family="Georama, sans-serif" font-size="12.5" fill="var(--ink-2)">
+        <text x="500" y="86">Garlic <tspan font-family="Azeret Mono, monospace" font-size="10" fill="var(--graphite)">abstains</tspan></text>
+        <text x="500" y="154">Vitamin E</text>
+        <text x="500" y="250">Eicosapentaenoic Acid</text>
+        <text x="506" y="490">Dipyridamole</text>
+        <text x="506" y="564">Pentoxifylline</text>
+        <text x="500" y="656">Nicotinic Acid</text>
+      </g>
+      <g font-family="Georama, sans-serif">
+        <text x="512" y="398" font-size="18" font-weight="700" fill="var(--ink)">Fish Oils</text>
+        <text x="512" y="415" font-size="11" font-family="Azeret Mono, monospace" fill="var(--ink-2)">C · rank 3 · p 0.31</text>
+      </g>
+
+      <!-- A node: the topic, carries the red rule -->
+      <g>
+        <circle cx="92" cy="400" r="20" fill="none" stroke="var(--topic)" stroke-width="2"/>
+        <circle cx="92" cy="400" r="13" fill="var(--ink)"/>
+      </g>
+      <g font-family="Georama, sans-serif">
+        <text x="24" y="448" font-size="16" font-weight="700" fill="var(--ink)">Raynaud disease</text>
+        <text x="24" y="464" font-size="11" font-family="Azeret Mono, monospace" fill="var(--ink-2)">A · 1,214 papers to 1985</text>
+      </g>
+    </svg>
+
+    <div class="legend">
+      <span><svg width="26" height="6"><path d="M0 3 H13" stroke="var(--shelf-a)" stroke-width="3"/><path d="M13 3 H26" stroke="var(--shelf-c)" stroke-width="3"/></svg>in print, papers per edge</span><span><svg width="26" height="6"><path d="M0 3 H26" stroke="var(--together)" stroke-width="3"/></svg>A and C printed together</span>
+      <span><svg width="26" height="6"><path d="M0 3 H26" stroke="var(--graphite)" stroke-width="2.2" filter="url(#pencil)" opacity=".7"/></svg>pencil: inferred</span>
+      <span><svg width="26" height="6"><path d="M0 3 H26" stroke="var(--foxing)" stroke-width="1.6" stroke-dasharray="2 4" stroke-linecap="round"/></svg>one paper: fragile</span>
+    </div>
+  </section>
+
+  <!-- ================= RANKED LIST ================= -->
+  <section class="rail">
+    <div class="lhead">
+      <h2>Hidden bridges</h2>
+      <p>Topics never published with Raynaud disease up to 1985, ranked by calibrated probability.</p>
+      <div class="lmeta"><span>212 candidates</span><span>9 abstain</span></div>
+    </div>
+    <div class="scale"><span></span><div class="ticks"><span>0</span><span>.25</span><span>.5</span><span>.75</span><span>1</span></div><span style="text-align:right">p</span></div>
+    <ol class="rank">
+      <li><span class="n">1</span><span class="name">Eicosapentaenoic Acid</span><span class="p">0.38</span>
+        <div class="bar"><div class="axis"></div><div class="iv" style="left:calc(0.24*(100% - 52px));width:calc(0.27*(100% - 52px))"></div><div class="pt" style="left:calc(0.38*(100% - 52px))"></div></div>
+        <div class="sub"><span>0.24 to 0.51</span><span>4 paths</span></div></li>
+      <li><span class="n">2</span><span class="name">Dipyridamole</span><span class="p">0.33</span>
+        <div class="bar"><div class="axis"></div><div class="iv" style="left:calc(0.19*(100% - 52px));width:calc(0.27*(100% - 52px))"></div><div class="pt" style="left:calc(0.33*(100% - 52px))"></div></div>
+        <div class="sub"><span>0.19 to 0.46</span><span>2 paths</span></div></li>
+      <li class="sel"><span class="n">3</span><span class="name">Fish Oils</span><span class="p">0.31</span>
+        <div class="bar"><div class="axis"></div><div class="iv" style="left:calc(0.18*(100% - 52px));width:calc(0.26*(100% - 52px))"></div><div class="pt" style="left:calc(0.31*(100% - 52px))"></div></div>
+        <div class="sub"><span>0.18 to 0.44</span><span>3 paths</span></div></li>
+      <li><span class="n">4</span><span class="name">Pentoxifylline</span><span class="p">0.22</span>
+        <div class="bar"><div class="axis"></div><div class="iv" style="left:calc(0.07*(100% - 52px));width:calc(0.31*(100% - 52px))"></div><div class="pt" style="left:calc(0.22*(100% - 52px))"></div></div>
+        <div class="sub"><span>0.07 to 0.38 <span class="tag">fragile</span></span><span>2 paths</span></div></li>
+      <li><span class="n">5</span><span class="name">Vitamin E</span><span class="p">0.14</span>
+        <div class="bar"><div class="axis"></div><div class="iv" style="left:calc(0.05*(100% - 52px));width:calc(0.21*(100% - 52px))"></div><div class="pt" style="left:calc(0.14*(100% - 52px))"></div></div>
+        <div class="sub"><span>0.05 to 0.26</span><span>1 path</span></div></li>
+      <li class="abs"><span class="n">·</span><span class="name">Garlic</span><span class="p">abstains</span>
+        <div class="bar"><div class="axis"></div><div class="iv" style="left:calc(0.02*(100% - 52px));width:calc(0.79*(100% - 52px))"></div></div>
+        <div class="sub"><span>not enough evidence: 0.02 to 0.81</span><span>1 path</span></div></li>
+      <li><span class="n">6</span><span class="name">Nicotinic Acid</span><span class="p">0.11</span>
+        <div class="bar"><div class="axis"></div><div class="iv" style="left:calc(0.04*(100% - 52px));width:calc(0.17*(100% - 52px))"></div><div class="pt" style="left:calc(0.11*(100% - 52px))"></div></div>
+        <div class="sub"><span>0.04 to 0.21</span><span>2 paths</span></div></li>
+    </ol>
+    <div class="honest">Ranks are shown as computed. Fish Oils is third; nothing is pinned to the top.</div>
+  </section>
+
+  <!-- ================= EVIDENCE ================= -->
+  <section class="rail ev-wrap">
+    <div class="ev">
+      <div class="kicker">Hypothesis 3 of 212</div>
+      <h3>Fish Oils<small>may bear on Raynaud disease</small></h3>
+      <div class="prob">
+        <div class="big">0.31</div>
+        <div class="lab">calibrated probability <span class="cy">{ } Cypher</span><br><b>90% interval 0.18 to 0.44</b>, bootstrap over the papers on its paths</div>
+        <div class="ivbig"><div class="axis"></div><div class="iv"></div><div class="pt"></div><span class="t" style="left:0">0</span><span class="t" style="left:48%">0.5</span><span class="t" style="right:0">1</span></div>
+      </div>
+      <div class="pencilnote">
+        <svg width="34" height="8"><path d="M1 4 H33" stroke="var(--graphite)" stroke-width="2.2" filter="url(#pencil)" opacity=".75"/></svg>
+        <span>Still in pencil: no paper up to 1985 mentions both.</span>
+      </div>
+
+      <div class="sec"><span>3 paths through the literature</span><span class="mono" style="font-size:11px">papers A to B + B to C, one spine each</span></div>
+      <div class="path open"><span class="dot" style="background:var(--ink)"></span><span>Blood Viscosity</span><span class="ct"><span class="spines"><i style="height:11px;background:#9b2f24"></i><i style="height:14px;background:#d2783f"></i><i style="height:12px;background:#5b1f26"></i><i style="height:16px;background:#e2b06a"></i><i style="height:10px;background:#b8492e"></i><i style="height:13px;background:#9b2f24"></i><i style="height:15px;background:#d2783f"></i><i style="height:12px;background:#5b1f26"></i><i style="height:14px;background:#e2b06a"></i><i style="height:11px;background:#b8492e"></i><i style="height:16px;background:#9b2f24"></i><i style="height:13px;background:#d2783f"></i><i style="height:10px;background:#5b1f26"></i><i style="height:15px;background:#e2b06a"></i></span><span class="spines"><i style="height:11px;background:#1f4e7a"></i><i style="height:14px;background:#4f87a8"></i><i style="height:12px;background:#173a5c"></i><i style="height:16px;background:#2b6f86"></i><i style="height:10px;background:#9cc3cf"></i><i style="height:13px;background:#1f4e7a"></i></span><span><b>14</b> + <b>6</b></span></span></div>
+      <div class="edge">
+        <div class="eh">Blood Viscosity and Fish Oils, <b>6 papers</b> <span class="cy on">{ } Cypher</span><span class="w">co-occurrence rate 0.019, Wilson 90% 0.010 to 0.036</span></div>
+        <div class="code">
+          <div class="ch"><span>edge-evidence · $year 1985</span><button class="run">Run in page</button></div>
+<pre><span class="kw">MATCH</span> (x:Term {id: <span class="pr">$from</span>})&lt;-[:MENTIONS]-(w:Work)
+      -[:MENTIONS]-&gt;(y:Term {id: <span class="pr">$to</span>})
+<span class="kw">WHERE</span> w.year &lt;= <span class="pr">$year</span>
+<span class="kw">RETURN</span> w.id, w.title, w.year, w.doi <span class="kw">ORDER BY</span> w.year</pre>
+          <div class="res"><b>6 rows</b> in 3 ms, same answer as the count on the edge</div>
+        </div>
+        <div style="margin-top:8px">
+          <div class="paper"><span class="yr">1983</span><span>Dietary fish oil lowers whole blood viscosity in healthy volunteers<i>placeholder title · W2014xxxxxx</i></span></div>
+        </div>
+        <div class="more">+ 5 more papers</div>
+      </div>
+      <div class="path"><span class="dot" style="background:var(--ink)"></span><span>Platelet Aggregation</span><span class="ct"><span class="spines"><i style="height:11px;background:#9b2f24"></i><i style="height:14px;background:#d2783f"></i><i style="height:12px;background:#5b1f26"></i><i style="height:16px;background:#e2b06a"></i><i style="height:10px;background:#b8492e"></i><i style="height:13px;background:#9b2f24"></i><i style="height:15px;background:#d2783f"></i><i style="height:12px;background:#5b1f26"></i><i style="height:14px;background:#e2b06a"></i></span><span class="spines"><i style="height:11px;background:#1f4e7a"></i><i style="height:14px;background:#4f87a8"></i><i style="height:12px;background:#173a5c"></i><i style="height:16px;background:#2b6f86"></i><i style="height:10px;background:#9cc3cf"></i><i style="height:13px;background:#1f4e7a"></i><i style="height:15px;background:#4f87a8"></i><i style="height:12px;background:#173a5c"></i><i style="height:14px;background:#2b6f86"></i><i style="height:11px;background:#9cc3cf"></i><i style="height:16px;background:#1f4e7a"></i></span><span><b>9</b> + <b>11</b></span></span></div>
+      <div class="path"><span class="dot" style="background:var(--ink)"></span><span>Vasoconstriction</span><span class="ct"><span class="spines"><i style="height:11px;background:#9b2f24"></i><i style="height:14px;background:#d2783f"></i><i style="height:12px;background:#5b1f26"></i><i style="height:16px;background:#e2b06a"></i><i style="height:10px;background:#b8492e"></i><i style="height:13px;background:#9b2f24"></i><i style="height:15px;background:#d2783f"></i><i style="height:12px;background:#5b1f26"></i><i style="height:14px;background:#e2b06a"></i><i style="height:11px;background:#b8492e"></i><i style="height:16px;background:#9b2f24"></i><i style="height:13px;background:#d2783f"></i><i style="height:10px;background:#5b1f26"></i><i style="height:15px;background:#e2b06a"></i><i style="height:12px;background:#b8492e"></i><i style="height:14px;background:#9b2f24"></i><i style="height:11px;background:#d2783f"></i></span><span class="spines"><i style="height:11px;background:#1f4e7a"></i><i style="height:14px;background:#4f87a8"></i><i style="height:12px;background:#173a5c"></i></span><span><b>17</b> + <b>3</b></span></span></div>
+    </div>
+  </section>
+</main>
+
+<!-- ================= TIME MACHINE ================= -->
+<section class="tm">
+  <div class="l">
+    <div class="k">Time machine</div>
+    <div class="d">31 Dec 1985</div>
+    <p>Drag to replay. Years ahead of the handle are not loaded.</p>
+  </div>
+  <svg viewBox="0 0 970 128" preserveAspectRatio="xMidYMid meet" id="tmsvg">
+    <defs>
+      <pattern id="hatchF" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="4" stroke="var(--rule)" stroke-width="1.2"/></pattern>
+    </defs>
+    <g id="bars"></g>
+    <line x1="20" x2="950" y1="64" y2="64" stroke="var(--ink)" stroke-width="1"/>
+    <g id="ticks" font-family="Azeret Mono, monospace" font-size="10" fill="var(--ink-2)"></g>
+    <g id="handle"></g>
+  </svg>
+  <div class="r">
+    <div class="row"><span class="sw" style="background:oklch(0.50 0.15 35 / .55)"></span>Raynaud disease papers per year</div>
+    <div class="row"><span class="sw" style="background:oklch(0.45 0.10 245 / .8)"></span>Fish Oils papers per year</div>
+    <div class="row"><span class="sw" style="background:none;border-top:2px solid var(--together);height:0"></span>Papers with both: <b class="mono" style="font-weight:400;color:var(--ink)">0</b> to date</div>
+  </div>
+</section>
+
+<script>
+// Illustrative series for the mockup only (not data).
+const years=[];for(let y=1965;y<=1995;y++)years.push(y);
+const ns="http://www.w3.org/2000/svg";
+const x0=20,x1=950,w=(x1-x0)/years.length;
+const handleYear=1985;
+const raynaud=y=>Math.max(0,Math.round(16+(y-1965)*1.7+5*Math.sin(y*1.7)));
+const fish=y=>Math.max(0,Math.round(2+Math.max(0,(y-1972))*1.4+3*Math.sin(y*2.3)));
+const bars=document.getElementById('bars');
+const X=y=>x0+(y-1965)*w;
+years.forEach(y=>{
+  const past=y<=handleYear;
+  const a=document.createElementNS(ns,'rect');
+  const h1=past?raynaud(y)*0.72:0, h2=past?fish(y)*0.72:0;
+  if(past){
+    a.setAttribute('x',X(y)+2);a.setAttribute('width',w-4);a.setAttribute('y',63-h1);a.setAttribute('height',h1);
+    a.setAttribute('fill','oklch(0.50 0.15 35 / .55)');bars.appendChild(a);
+    const b=document.createElementNS(ns,'rect');
+    b.setAttribute('x',X(y)+2);b.setAttribute('width',w-4);b.setAttribute('y',65);b.setAttribute('height',h2);
+    b.setAttribute('fill','oklch(0.45 0.10 245 / .8)');bars.appendChild(b);
+  } else {
+    const f=document.createElementNS(ns,'rect');
+    f.setAttribute('x',X(y)+2);f.setAttribute('width',w-4);f.setAttribute('y',14);f.setAttribute('height',100);
+    f.setAttribute('fill','url(#hatchF)');f.setAttribute('opacity','.7');bars.appendChild(f);
+  }
+});
+const ticks=document.getElementById('ticks');
+[1965,1970,1975,1980,1985,1990,1995].forEach(y=>{
+  const t=document.createElementNS(ns,'text');t.setAttribute('x',X(y)+w/2);t.setAttribute('y',124);t.setAttribute('text-anchor','middle');t.textContent=y;ticks.appendChild(t);
+});
+// historical events ahead of the handle: outlines only
+[[1986,"Swanson publishes"],[1989,"first trial"]].forEach(([y,l],i)=>{
+  const cx=X(y)+w/2;
+  const ln=document.createElementNS(ns,'line');ln.setAttribute('x1',cx);ln.setAttribute('x2',cx);ln.setAttribute('y1',22);ln.setAttribute('y2',106);
+  ln.setAttribute('stroke',i?'var(--together)':'var(--graphite)');ln.setAttribute('stroke-dasharray','3 3');ln.setAttribute('stroke-width','1.2');ticks.appendChild(ln);
+  const t=document.createElementNS(ns,'text');t.setAttribute('x',cx+5);t.setAttribute('y',i?30:44);t.textContent=y+" "+l;
+  t.setAttribute('fill',i?'var(--together)':'var(--ink-2)');ticks.appendChild(t);
+});
+const hx=X(handleYear)+w;
+const hg=document.getElementById('handle');
+hg.innerHTML=`<line x1="${hx}" x2="${hx}" y1="6" y2="112" stroke="var(--ink)" stroke-width="2"/>
+<rect x="${hx-22}" y="54" width="44" height="20" rx="10" fill="var(--ink)"/>
+<text x="${hx}" y="68" text-anchor="middle" font-family="Azeret Mono, monospace" font-size="11" fill="var(--sheet)">1985</text>`;
+</script>
+</body>
+</html>

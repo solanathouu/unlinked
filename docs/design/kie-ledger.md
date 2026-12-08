@@ -1,0 +1,13 @@
+# kie.ai ledger (design lane)
+
+Cap 5 USD for the project, stop at 4 USD. Rows are appended by `docs/design/tools/kie-images.py` with the credits actually debited.
+
+Spent so far: 0 USD. No image has been generated: Nathan's go for spending came only through the orchestrator (see `image-prompts.md`).
+
+| date | image | model | res | credits | cost |
+|---|---|---|---|---|---|
+| 2026-12-08 21:24 | 06-b-paper-v1.png (success) | gpt-image-2-5-sunburst-text-to-image | 2K | 10.0 | 0.050 USD |
+| 2026-12-08 21:24 | 02-a-wood-v1.png (success) | gpt-image-2-5-sunburst-text-to-image | 2K | 10.0 | 0.050 USD |
+| 2026-12-08 21:24 | 01-a-spines-v1.png (success) | gpt-image-2-5-sunburst-text-to-image | 2K | 10.0 | 0.050 USD |
+| 2026-12-08 21:24 | 03-a-window-v1.png (success) | gpt-image-2-5-sunburst-text-to-image | 2K | 10.0 | 0.050 USD |
+| 2026-12-08 21:24 | 04-b-master-v1.png (success) | gpt-image-2-5-sunburst-text-to-image | 2K | 10.0 | 0.050 USD |
