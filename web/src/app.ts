@@ -261,7 +261,8 @@ function renderGraph() {
     svg("circle", { cx: bx + 1.5, cy: by(i) + 1, r: rad, fill: "none", stroke: "var(--blue)", "stroke-width": sel ? 3.5 : 2.4, style: "mix-blend-mode:multiply" }, node);
     const c = conceptOf(r.name);
     const label = svg("text", { x: bx + rad + 9, y: by(i) + 4, "font-size": sel ? 14 : 12.5, "font-weight": sel || c ? 700 : 500, fill: S.selB && !sel ? "var(--ink-2)" : "var(--ink)", "paint-order": "stroke", stroke: "var(--paper)", "stroke-width": 4, "stroke-linejoin": "round" }, node);
-    label.textContent = `${i + 1}. ${r.name}${c ? "  (Swanson)" : ""}`;
+    const was = S.cutRanks.get(r.b), moved = S.year !== S.m!.cutoff_year && was !== undefined && was !== i + 1 ? `  ${was > i + 1 ? "up" : "down"} ${Math.abs(was - i - 1)}` : "";
+    label.textContent = `${i + 1}. ${r.name}${c ? "  (Swanson)" : ""}${moved}`;
     node.addEventListener("click", () => selectBridge(r.b));
     node.addEventListener("keydown", (e) => { if ((e as KeyboardEvent).key === "Enter" || (e as KeyboardEvent).key === " ") { e.preventDefault(); selectBridge(r.b); } });
   });
@@ -380,7 +381,7 @@ function renderList() {
       const wa = wilson(r.n_ab, S.df.a), wc = wilson(r.n_bc, S.df.c);
       const was = S.cutRanks.get(r.b), cy0 = S.m!.cutoff_year;
       const delta = S.year === cy0 ? "" : was === undefined ? `<span class="dl new" title="not in the top 30 as of ${cy0}">new since ${cy0}</span>` : was !== i + 1 ? `<span class="dl ${was > i + 1 ? "up" : "down"}" title="rank ${was} as of ${cy0}">${was > i + 1 ? "up" : "down"} ${Math.abs(was - i - 1)} since ${cy0}</span>` : "";
-      li.innerHTML = `<span class="n">${i + 1}</span><span class="name">${esc(r.name)}${c ? `<span class="tag sw" title="${esc(c.concept)}">Swanson</span>` : ""}${delta}</span><span class="p"></span><div class="sub"><span class="a"></span><span class="c"></span></div>`;
+      li.innerHTML = `<span class="n">${i + 1}</span><span class="name">${esc(r.name)}${c ? `<span class="tag sw" title="${esc(c.concept)}">Swanson</span>` : ""}</span><span class="p"></span>${delta ? `<div class="mv">${delta}</div>` : ""}<div class="sub"><span class="a"></span><span class="c"></span></div>`;
       li.querySelector(".p")!.append(cy(f3(r.score), () => closedSpec(`Score of <b>${esc(r.name)}</b>: idf(B) times min(P(B|A), P(B|C)), as of ${S.year}.`, r.b, "score", r.score)));
       const sa = li.querySelector(".sub .a")!, sc = li.querySelector(".sub .c")!;
       sa.append("A ", cy(String(r.n_ab), () => closedSpec(`Works mentioning both <b>${esc(A().name)}</b> and <b>${esc(r.name)}</b> up to ${S.year} (n<sub>ab</sub>).`, r.b, "n_ab", r.n_ab)), ` [${f3(wa[0])}, ${f3(wa[1])}]`);

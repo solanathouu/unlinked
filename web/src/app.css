@@ -148,7 +148,8 @@ ol.rank li.empty { cursor: default; display: block; color: var(--ink-2); font-si
 .brief .num-ok { text-decoration: underline 2px var(--violet); text-underline-offset: 3px; }
 .brief .sent .cites .lbl { color: var(--ink-2); }
 .brief .sent .cites .chip { white-space: nowrap; }
-ol.rank li .dl { margin-left: 6px; font-family: var(--mono); font-stretch: 78%; font-size: 10.5px; font-weight: 500; white-space: nowrap; }
+ol.rank li .mv { grid-column: 2 / 4; margin-top: 1px; }
+ol.rank li .dl { margin-left: 0; font-family: var(--mono); font-stretch: 78%; font-size: 10.5px; font-weight: 500; white-space: nowrap; }
 ol.rank li .dl.up { color: var(--violet); } ol.rank li .dl.down, ol.rank li .dl.new { color: var(--ink-2); }
 .brief .sent .cites { margin-top: 4px; font-family: var(--mono); font-stretch: 78%; font-size: 11.5px; color: var(--ink-2); }
 
