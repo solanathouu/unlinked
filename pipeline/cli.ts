@@ -16,6 +16,8 @@ import { graphFromStore, printReplay, replayCase } from "./replay.ts";
 import { briefCommand, parseBriefArgs } from "./brief.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
+// Cases whose snapshot is committed; a case defined but not built yet is skipped by default.
+const BUILT = CASES.filter((c) => existsSync(`${ROOT}data/snapshots/${c.id}/nodes.jsonl`));
 
 function parseValue(v: string): unknown {
   if (/^-?\d+$/.test(v)) return Number(v);
@@ -26,7 +28,7 @@ function parseValue(v: string): unknown {
 
 const [cmd, ...args] = process.argv.slice(2);
 if (cmd === "swanson") {
-  const cases = args.length ? args.map(getCase) : CASES;
+  const cases = args.length ? args.map(getCase) : BUILT;
   for (const c of cases) {
     const { db, conn, kind, path } = openStore(c.id);
     console.log(`\nstore: ${path} (${kind})`);
@@ -39,7 +41,7 @@ if (cmd === "swanson") {
     db.close();
   }
 } else if (cmd === "store") {
-  for (const id of args.length ? args : CASES.map((c) => c.id)) console.log(storeFromSnapshot(getCase(id).id).replace(ROOT, ""));
+  for (const id of args.length ? args : BUILT.map((c) => c.id)) console.log(storeFromSnapshot(getCase(id).id).replace(ROOT, ""));
 } else if (cmd === "summary") {
   // Gate G1 (v2) on held-out cases (protocol: docs/specs/2026-12-08-swanson-protocol.md).
   const median = (xs: number[]) => {
