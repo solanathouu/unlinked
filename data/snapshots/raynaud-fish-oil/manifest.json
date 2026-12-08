@@ -23,11 +23,13 @@
     "mentions": 10338,
     "co_occurs": 8302
   },
-  "built_at": "2026-12-08T20:31:50.691Z",
+  "built_at": "2026-12-08T20:46:15.206Z",
   "command": "npm run build:data -- raynaud-fish-oil",
   "source": "OpenAlex",
   "notes": [
-    "Ranking: transparent heuristic (closed: idf(B) * min(P(B|A), P(B|C)); open: idf(C) * sum over B of min(P(B|A), P(C|B))). No calibrated model yet: p, lo, hi are null and abstain is false.",
+    "Ranking order: transparent heuristic (closed: idf(B) * min(P(B|A), P(B|C)); open: idf(C) * sum over B of min(P(B|A), P(C|B))).",
+    "p, lo, hi: probability that A and C are co-mentioned by at least 2 works within 5 years, from the eval lane's logistic model (eval/results/model-1985.json). That model was trained on a different corpus (vascular literature 1966..1985) and is applied here to this case corpus. Its calibration was measured on the 1975 -> 1980 era test of its own corpus (mean predicted / observed 1.18), not on this case. Interval = 90%, bootstrap with refit. Prior shift off. abstain + reason: ok, wide_interval, not_eligible (fewer than 5 earlier works), already_linked, or title term, not scored.",
+    "Open candidates are scored on the open corpus (no C literature), MeSH terms only; the case's own (A, C) pair (pair_by_year) on every work of the case corpus, MeSH terms only. After the cutoff only the reveal works were added, so pair_by_year after the cutoff sees an incomplete literature.",
     "Ranked years: 1981 to 1985. Literatures are fetched up to 1985; after it, only works matching both A and C (the reveal) are added, so counts after 1985 are not complete.",
     "Method v2c (docs/specs/2026-12-08-swanson-protocol.md): terms are MeSH descriptors (check tags and generic descriptors removed) plus title phrases (1 to 3 words, merged into MeSH when names match, unmerged ones kept if >= 5 works); A and C also match by title pattern. Complete B literatures for the top 20 B terms of A (<= 4000 works each). Semantic restriction: B and C must be MeSH terms in tree categories D, G, F01, F02 or C23 (Term.mech).",
     "Open discovery counts only the open corpus (open_years: works retrieved through A, B or the reveal); the C literature is used by closed discovery only, so the known answer cannot leak into the open ranking.",
