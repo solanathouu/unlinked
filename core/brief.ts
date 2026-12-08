@@ -169,11 +169,22 @@ export function parseBrief(text: string): { brief: Brief; dropped: number } {
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** Character spans [start, end) where a concept name occurs as whole words (case-insensitive, plural tolerant). */
-export function nameSpans(text: string, name: string): [number, number][] {
+export function nameSpans(text: string, name: string, exactCase = false): [number, number][] {
   const stem = name.length > 4 && /s$/i.test(name) ? name.slice(0, -1) : name;
-  const re = new RegExp(`(?<![\\p{L}\\p{N}])${escapeRe(stem).replace(/\s+/g, "\\s+")}(?:s|es)?(?![\\p{L}\\p{N}])`, "giu");
+  const re = new RegExp(`(?<![\\p{L}\\p{N}])${escapeRe(stem).replace(/\s+/g, "\\s+")}(?:s|es)?(?![\\p{L}\\p{N}])`, exactCase ? "gu" : "giu");
   return [...text.matchAll(re)].map((m) => [m.index!, m.index! + m[0].length]);
 }
+
+/**
+ * One-word MeSH concepts of the stores whose name is also an everyday English word in another
+ * sense (mostly verbs: "affects", "touch", "light", "lead"). Lowercase, they are read as ordinary
+ * English; the concept check matches them only in their exact case, as the pack writes concept
+ * names. Picked from the 1,258 one-word mechanism-like MeSH names of the three case stores.
+ */
+export const EVERYDAY_WORDS = new Set([
+  "Affect", "Touch", "Smell", "Taste", "Sleep", "Exercise", "Lead", "Light", "Fear", "Hate", "Panic",
+  "Shock", "Time", "Role", "Color", "Water", "Dust", "Cough", "Pressure", "Motion", "Movement",
+]);
 
 /** Numbers written with digits in a text, ids (P1, W123, mesh:D0123) removed first. "1,684" reads as 1684. */
 export function numbersIn(text: string): number[] {
@@ -210,7 +221,8 @@ function allowedNumbers(pack: BriefPack, paths: PackPath[], works: EvidenceWork[
  *  6. terms-in-text: every mechanism-like concept of the store named in the sentence is a term of a
  *     cited path, or is named in the title or sentence of a cited work; the bridge of an uncited
  *     path of the pack may not be named next to counts of a cited path (they would pass for its own),
- *     except inside a verbatim quotation of a cited work.
+ *     except inside a verbatim quotation of a cited work. One-word concepts that are everyday English
+ *     words (EVERYDAY_WORDS) count only in their exact case ("affects" is a verb, "Affect" the concept).
  * A sentence that fails any check is struck, with every failing check listed.
  */
 export async function verifyBrief(brief: Brief, pack: BriefPack, runQuery: RunQuery): Promise<VerifiedBrief> {
@@ -295,7 +307,7 @@ export async function verifyBrief(brief: Brief, pack: BriefPack, runQuery: RunQu
     const quoted = [...s.text.matchAll(/"([^"]+)"/g)].filter((m) => citedText.includes(m[1])).map((m): [number, number] => [m.index!, m.index! + m[0].length]);
     for (const t of await q("terms-in-text", { text: s.text })) {
       if (pathTerms.has(t.id)) continue;
-      const spans = nameSpans(s.text, t.name).filter(([b, e]) => !covered.some(([cb, ce]) => cb <= b && e <= ce));
+      const spans = nameSpans(s.text, t.name, EVERYDAY_WORDS.has(t.name)).filter(([b, e]) => !covered.some(([cb, ce]) => cb <= b && e <= ce));
       if (spans.length === 0) continue; // only inside a longer cited name, or not a whole word
       // Counts of a cited path written next to the bridge of an uncited path would pass for that bridge's.
       const other = pack.paths.find((p) => p.b.id === t.id);

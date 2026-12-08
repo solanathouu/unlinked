@@ -4,7 +4,7 @@ import { buildBriefInput, deterministicBrief, gatherPack, nameSpans, numbersIn, 
 
 // A toy store answering the named queries the brief uses, as of 1985.
 const CASE: BriefCase = { id: "toy", title: "Toy case", a: { id: "mesh:A", name: "Raynaud Disease" }, c: { id: "mesh:C", name: "Fish Oils" } };
-const TERMS: Record<string, string> = { "mesh:A": "Raynaud Disease", "mesh:B1": "Blood Viscosity", "mesh:B2": "Platelet Aggregation", "mesh:C": "Fish Oils", "mesh:V": "Viscosity", "mesh:E": "Erythrocyte Deformability" };
+const TERMS: Record<string, string> = { "mesh:F": "Affect", "mesh:A": "Raynaud Disease", "mesh:B1": "Blood Viscosity", "mesh:B2": "Platelet Aggregation", "mesh:C": "Fish Oils", "mesh:V": "Viscosity", "mesh:E": "Erythrocyte Deformability" };
 const EDGES: Record<string, { n: number; first: number }> = { "mesh:A|mesh:B1": { n: 38, first: 1965 }, "mesh:B1|mesh:C": { n: 2, first: 1984 }, "mesh:A|mesh:B2": { n: 12, first: 1970 }, "mesh:B2|mesh:C": { n: 5, first: 1979 } };
 const WORKS: Record<string, QueryRow[]> = {
   "mesh:A|mesh:B1": [{ id: "W1", title: "Blood viscosity and Raynaud's disease", year: 1965, sentence: null },
@@ -83,6 +83,18 @@ test("a number of one path attributed to the bridge of another is struck", async
   ] }, pack, runQuery);
   assert.deepEqual(v.sentences.map((s) => s.status), ["struck", "verified", "verified", "struck"]);
   assert.match(v.sentences[0].reasons.join(), /Blood Viscosity, the bridge of P1, next to counts of a cited path/);
+});
+
+test("everyday words: lowercase is English, exact case is the concept; uncited bridges stay struck", async () => {
+  const pack = await gatherPack(CASE, 1985, runQuery);
+  const v = await verifyBrief({ sentences: [
+    { text: "These paths do not show that Fish Oils affect Raynaud Disease, nor that it affects it.", path_ids: ["P1"], work_ids: [] },
+    { text: "Fish Oils change Affect in Raynaud Disease.", path_ids: ["P1"], work_ids: [] },
+    { text: "Blood Viscosity is linked to Raynaud Disease in 12 works, which may affect it.", path_ids: ["P2"], work_ids: [] },
+  ] }, pack, runQuery);
+  assert.deepEqual(v.sentences.map((s) => s.status), ["verified", "struck", "struck"]);
+  assert.match(v.sentences[1].reasons.join(), /names Affect/);
+  assert.match(v.sentences[2].reasons.join(), /Blood Viscosity, the bridge of P1, next to counts/);
 });
 
 test("verifier strikes a path whose replayed counts differ from the pack", async () => {

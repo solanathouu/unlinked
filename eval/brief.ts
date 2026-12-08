@@ -92,6 +92,10 @@ const byModel = (m: string) => {
     cost_usd: Number(rs.reduce((a, r) => a + r.cost_usd, 0).toFixed(6)),
   };
 };
+// The run this one replaces, kept for comparison (read from the committed file, not retyped).
+const prevPath = `${ROOT}eval/results/brief-g4.json`;
+const prev = existsSync(prevPath) ? JSON.parse(readFileSync(prevPath, "utf8")) : null;
+const previous = prev ? { commit: prev.commit, summary: prev.summary, deterministic_all_years: prev.deterministic_all_years ?? null } : null;
 const commit = execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
 const out = {
   gate: "G4: 100% of the sentences displayed as facts are verified by a replayed path; struck sentences are displayed struck, never as facts.",
@@ -111,6 +115,7 @@ const out = {
   summary: [byModel(BRIEF_MODELS.haiku), byModel(BRIEF_MODELS.sonnet)],
   deterministic: cases.map((c) => ({ case: c.case, sentences: c.deterministic.sentences, verified: c.deterministic.verified })),
   deterministic_all_years: { briefs: cases.reduce((a, c) => a + c.deterministic_by_year.length, 0), sentences: cases.reduce((a, c) => a + c.deterministic_by_year.reduce((b: number, y: any) => b + y.sentences, 0), 0), verified: cases.reduce((a, c) => a + c.deterministic_by_year.reduce((b: number, y: any) => b + y.verified, 0), 0) },
+  previous,
   cases, runs,
 };
 writeFileSync(`${ROOT}eval/results/brief-g4.json`, JSON.stringify(out, null, 1) + "\n");
@@ -134,6 +139,7 @@ const L: string[] = [
   `Deterministic brief (no key, template sentences from the top paths): ${out.deterministic.map((d) => `${d.case} ${d.verified}/${d.sentences}`).join(", ")} verified at the cutoff; over the five ranked years of each case, ${out.deterministic_all_years.verified} of ${out.deterministic_all_years.sentences} sentences in ${out.deterministic_all_years.briefs} briefs.`,
   "",
   `Total spend ${out.total_cost_usd.toFixed(4)} USD (cap ${CAP.toFixed(2)}). Limit: ${out.limits}`,
+  ...(previous ? ["", `Previous run (commit \`${previous.commit}\`, the verifier before this commit): ${previous.summary.filter((x: any) => x.runs).map((x: any) => `${x.model} ${x.verified}/${x.sentences} (${pct(x.raw_support_rate)})`).join(", ")}.`] : []),
   "",
   "Earlier runs of this script are in the git history of `eval/results/brief-g4.json`; each verifier or prompt change is named in its commit message.",
   "<!-- /brief-g4 -->",
