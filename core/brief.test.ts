@@ -7,7 +7,8 @@ const CASE: BriefCase = { id: "toy", title: "Toy case", a: { id: "mesh:A", name:
 const TERMS: Record<string, string> = { "mesh:A": "Raynaud Disease", "mesh:B1": "Blood Viscosity", "mesh:B2": "Platelet Aggregation", "mesh:C": "Fish Oils", "mesh:V": "Viscosity", "mesh:E": "Erythrocyte Deformability" };
 const EDGES: Record<string, { n: number; first: number }> = { "mesh:A|mesh:B1": { n: 38, first: 1965 }, "mesh:B1|mesh:C": { n: 2, first: 1984 }, "mesh:A|mesh:B2": { n: 12, first: 1970 }, "mesh:B2|mesh:C": { n: 5, first: 1979 } };
 const WORKS: Record<string, QueryRow[]> = {
-  "mesh:A|mesh:B1": [{ id: "W1", title: "Blood viscosity and Raynaud's disease", year: 1965, sentence: null }],
+  "mesh:A|mesh:B1": [{ id: "W1", title: "Blood viscosity and Raynaud's disease", year: 1965, sentence: null },
+    { id: "W6", title: "Blood viscosity and platelet aggregation in Raynaud's disease", year: 1975, sentence: null }],
   "mesh:B1|mesh:C": [{ id: "W2", title: "Beneficial effect of fish oil on blood viscosity", year: 1984, sentence: "Fish oil lowered blood viscosity, 1.8 g/day." },
     { id: "W3", title: "Omega-3 fatty acids and erythrocyte deformability", year: 1985, sentence: null }],
   "mesh:A|mesh:B2": [{ id: "W4", title: "Platelet aggregation in Raynaud's phenomenon", year: 1980, sentence: null }],
@@ -77,8 +78,10 @@ test("a number of one path attributed to the bridge of another is struck", async
   const v = await verifyBrief({ sentences: [
     { text: "Blood Viscosity is linked to Raynaud Disease in 12 works.", path_ids: ["P2"], work_ids: [] },
     { text: "Platelet Aggregation is linked to Raynaud Disease in 12 works.", path_ids: ["P2"], work_ids: [] },
+    { text: "Blood Viscosity: 38 works, for example \"Blood viscosity and platelet aggregation in Raynaud's disease\" (1975).", path_ids: ["P1"], work_ids: ["W6"] },
+    { text: "Blood Viscosity and platelet aggregation: 38 works in Raynaud's disease (1975).", path_ids: ["P1"], work_ids: ["W6"] },
   ] }, pack, runQuery);
-  assert.deepEqual(v.sentences.map((s) => s.status), ["struck", "verified"]);
+  assert.deepEqual(v.sentences.map((s) => s.status), ["struck", "verified", "verified", "struck"]);
   assert.match(v.sentences[0].reasons.join(), /Blood Viscosity, the bridge of P1, next to counts of a cited path/);
 });
 

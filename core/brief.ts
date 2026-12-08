@@ -209,7 +209,8 @@ function allowedNumbers(pack: BriefPack, paths: PackPath[], works: EvidenceWork[
  *  5. no year after the cutoff;
  *  6. terms-in-text: every mechanism-like concept of the store named in the sentence is a term of a
  *     cited path, or is named in the title or sentence of a cited work; the bridge of an uncited
- *     path of the pack may not be named next to counts of a cited path (they would pass for its own).
+ *     path of the pack may not be named next to counts of a cited path (they would pass for its own),
+ *     except inside a verbatim quotation of a cited work.
  * A sentence that fails any check is struck, with every failing check listed.
  */
 export async function verifyBrief(brief: Brief, pack: BriefPack, runQuery: RunQuery): Promise<VerifiedBrief> {
@@ -290,13 +291,16 @@ export async function verifyBrief(brief: Brief, pack: BriefPack, runQuery: RunQu
     const citedText = works.map(workText).join(" ");
     const pathCounts = paths.flatMap((p) => [p.n_ab, p.n_bc, p.first_year_ab, p.first_year_bc, p.share_ab_pct, p.share_bc_pct, ...p.wilson_ab_pct, ...p.wilson_bc_pct]);
     const statesPathCounts = numbersIn(s.text).some((x) => pathCounts.some((v) => Math.abs(v - x) < 1e-9));
+    // Verbatim quotations of a cited work's title or sentence ("...") attribute no count.
+    const quoted = [...s.text.matchAll(/"([^"]+)"/g)].filter((m) => citedText.includes(m[1])).map((m): [number, number] => [m.index!, m.index! + m[0].length]);
     for (const t of await q("terms-in-text", { text: s.text })) {
       if (pathTerms.has(t.id)) continue;
       const spans = nameSpans(s.text, t.name).filter(([b, e]) => !covered.some(([cb, ce]) => cb <= b && e <= ce));
       if (spans.length === 0) continue; // only inside a longer cited name, or not a whole word
       // Counts of a cited path written next to the bridge of an uncited path would pass for that bridge's.
       const other = pack.paths.find((p) => p.b.id === t.id);
-      if (other && statesPathCounts) { reasons.push(`names ${t.name}, the bridge of ${other.id}, next to counts of a cited path; cite ${other.id}`); continue; }
+      const unquoted = spans.filter(([b, e]) => !quoted.some(([qb, qe]) => qb <= b && e <= qe));
+      if (other && statesPathCounts && unquoted.length) { reasons.push(`names ${t.name}, the bridge of ${other.id}, next to counts of a cited path; cite ${other.id}`); continue; }
       if (nameSpans(citedText, t.name).length > 0) continue;
       reasons.push(`names ${t.name}, which is not in the cited paths or works`);
     }

@@ -47,7 +47,14 @@ for (const c of CASES.filter((x) => existsSync(`${ROOT}data/snapshots/${x.id}/no
   const year = c.cutoff_year;
   const pack: BriefPack = await gatherPack(c, year, rq);
   const det = await verifyBrief(deterministicBrief(pack), pack, rq);
-  cases.push({ case: c.id, year, store: path, paths: pack.paths.map((p) => ({ id: p.id, b: p.b.name, n_ab: p.n_ab, n_bc: p.n_bc })), deterministic: summarize(det) });
+  // The no-key brief over every ranked year (cutoff - 4 .. cutoff), not only the cutoff.
+  const detYears: { year: number; sentences: number; verified: number }[] = [];
+  for (let y = year - 4; y <= year; y++) {
+    const p = y === year ? pack : await gatherPack(c, y, rq);
+    const v = y === year ? det : await verifyBrief(deterministicBrief(p), p, rq);
+    detYears.push({ year: y, sentences: v.sentences.length, verified: v.verified });
+  }
+  cases.push({ case: c.id, year, store: path, paths: pack.paths.map((p) => ({ id: p.id, b: p.b.name, n_ab: p.n_ab, n_bc: p.n_bc })), deterministic: summarize(det), deterministic_by_year: detYears });
   console.log(`${c.id} ${year}: deterministic brief ${det.verified}/${det.sentences.length} verified`);
   const plan = [...Array(RUNS).fill(BRIEF_MODELS.haiku), ...(c.id === "raynaud-fish-oil" ? Array(SONNET_RUNS).fill(BRIEF_MODELS.sonnet) : [])];
   for (const [i, model] of plan.entries()) {
@@ -103,6 +110,7 @@ const out = {
   cost_cap_usd: CAP, total_cost_usd: Number(spend.toFixed(6)),
   summary: [byModel(BRIEF_MODELS.haiku), byModel(BRIEF_MODELS.sonnet)],
   deterministic: cases.map((c) => ({ case: c.case, sentences: c.deterministic.sentences, verified: c.deterministic.verified })),
+  deterministic_all_years: { briefs: cases.reduce((a, c) => a + c.deterministic_by_year.length, 0), sentences: cases.reduce((a, c) => a + c.deterministic_by_year.reduce((b: number, y: any) => b + y.sentences, 0), 0), verified: cases.reduce((a, c) => a + c.deterministic_by_year.reduce((b: number, y: any) => b + y.verified, 0), 0) },
   cases, runs,
 };
 writeFileSync(`${ROOT}eval/results/brief-g4.json`, JSON.stringify(out, null, 1) + "\n");
@@ -123,7 +131,7 @@ const L: string[] = [
   "|---|---|---|---|---|---|",
   ...done.map((r) => `| ${r.case} (${r.year}) | ${r.model} | ${r.run} | ${r.sentences} | ${r.verified} | ${r.failure ?? ((r.struck_sentences ?? []).flatMap((s: any) => s.reasons).join("; ") || "none")} |`),
   "",
-  `Deterministic brief (no key, template sentences from the top paths): ${out.deterministic.map((d) => `${d.case} ${d.verified}/${d.sentences}`).join(", ")} verified.`,
+  `Deterministic brief (no key, template sentences from the top paths): ${out.deterministic.map((d) => `${d.case} ${d.verified}/${d.sentences}`).join(", ")} verified at the cutoff; over the five ranked years of each case, ${out.deterministic_all_years.verified} of ${out.deterministic_all_years.sentences} sentences in ${out.deterministic_all_years.briefs} briefs.`,
   "",
   `Total spend ${out.total_cost_usd.toFixed(4)} USD (cap ${CAP.toFixed(2)}). Limit: ${out.limits}`,
   "",
