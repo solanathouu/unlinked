@@ -312,7 +312,7 @@ export function deterministicBrief(pack: BriefPack, maxPaths = MAX_SENTENCES - 1
   const { a, c, year } = pack;
   const first = pack.paths[0];
   const sentences: BriefSentence[] = [{
-    text: `As of ${year}, ${a.name} appears in ${pack.df_a} works and ${c.name} in ${pack.df_c}; the two are co-mentioned in ${pack.n_ac}.`,
+    text: `As of ${year}, ${a.name} appears in ${pack.df_a} works and ${c.name} in ${pack.df_c}; ${pack.n_ac} work${pack.n_ac === 1 ? "" : "s"} co-mention both.`,
     path_ids: [first.id], work_ids: [],
   }];
   for (const p of pack.paths.slice(0, maxPaths)) {
