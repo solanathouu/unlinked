@@ -23,7 +23,7 @@
     "mentions": 9351,
     "co_occurs": 10407
   },
-  "built_at": "2026-12-08T20:26:57.030Z",
+  "built_at": "2026-12-08T20:32:11.919Z",
   "command": "npm run build:data -- migraine-magnesium",
   "source": "OpenAlex",
   "notes": [
@@ -33,7 +33,7 @@
     "Open discovery counts only the open corpus (open_years: works retrieved through A, B or the reveal); the C literature is used by closed discovery only, so the known answer cannot leak into the open ranking.",
     "IDF and hubs come from a seeded sample of PubMed-indexed works (9694 with MeSH up to 1987); a hub is a term in more than 2% of them.",
     "wilson_ab and wilson_bc are 95% Wilson intervals of P(B|A) = n_ab / df_A and P(C|B) = n_bc / df_B (open corpus).",
-    "Evidence: at most 12 works per shown edge (earliest and most recent); titles only, most works before 1990 have no abstract.",
-    "Extra properties beyond the contract: Term.first_year, years, open_years, bg_df, idf, hub, mech; CO_OCCURS.open_years; Work.lits, open."
+    "Evidence: at most 12 works per shown edge (earliest and most recent), with title, year, DOI and, when the work has an abstract, one sentence (Work.sentence) naming both terms of a shown edge (else one), with term offsets in Work.sentence_terms as \"start:end:termId\" (end exclusive). Full abstracts are not shipped.",
+    "Extra properties beyond the contract: Term.first_year, years, open_years, bg_df, idf, hub, mech; CO_OCCURS.open_years; Work.lits, open, sentence, sentence_terms."
   ]
 }
