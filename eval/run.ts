@@ -363,7 +363,7 @@ log(`relate check: ${relate.pairs_checked} pairs, ${relate.mismatches} mismatche
 
 // ---------- write ----------
 const gitCommit = execSync("git rev-parse HEAD").toString().trim();
-const gitDirty = execSync("git status --porcelain -- core eval").toString().trim().length > 0;
+const gitDirty = execSync("git status --porcelain -- core eval :!eval/results").toString().trim().length > 0;
 const coefTable = (m: CalibratedModel) => Object.fromEntries(m.cols.map((c, k) => [c, m.lr.coef[k]]));
 const result = {
   protocol: "docs/specs/2026-12-08-eval-protocol.md",
