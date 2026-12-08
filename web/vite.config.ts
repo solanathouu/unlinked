@@ -20,6 +20,7 @@ const queriesDir = join(repo, "queries");
 const scoreboard = join(repo, "eval", "results", "scoreboard.json");
 const imagesDir = join(repo, "docs", "design", "images", "web");
 const swansonSummary = join(repo, "data", "swanson-v2-summary.json");
+const meshCategories = join(repo, "data", "mesh-categories.json");
 const HERO_CASE = "raynaud-fish-oil";
 const SNAPSHOT_FILES = ["manifest.json", "nodes.jsonl", "rels.jsonl", "rankings.json", "replay.json"];
 const relateVersion = JSON.parse(readFileSync(join(repo, "node_modules", "@relate", "relate-wasm", "package.json"), "utf8")).version;
@@ -172,6 +173,7 @@ function unlinkedData(): Plugin {
           rel.startsWith("snapshots/") ? join(snapshotsDir, rel.slice("snapshots/".length))
           : rel.startsWith("queries/") ? join(queriesDir, rel.slice("queries/".length))
           : rel === "eval/scoreboard.json" ? scoreboard
+          : rel === "mesh-categories.json" ? meshCategories
           : rel.startsWith("img/") ? join(imagesDir, rel.slice("img/".length))
           : null;
         if (file && !file.includes("..") && existsSync(file)) {
@@ -194,6 +196,7 @@ function unlinkedData(): Plugin {
       for (const n of cypherNames(queriesDir)) cpSync(join(queriesDir, `${n}.cypher`), join(outDir, "queries", `${n}.cypher`));
       mkdirSync(join(outDir, "eval"), { recursive: true });
       cpSync(scoreboard, join(outDir, "eval", "scoreboard.json"));
+      if (existsSync(meshCategories)) cpSync(meshCategories, join(outDir, "mesh-categories.json")); // live mode only, loaded lazily
       mkdirSync(join(outDir, "img"), { recursive: true });
       for (const f of readdirSync(imagesDir).filter((f) => f.startsWith("b-") && f.endsWith(".webp"))) cpSync(join(imagesDir, f), join(outDir, "img", f));
       for (const [name, value] of Object.entries(generated())) writeFileSync(join(outDir, name), JSON.stringify(value));

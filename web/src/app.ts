@@ -3,7 +3,7 @@
 // (queries/*.cypher) or from a precomputed file shipped with the snapshot (rankings.json, replay.json),
 // and the panel that opens on a number says which.
 import { claimList, dumbbell, type Claim } from "./claims.ts";
-import { loadCase, onPhase, persist, runCypher, runQuery, type LoadResult, type Params, type QueryResult } from "./client.ts";
+import { loadCase, loadLiveRows, onPhase, persist, runCypher, runQuery, type LoadResult, type Params, type QueryResult } from "./client.ts";
 
 // ---------------------------------------------------------------------------------------------------------
 // Types of the shipped files (docs/specs/2026-12-08-data-contract.md)
@@ -99,12 +99,15 @@ const S = {
   custom: null as { a: { id: string; name: string }; c: { id: string; name: string } } | null,
   candidates: 0,
   summary: null as SummaryRow | null,
+  /** Live mode: the pair was fetched from OpenAlex in this tab and built into a fresh store. */
+  live: null as null | { calls: number; costUsd: number; ms: number; loadMs: number; termSource: string; cap: number; keyed: boolean; manifest: Record<string, any> },
 };
 type SummaryRow = { case: string; bridges: number; recall_at_10: number; count_recall_at_10: number; plain_recall_at_10: number };
 const A = () => S.custom?.a ?? S.m!.a, C = () => S.custom?.c ?? S.m!.c!;
-const variant = () => { const r = S.replay!; return r.variants[r.frozen?.name ?? Object.keys(r.variants).pop()!]; };
-const conceptOf = (name: string) => S.custom ? undefined : variant().closed.concept_ranks.find((c) => c.term === name);
-const casePair = () => S.custom ? undefined : S.rk?.pair_by_year?.[String(S.year)];
+const EMPTY_VARIANT = { closed: { candidates: 0, recall_at_10: 0, concept_ranks: [] as ConceptRank[] }, open: undefined };
+const variant = () => { const r = S.replay; if (!r) return EMPTY_VARIANT as Replay["variants"][string]; return r.variants[r.frozen?.name ?? Object.keys(r.variants).pop()!]; };
+const conceptOf = (name: string) => S.custom || S.live ? undefined : variant().closed.concept_ranks.find((c) => c.term === name);
+const casePair = () => S.custom || S.live ? undefined : S.rk?.pair_by_year?.[String(S.year)];
 /** Expected recall at 10 of a random order of the candidates: the bridges present among them, each in the top 10 with probability 10 / candidates. */
 function randomRecall(conceptRanks: ConceptRank[], candidates: number) {
   const present = conceptRanks.filter((c) => c.rank !== null).length;
@@ -213,7 +216,7 @@ function renderStatus() {
     cy(fmtInt(l.nodes), () => ({ title: "Nodes", what: "Terms and works loaded into the in-browser store for this case.", cypher: Q_NODES, params: {}, check: (r) => `Engine says ${esc(cell(r.rows[0]?.nodes))}.` })),
     " nodes · ",
     cy(fmtInt(l.relationships), () => ({ title: "Relationships", what: "MENTIONS and CO_OCCURS relationships in the store.", cypher: Q_RELS, params: {}, check: (r) => `Engine says ${esc(cell(r.rows[0]?.relationships))}.` })),
-    ` relationships · loaded in ${fmtInt(l.ms)} ms, ${l.source === "opfs-cache" ? "from this browser's cache" : "downloaded"}`,
+    S.live ? ` relationships · live: ${S.live.calls} OpenAlex calls, built and loaded in ${fmtInt(S.live.ms + S.live.loadMs)} ms` : ` relationships · loaded in ${fmtInt(l.ms)} ms, ${l.source === "opfs-cache" ? "from this browser's cache" : "downloaded"}`,
   );
 }
 
@@ -428,7 +431,10 @@ function renderList() {
     meta.append(left, right);
     // Swanson's own bridges, as the frozen replay ranked them at the cutoff
     const v = variant().closed;
-    if (S.custom) {
+    if (S.live) {
+      const lm = S.live.manifest, sa = lm.sampled;
+      sw.innerHTML = `<b>Live from OpenAlex</b>: ${esc(lm.a.topic)} resolved to <b>${esc(lm.a.name)}</b>, ${esc(lm.c.topic)} to <b>${esc(lm.c.name)}</b> (${esc(lm.a.resolution)}). Sampled ${fmtInt(sa.a.fetched)} of ${fmtInt(sa.a.total)} and ${fmtInt(sa.c.fetched)} of ${fmtInt(sa.c.total)} works, ${esc(sa.a.sort)}; background ${fmtInt(sa.background.fetched)} works. Terms: <b>${lm.term_source === "mesh" ? "MeSH descriptors" : "OpenAlex keywords, present day only"}</b>. Live mode uses the A and C literatures only (no B literatures), so ranks can differ from a precomputed case.`;
+    } else if (S.custom) {
       sw.innerHTML = `<b>Custom pair</b> picked from the ${esc(m.title)} graph. Swanson's bridges and the model score belong to the case's own pair; <button class="linkish" id="pair-reset">back to ${esc(m.a.name)} and ${esc(m.c!.name)}</button>.`;
       sw.querySelector("#pair-reset")!.addEventListener("click", () => void setPair(null));
     } else if (S.year === m.cutoff_year) {
@@ -488,7 +494,9 @@ function renderList() {
     if (t) sw.innerHTML = t.rank === null
       ? `<b>${esc(C().name)} is not an open-discovery candidate from this corpus</b>: ${t.open_corpus_works_by_cutoff} works of the open corpus mention it by ${m.cutoff_year}. The list below is the open ranking as computed.`
       : `<b>${esc(C().name)}</b> ranks #${t.rank} in open discovery as of ${m.cutoff_year}.`;
-    if (S.custom) {
+    if (S.live) {
+      ol.innerHTML = `<li class="empty">Live mode runs closed discovery only: open discovery is precomputed in Node for the published cases.</li>`;
+    } else if (S.custom) {
       ol.innerHTML = `<li class="empty">Open discovery is precomputed in Node for the case's own topic A (${esc(S.m!.a.name)}), not for a custom pair. Closed discovery runs live for any pair.</li>`;
     } else if (!rows) {
       ol.innerHTML = `<li class="empty">The open ranking is precomputed for ${ranked[0]} to ${ranked[ranked.length - 1]}. Move the handle into that range.</li>`;
@@ -603,7 +611,7 @@ function pairCard(): HTMLElement {
   } else {
     const lab = document.createElement("div");
     lab.className = "lab";
-    lab.innerHTML = S.custom ? `Model score not computed for custom pairs in the browser: it is precomputed in Node for the case's own pair only.` : pair ? `No model score: <b>${esc(pair.reason.replace(/_/g, " "))}</b>.` : `No model score for ${S.year}: pair scores cover ${Object.keys(S.rk?.pair_by_year ?? {}).join(", ") || "no year"}.`;
+    lab.innerHTML = S.live ? `No calibrated probability in live mode: the model scores precomputed cases only.` : S.custom ? `Model score not computed for custom pairs in the browser: it is precomputed in Node for the case's own pair only.` : pair ? `No model score: <b>${esc(pair.reason.replace(/_/g, " "))}</b>.` : `No model score for ${S.year}: pair scores cover ${Object.keys(S.rk?.pair_by_year ?? {}).join(", ") || "no year"}.`;
     row.append(lab);
     card.append(row);
     const n = document.createElement("p");
@@ -746,6 +754,7 @@ async function renderBrief() {
 // Time machine
 function yearRange(): [number, number] {
   const m = S.m!;
+  if (S.live) return [Math.max(m.year_range[0], m.cutoff_year - 14), m.cutoff_year];
   return [Math.max(m.year_range[0], m.cutoff_year - 14), Math.max(m.cutoff_year, m.reveal_year ?? m.cutoff_year)];
 }
 function renderTM() {
@@ -799,7 +808,7 @@ function renderTM() {
   const nA = S.years.a.filter((y) => y <= S.year).length, nC = S.years.c.filter((y) => y <= S.year).length;
   $("tm-legend").innerHTML = `<div class="row"><span class="sw" style="background:var(--pink)"></span>${esc(A().name)}: ${fmtInt(nA)} papers</div>`
     + `<div class="row"><span class="sw" style="background:var(--blue)"></span>${esc(C().name)}: ${fmtInt(nC)} papers</div>`
-    + `<div class="row"><span class="sw" style="background:repeating-linear-gradient(45deg,var(--rule) 0 1.5px,transparent 1.5px 4px)"></span>after ${m.cutoff_year}: papers naming both only</div>`;
+    + (S.live ? `<div class="row">live sample: ${fmtInt(S.live.manifest.sampled.a.fetched)} and ${fmtInt(S.live.manifest.sampled.c.fetched)} works</div>` : `<div class="row"><span class="sw" style="background:repeating-linear-gradient(45deg,var(--rule) 0 1.5px,transparent 1.5px 4px)"></span>after ${m.cutoff_year}: papers naming both only</div>`);
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -852,6 +861,7 @@ function selectBridge(b: string) { S.selB = b; S.mode = "closed"; renderAll(); s
 function selectOpen(c: string) { S.selC = c; S.mode = "open"; renderList(); renderGraph(); void renderEvidence(); syncUrl(); }
 
 function syncUrl() {
+  if (S.live) { history.replaceState(null, "", `?live=1`); return; }
   const q = new URLSearchParams({ case: S.m!.id, year: String(S.year) });
   if (S.mode === "closed" && S.selB) q.set("b", S.selB);
   if (S.custom) { q.set("a", S.custom.a.id); q.set("c", S.custom.c.id); }
@@ -920,14 +930,73 @@ function wirePairPanel() {
   $("pp-go").addEventListener("click", () => { if (picked.a && picked.c) void setPair({ a: picked.a, c: picked.c }).catch(fail); });
   $("pp-reset").addEventListener("click", () => void setPair(null).catch(fail));
   const ex = (a: string, c: string, y: number) => { $<HTMLInputElement>("lv-a").value = a; $<HTMLInputElement>("lv-c").value = c; $<HTMLInputElement>("lv-year").value = String(y); };
-  $("lv-ex1").addEventListener("click", () => ex("raynaud", "fish oil", 1985));
-  $("lv-ex2").addEventListener("click", () => ex("data center", "waste heat", new Date().getFullYear()));
+  const setSource = (src: "mesh" | "keywords") => { ($(`lv-src-${src}`) as HTMLInputElement).checked = true; };
+  $("lv-ex1").addEventListener("click", () => { ex("raynaud", "fish oil", 1985); setSource("mesh"); void goLive(); });
+  $("lv-ex2").addEventListener("click", () => { ex("data center", "waste heat", new Date().getFullYear()); setSource("keywords"); void goLive(); });
+  const key = $<HTMLInputElement>("lv-key");
+  key.value = localStorage.getItem(OA_KEY) ?? "";
+  key.addEventListener("change", () => { if (key.value.trim()) localStorage.setItem(OA_KEY, key.value.trim()); else localStorage.removeItem(OA_KEY); });
+  $("lv-go").addEventListener("click", () => void goLive());
+}
+
+const OA_KEY = "unlinked.openalex_key";
+let liveAbort: AbortController | null = null;
+async function goLive() {
+  const topicA = $<HTMLInputElement>("lv-a").value.trim(), topicC = $<HTMLInputElement>("lv-c").value.trim();
+  const year = Number($<HTMLInputElement>("lv-year").value);
+  const termSource = ($("lv-src-keywords") as HTMLInputElement).checked ? "keywords" as const : "mesh" as const;
+  const st = $("lv-status");
+  if (!topicA || !topicC || !Number.isFinite(year)) { st.innerHTML = `<span class="err">Type topic A, topic C and a year.</span>`; return; }
+  liveAbort?.abort();
+  liveAbort = new AbortController();
+  const go = $<HTMLButtonElement>("lv-go");
+  go.disabled = true;
+  st.textContent = "Loading the live builder...";
+  try {
+    const { runLive } = await import("./live.ts");
+    const res = await runLive({
+      topicA, topicC, year, termSource, apiKey: localStorage.getItem(OA_KEY) || undefined, site: SITE, signal: liveAbort.signal,
+      onProgress: (p) => {
+        st.innerHTML = `${esc(p.phase)}: ${p.calls} of at most ${p.planned} calls, works fetched A ${fmtInt(p.works.a)}${p.totals.a !== undefined ? ` of ${fmtInt(p.totals.a)}` : ""}, C ${fmtInt(p.works.c)}${p.totals.c !== undefined ? ` of ${fmtInt(p.totals.c)}` : ""}, background ${fmtInt(p.works.background)}. Cost at OpenAlex prices about ${p.costUsd.toFixed(4)} USD${localStorage.getItem(OA_KEY) ? " (your key)" : " (free allowance, no key)"}.`;
+      },
+    });
+    st.textContent = `Built ${fmtInt(res.snap.nodes.length)} nodes and ${fmtInt(res.snap.rels.length)} relationships; loading them into a fresh Relate store...`;
+    const m = res.snap.manifest as any;
+    const loaded = await loadLiveRows(res.snap.nodes, res.snap.rels, m.built_at);
+    S.live = { calls: res.calls, costUsd: res.costUsd, ms: res.ms, loadMs: loaded.ms, termSource: res.termSource, cap: res.cap, keyed: res.keyed, manifest: m };
+    S.m = { ...m, c: m.c, notes: m.notes ?? [] } as Manifest;
+    S.rk = res.snap.rankings as unknown as Rankings;
+    S.replay = null; S.custom = null; S.summary = null; S.selB = null; S.mode = "closed";
+    S.loaded = loaded;
+    const sel = $<HTMLSelectElement>("case");
+    sel.querySelector("option[value=live]")?.remove();
+    const opt = new Option(`Live: ${m.a.name} and ${m.c.name}`, "live");
+    sel.add(opt, 0); sel.value = "live";
+    document.title = `Unlinked live: ${m.a.name} and ${m.c.name}`;
+    renderStatus();
+    await loadPairData();
+    const [y0, y1] = yearRange();
+    const slider = $<HTMLInputElement>("year");
+    slider.min = String(y0); slider.max = String(y1);
+    await setYear(year);
+    st.textContent = `Done in ${(res.ms / 1000).toFixed(1)} s: ${res.calls} calls, about ${res.costUsd.toFixed(4)} USD at OpenAlex prices. ${res.snap.closed.length} bridges.`;
+    closePairPanel();
+    showTab("replay");
+  } catch (e) {
+    if ((e as Error).name === "AbortError") return;
+    st.innerHTML = `<span class="err">${esc(e instanceof Error ? e.message : e)}</span>`;
+  } finally {
+    go.disabled = false;
+  }
 }
 
 // ---------------------------------------------------------------------------------------------------------
 // Case loading
 async function openCase(c: Case, want: URLSearchParams | null) {
   S.caseInfo = c;
+  S.live = null;
+  $<HTMLSelectElement>("case").querySelector("option[value=live]")?.remove();
+  $<HTMLSelectElement>("case").value = c.id;
   const loading = $("loading");
   loading.classList.remove("done", "err");
   loading.querySelector("b")!.textContent = "Loading the graph";

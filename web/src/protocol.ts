@@ -9,6 +9,10 @@ export type Request =
    * `site` the absolute URL of the site root (where queries.json lives).
    */
   | { id: number; op: "load"; caseId: string; base: string; builtAt: string; site: string }
+  /** Load rows built in the page (live mode) into a fresh in-memory store, kept apart from the case store. */
+  | { id: number; op: "loadLive"; nodes: Row[]; rels: Row[]; builtAt: string }
+  /** Switch which store the queries run on. */
+  | { id: number; op: "use"; which: "case" | "live" }
   /** Run a named query (from queries.json) or raw Cypher, read-only. */
   | { id: number; op: "query"; name?: string; cypher?: string; params?: Params };
 

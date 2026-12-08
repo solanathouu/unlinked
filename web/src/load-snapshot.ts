@@ -95,11 +95,15 @@ function batches<T>(rows: T[]): T[][] {
 
 /** Loads a snapshot into an empty store inside one transaction, then indexes it. */
 export async function loadSnapshot(db: RelateDb, base: string, builtAt: string, phase: (p: string) => void = () => {}) {
-  const exec = execOn(db);
   phase("Downloading the graph snapshot");
   if (!snapshots.has(base)) snapshots.set(base, fetchSnapshot(base));
   const { nodes, rels } = await snapshots.get(base)!;
+  loadRows(db, nodes, rels, builtAt, phase);
+}
 
+/** Loads snapshot rows (the JSONL lines as objects) into an empty store, then indexes it. */
+export function loadRows(db: RelateDb, nodes: Line[], rels: Line[], builtAt: string, phase: (p: string) => void = () => {}) {
+  const exec = execOn(db);
   phase(`Loading ${nodes.length.toLocaleString("en-US")} nodes into Relate`);
   const nid = new Map<string, number>();
   db.begin();

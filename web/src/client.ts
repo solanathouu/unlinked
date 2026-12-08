@@ -51,6 +51,16 @@ export function loadCase(caseId: string, base: string, builtAt: string, site: st
   return call<LoadResult>({ op: "load", caseId, base, builtAt, site });
 }
 
+/** Loads live-mode rows into a fresh in-memory store in the worker and makes it the active one. */
+export function loadLiveRows(nodes: Record<string, unknown>[], rels: Record<string, unknown>[], builtAt: string): Promise<LoadResult> {
+  return call<LoadResult>({ op: "loadLive", nodes, rels, builtAt });
+}
+
+/** Makes the case store (or the live store) the one queries run on. */
+export function useStore(which: "case" | "live"): Promise<LoadResult> {
+  return call<LoadResult>({ op: "use", which });
+}
+
 /** Runs a named query (queries/<name>.cypher) read-only on the loaded case. */
 export function runQuery(name: string, params: Params = {}): Promise<QueryResult> {
   return call<QueryResult>({ op: "query", name, params });

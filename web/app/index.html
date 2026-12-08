@@ -98,13 +98,20 @@
   </div>
   <div class="pp-col live">
     <h3>Try your own pair, live from OpenAlex</h3>
-    <p>Any two topics, fetched from OpenAlex in this tab, built into a fresh Relate store, ranked with the same named queries. No key needed for a capped sample; your own OpenAlex key (kept in this browser) lifts the cap.</p>
+    <p>Any two topics, fetched from OpenAlex in this tab, built into a fresh Relate store with the pipeline's own rules, ranked by the same named queries. Without a key: a random sample of up to 1,000 works per topic. Your own OpenAlex key, kept in this browser, raises it to 4,000.</p>
     <label><span>Topic A</span><input id="lv-a" type="text" placeholder="e.g. raynaud"></label>
     <label><span>Topic C</span><input id="lv-c" type="text" placeholder="e.g. fish oil"></label>
-    <label><span>Graph as of</span><input id="lv-year" type="number" min="1950" max="2026" value="1985"></label>
-    <div class="examples"><button class="linkish" id="lv-ex1">Swanson pair, re-fetched live (as of 1985)</button><button class="linkish" id="lv-ex2">Data center and waste heat, today</button></div>
-    <div class="acts"><button class="btn small" id="lv-go" disabled>Fetch and rank</button></div>
-    <p class="lv-status" id="lv-status">Being wired to the live snapshot builder (core/live-snapshot.ts). Not available in this build yet.</p>
+    <div class="lv-row">
+      <label><span>Graph as of</span><input id="lv-year" type="number" min="1950" max="2026" value="1985"></label>
+      <fieldset><legend>Terms</legend>
+        <label class="rd"><input type="radio" name="lv-src" id="lv-src-mesh" checked> MeSH (biomedical, any year)</label>
+        <label class="rd"><input type="radio" name="lv-src" id="lv-src-keywords"> OpenAlex keywords (any field, present day only)</label>
+      </fieldset>
+    </div>
+    <label><span>OpenAlex key (optional, stays in this browser)</span><input id="lv-key" type="password" autocomplete="off" placeholder="none: keyless sample"></label>
+    <div class="examples"><span>One click:</span><button class="linkish" id="lv-ex1">Swanson's pair, re-fetched live as of 1985</button><button class="linkish" id="lv-ex2">Data center and waste heat, today</button></div>
+    <div class="acts"><button class="btn small" id="lv-go">Fetch and rank</button></div>
+    <p class="lv-status" id="lv-status" aria-live="polite"></p>
   </div>
   <button class="x" id="pp-close" aria-label="Close">Close</button>
 </section>

@@ -2,7 +2,7 @@
 // A case snapshot is fetched once and loaded in memory; an OPFS copy (written by persist.worker.ts)
 // reopens instantly on later visits. Every query the page shows runs here, read-only.
 import { isWasmTrap } from "@relate/relate-wasm/trap.js";
-import { counts, dropStaleStores, ensureIndexes, initWasm, isComplete, loadSnapshot, RELATE_VERSION, RelateDb, storeKey } from "./load-snapshot.ts";
+import { counts, dropStaleStores, ensureIndexes, initWasm, isComplete, loadRows, loadSnapshot, RELATE_VERSION, RelateDb, storeKey } from "./load-snapshot.ts";
 import type { LoadResult, Params, QueryResult, Request, Response } from "./protocol.ts";
 
 const ctx = self as unknown as {
@@ -10,7 +10,9 @@ const ctx = self as unknown as {
   onmessage: ((ev: MessageEvent<Request>) => void) | null;
 };
 
-let db: RelateDb | undefined;
+let db: RelateDb | undefined; // the store queries run on
+let caseDb: RelateDb | undefined;
+let liveDb: RelateDb | undefined;
 let trapped = false;
 const ROW_CAP = 500;
 
@@ -37,10 +39,11 @@ async function load(caseId: string, base: string, builtAt: string): Promise<Load
   const t0 = performance.now();
   await initWasm();
   const key = storeKey(caseId, builtAt);
-  if (db) {
-    db.free(); // releases the OPFS handles of the previous case
-    db = undefined;
+  if (caseDb) {
+    caseDb.free(); // releases the OPFS handles of the previous case
+    caseDb = undefined;
   }
+  db = undefined;
   let source: LoadResult["source"] = "network";
   let storage: LoadResult["storage"] = "memory";
   let persistKey: string | undefined;
@@ -63,9 +66,21 @@ async function load(caseId: string, base: string, builtAt: string): Promise<Load
     db = new RelateDb();
     await loadSnapshot(db, base, builtAt, (text) => ctx.postMessage({ type: "phase", text }));
   }
+  caseDb = db;
   const c = counts(db);
   void dropStaleStores(key);
   return { caseId, source, storage, nodes: c.nodes, relationships: c.relationships, ms: Math.round(performance.now() - t0), persistKey, relateVersion: RELATE_VERSION };
+}
+
+async function loadLive(nodes: Record<string, unknown>[], rels: Record<string, unknown>[], builtAt: string): Promise<LoadResult> {
+  const t0 = performance.now();
+  await initWasm();
+  liveDb?.free();
+  liveDb = new RelateDb();
+  loadRows(liveDb, nodes, rels, builtAt, (text) => ctx.postMessage({ type: "phase", text }));
+  db = liveDb;
+  const c = counts(liveDb);
+  return { caseId: "live", source: "network", storage: "memory", nodes: c.nodes, relationships: c.relationships, ms: Math.round(performance.now() - t0), relateVersion: RELATE_VERSION };
 }
 
 async function query(name: string | undefined, cypher: string | undefined, params: Params = {}): Promise<QueryResult> {
@@ -89,7 +104,10 @@ ctx.onmessage = async (ev) => {
   try {
     if (trapped) throw new Error("The graph engine stopped after an internal error. Reload the page.");
     if (msg.op === "load") site = msg.site;
-    const value = msg.op === "load" ? await load(msg.caseId, msg.base, msg.builtAt) : await query(msg.name, msg.cypher, msg.params);
+    const value = msg.op === "load" ? await load(msg.caseId, msg.base, msg.builtAt)
+      : msg.op === "loadLive" ? await loadLive(msg.nodes, msg.rels, msg.builtAt)
+      : msg.op === "use" ? ((db = msg.which === "live" ? liveDb : caseDb), { caseId: msg.which, source: "network", storage: "memory", nodes: 0, relationships: 0, ms: 0, relateVersion: RELATE_VERSION } as LoadResult)
+      : await query(msg.name, msg.cypher, msg.params);
     reply = { id: msg.id, ok: true, value };
   } catch (e) {
     if (isWasmTrap(e)) trapped = true;
