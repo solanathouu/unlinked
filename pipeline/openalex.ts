@@ -43,6 +43,8 @@ export class OpenAlexClient {
   cacheDir: string;
   apiKey: string | undefined;
   stats: ClientStats = { calls: 0, cacheHits: 0, costUsd: 0 };
+  /** Key balance reported by the last live response (x-ratelimit-remaining-usd), if any. */
+  remainingUsd: number | null = null;
   log: (line: string) => void;
 
   constructor(opts: { cacheDir: string; apiKey?: string; log?: (line: string) => void }) {
@@ -79,6 +81,8 @@ export class OpenAlexClient {
       const res = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
       this.stats.calls++;
       const header = res.headers.get("x-ratelimit-cost-usd");
+      const rem = res.headers.get("x-ratelimit-remaining-usd");
+      if (rem !== null) this.remainingUsd = Number(rem);
       // Billed cost from the header; a refused call (429) without the header is not billed.
       this.stats.costUsd += header !== null ? Number(header) : !res.ok ? 0 : isSearch(params) ? 0.001 : 0.0001;
       if (res.ok) {
@@ -95,6 +99,22 @@ export class OpenAlexClient {
       const text = (await res.text()).slice(0, 300);
       throw new Error(`OpenAlex ${res.status} for ${JSON.stringify(sorted)}: ${text}`);
     }
+  }
+
+  /** Live key balance via one uncached list call ($0.0001). */
+  async liveRemainingUsd(): Promise<number | null> {
+    if (!this.apiKey) return null;
+    const url = new URL(BASE);
+    url.searchParams.set("filter", "publication_year:1985");
+    url.searchParams.set("per-page", "1");
+    url.searchParams.set("select", "id");
+    url.searchParams.set("api_key", this.apiKey);
+    const res = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
+    this.stats.calls++;
+    this.stats.costUsd += Number(res.headers.get("x-ratelimit-cost-usd") ?? 0);
+    const rem = res.headers.get("x-ratelimit-remaining-usd");
+    this.remainingUsd = rem === null ? null : Number(rem);
+    return this.remainingUsd;
   }
 
   async count(filter: string): Promise<number> {

@@ -25,6 +25,10 @@ const argv = process.argv.slice(2);
 const flag = (name: string) => { const i = argv.indexOf(name); return i < 0 ? null : argv.splice(i, name === "--plan" ? 1 : 2)[name === "--plan" ? 0 : 1]; };
 const method = (flag("--method") ?? "v2") as RetrievalMethod;
 const planOnly = flag("--plan") !== null;
+// --case-cap <usd>: per-case cost cap (protocol: estrogen / Alzheimer <= 0.25).
+// --lane-cap <usd>: stop when this run would spend more than this (live key balance checked).
+const caseCap = flag("--case-cap");
+const laneCap = flag("--lane-cap");
 if (!planOnly) { try { process.loadEnvFile(`${ROOT}.env`); } catch { /* no .env: cache-only build */ } }
 const client = new OpenAlexClient({ cacheDir: `${ROOT}data/raw`, apiKey: planOnly ? undefined : process.env.OPENALEX_API_KEY, log });
 
@@ -52,7 +56,15 @@ for (const c of cases) {
     }
     continue;
   }
-  const corpus = await buildCorpus(c, client, budget, log, { method, treePath });
+  const guard = async (stage: string, estimateUsd: number) => {
+    const live = await client.liveRemainingUsd();
+    const spent = client.stats.costUsd;
+    log(`  [guard] ${stage}: est. $${estimateUsd.toFixed(3)}, spent this run $${spent.toFixed(4)}, key balance $${live ?? "unknown"}`);
+    if (live !== null && estimateUsd > live) throw new Error(`key balance $${live} < estimate $${estimateUsd.toFixed(3)} for ${stage}`);
+    if (laneCap !== null && spent + estimateUsd > Number(laneCap)) throw new Error(`lane cap $${laneCap} would be exceeded at ${stage}`);
+  };
+  await guard("A, C, background literatures", 0);
+  const corpus = await buildCorpus(c, client, budget, log, { method, treePath, guard, caseCapUsd: caseCap === null ? undefined : Number(caseCap) });
   const cov = coverage(corpus);
   log(`  works: ${corpus.works.length}; background works with MeSH <= ${c.cutoff_year}: ${corpus.background.n}`);
   for (const [lit, v] of Object.entries(cov)) {

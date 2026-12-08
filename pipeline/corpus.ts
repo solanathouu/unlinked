@@ -153,11 +153,18 @@ export function backgroundAsOf(bgWorks: OAWork[], ex: TermExtractor, year: numbe
  * is fetched completely.
  */
 export type RetrievalMethod = "v2" | "v3";
-export type CorpusOpts = { method?: RetrievalMethod; treePath?: string; dryRun?: boolean };
+export type CorpusOpts = {
+  method?: RetrievalMethod; treePath?: string; dryRun?: boolean;
+  /** Per-case cap (USD): stop before the B literatures if spent + estimate exceeds it. */
+  caseCapUsd?: number;
+  /** Live key balance check before each fetch batch; throws when the batch cannot fit. */
+  guard?: (stage: string, estimateUsd: number) => Promise<void>;
+};
 export type ExpansionPlan = { method: RetrievalMethod; b: { id: string; name: string; count: number | null; pages: number | null; skipped?: string }[]; morePages: number | null; estimateUsd: number | null; uncachedCounts: number };
 
 export async function buildCorpus(c: CaseDef, client: OpenAlexClient, budget: Budget, log: (s: string) => void, opts: CorpusOpts = {}): Promise<Corpus & { plan: ExpansionPlan }> {
   const method = opts.method ?? "v2";
+  const caseStart = client.stats.costUsd;
   const bgWorks = await fetchBackground(client, c.cutoff_year);
   const base = RETRIEVAL.baseFilter;
   const filters: Record<string, string> = {
@@ -231,6 +238,11 @@ export async function buildCorpus(c: CaseDef, client: OpenAlexClient, budget: Bu
     return { caseId: c.id, works: [], names: ex.names, kinds: ex.kinds, background: bg0, expanded: [], filters, bStepCostUsd: 0, plan };
   }
   log(`  full B literatures: ${plans.filter((p) => !p.skipped).length} of ${plans.length} B terms under ${RETRIEVAL.bMaxWorks} works; ${remaining} more pages, est. <= $${estimate.toFixed(3)} if uncached (first pages: $${firstPagesCost.toFixed(3)}; step so far $${budget.bStepUsd.toFixed(3)} of $${budget.capUsd})`);
+  const caseSpent = client.stats.costUsd - caseStart;
+  if (opts.caseCapUsd !== undefined && caseSpent + estimate > opts.caseCapUsd) {
+    throw new Error(`case cap: spent $${caseSpent.toFixed(4)} + B estimate $${estimate.toFixed(3)} > $${opts.caseCapUsd}; stopping before the B literatures`);
+  }
+  await opts.guard?.("B literatures", estimate);
   if (budget.bStepUsd + firstPagesCost + estimate > budget.capUsd) {
     throw new Error(`B literature step would exceed the $${budget.capUsd} cap (protocol ${method}); stopping`);
   }
