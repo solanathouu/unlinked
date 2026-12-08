@@ -1,5 +1,13 @@
 # Unlinked
 
+**Goal: WIN the hackathon.** The best possible project under every constraint: the official rubric (Relate usage and ease of running 30, functionality 25, usefulness 20, README 15, creativity 10), runnable by a judge with nothing installed, an honest measured evaluation, and the deadline. Every decision is checked against this goal.
+
+**Alignment checkpoints (Nathan's rule).** At each one, show Nathan the artifact itself (numbers, a screenshot or a local page, never just a file name), in French, short, and wait for his OK before starting the work that depends on it. Keep advancing the independent lanes meanwhile; at night, queue the checkpoint for the morning instead of stalling.
+1. After G1 (Swanson replay): ranked bridges and paths as they will appear, plus what the eval will measure. OK unlocks the benchmark scale-up.
+2. Before building the app surface: the demo storyboard in 5-6 beats as a spectator sees it, plus the `/taste` direction (blind-judged mockup screenshot). OK unlocks the web build.
+3. After the app works end to end (G3): screen recording or screenshots of the full demo path. OK unlocks agent layer polish and the video.
+4. Before submission: README, video and Devpost text. OK = Nathan submits.
+
 Hackathon "Relate by Neo4j" (Devpost). Deadline: Friday 11 Dec 2026, 6 PM PST = Saturday 12 Dec, 03:00 Paris. Target: Nathan submits Friday 22:00 Paris.
 
 Unlinked finds hidden connections between scientific literatures that never cite each other (Swanson's literature-based discovery, ABC model), on a Relate graph built from OpenAlex, with calibrated confidence and a time machine that proves it would have predicted real discoveries.
