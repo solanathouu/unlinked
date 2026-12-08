@@ -19,7 +19,7 @@ const mk = (s: number): CalibratedModel => ({
 });
 const bundle: ModelBundle = {
   name: "test", version: "0", trained_on: "toy", calibration: "platt",
-  main: mk(1), replicates: Array.from({ length: 50 }, (_, r) => mk(0.8 + (r % 5) * 0.1)), level: 0.9, abstain_width: 0.2,
+  main: mk(1), replicates: Array.from({ length: 50 }, (_, r) => mk(0.8 + (r % 5) * 0.1)), level: 0.9, abstain_scale: "absolute", abstain_width: 0.2,
 };
 
 test("pair interval is deterministic and ordered", () => {
@@ -27,7 +27,8 @@ test("pair interval is deterministic and ordered", () => {
   const a = pairInterval(g, 0, 1, bundle, h);
   const b = pairInterval(g, 0, 1, bundle, h);
   assert.deepEqual(a, b);
-  assert.ok(a.lo <= a.hi);
+  assert.ok(a.lo <= a.p && a.p <= a.hi, "centred interval contains p");
+  assert.ok(a.raw_lo <= a.raw_hi);
   assert.ok(a.p > 0 && a.p < 1);
   assert.equal(a.p, scorePair(g, 0, 1, bundle.main));
   assert.equal(a.abstain, a.hi - a.lo > 0.2);

@@ -76,7 +76,7 @@ log("features computed");
 
 // ---------- models ----------
 const fits = Object.fromEntries(
-  (["full", "no_path", "no_idf"] as const).map((name) => [name, fitCalibrated(FEATURE_SETS[name], rawTr, setTr.y, rawVa, setVa.y, setVa.w)]),
+  (["full", "no_path", "no_idf", "full_cos"] as const).map((name) => [name, fitCalibrated(FEATURE_SETS[name], rawTr, setTr.y, rawVa, setVa.y, setVa.w)]),
 );
 const models: Record<string, CalibratedModel> = Object.fromEntries(Object.entries(fits).map(([k, v]) => [k, v.model]));
 // baselines: raw score for ranking, Platt on validation for calibration
@@ -88,7 +88,7 @@ log(`models fitted: calibration full=${fits.full.calibration} (validation Platt 
 
 function scorersFor(raw: Float64Array): Scorer[] {
   const out: Scorer[] = [];
-  for (const name of ["full", "no_path", "no_idf"]) {
+  for (const name of ["full", "no_path", "no_idf", "full_cos"]) {
     const s = logits(models[name], raw);
     out.push({ name, scores: s, probs: calibrated(models[name], s) });
   }
@@ -106,6 +106,9 @@ const scTe = scorersFor(rawTe);
 const diffs: Array<[string, string]> = BASELINES.map((b) => ["full", b] as [string, string]).concat([
   ["full", "no_path"],
   ["full", "no_idf"],
+  ["full_cos", "full"],
+  ["full_cos", "cosine"],
+  ["full_cos", "pa"],
 ]);
 const natural = evaluateSet(scTe, natTest.set.y, natTest.set.w, makeRng(SEED + 3), B, { pr: true, diffs });
 phase("test_natural_bootstrap");
@@ -113,7 +116,7 @@ log(`natural test: full AUC ${natural.by_scorer.full.roc_auc.value.toFixed(4)}, 
 
 // reliability bins (point estimates) for the full model and the uncalibrated variant
 const reliabilityFull = reliability(scTe[0].probs!, natTest.set.y, natTest.set.w);
-const reliabilityRaw = reliability(scTe[3].probs!, natTest.set.y, natTest.set.w);
+const reliabilityRaw = reliability(scTe.find((x) => x.name === "full_uncalibrated")!.probs!, natTest.set.y, natTest.set.w);
 
 // ---------- test: hard set ----------
 const scHard = scorersFor(rawHard).filter((s) => s.name !== "full_uncalibrated");
@@ -149,7 +152,7 @@ for (let k = 0; k < 4; k++) {
     .map((s) => ({ name: s.name, scores: Float64Array.from(idx, (i) => s.scores[i]) }));
   const m = evaluateSet(sc, y, new Float64Array(idx.length).fill(1), makeRng(SEED + 10 + k), B, {
     pr: false,
-    diffs: BASELINES.map((b) => ["full", b] as [string, string]),
+    diffs: BASELINES.map((b) => ["full", b] as [string, string]).concat([["full_cos", "cosine"]]),
   });
   degreeBins.push({ bin: label, n_pairs: idx.length, n_pos: npos, metrics: m });
 }
@@ -165,7 +168,7 @@ for (const [u, v] of test.positives) {
   posBySource.get(u)!.add(v);
   posBySource.get(v)!.add(u);
 }
-const openNames = ["full", "no_path", "no_idf", ...BASELINES];
+const openNames = ["full", "no_path", "no_idf", "full_cos", ...BASELINES];
 const rr: Record<string, number[]> = Object.fromEntries(openNames.map((n) => [n, []]));
 const hit: Record<string, number[]> = Object.fromEntries(openNames.map((n) => [n, []]));
 let candidatesTotal = 0;
@@ -241,26 +244,30 @@ function abstentionSample(s: PairSet, rng: Rng): { set: PairSet; note: string } 
 const bundleNoAbstain: ModelBundle = {
   name: "unlinked-logreg",
   version: "1",
-  trained_on: `benchmark corpus, graph < ${T_TRAIN}, labels ${T_TRAIN}..${T_TRAIN + 4}`,
+  trained_on: `benchmark corpus (headache, pain and peripheral nerve MeSH graph), graph < ${T_TRAIN}, labels ${T_TRAIN}..${T_TRAIN + 4}`,
   calibration: fits.full.calibration,
   main: models.full,
   replicates,
   level: 0.9,
+  abstain_scale: "logit",
   abstain_width: Infinity,
 };
 
 function intervalsFor(g: CoGraph, s: PairSet) {
   const hist = weightHistograms(g);
-  const p = new Float64Array(s.y.length);
-  const width = new Float64Array(s.y.length);
-  let inside = 0;
-  for (let i = 0; i < s.y.length; i++) {
+  const n = s.y.length;
+  const p = new Float64Array(n);
+  const widthAbsRaw = new Float64Array(n); // pre-registered: raw hi - lo
+  const widthLogit = new Float64Array(n); // amendment A1
+  let rawExcludes = 0;
+  for (let i = 0; i < n; i++) {
     const r = pairInterval(g, s.u[i], s.v[i], bundleNoAbstain, hist, SEED);
     p[i] = r.p;
-    width[i] = r.hi - r.lo;
-    if (r.p >= r.lo && r.p <= r.hi) inside++;
+    widthAbsRaw[i] = r.raw_hi - r.raw_lo;
+    widthLogit[i] = r.width_logit;
+    if (r.p < r.raw_lo || r.p > r.raw_hi) rawExcludes++;
   }
-  return { p, width, pInsideShare: inside / s.y.length };
+  return { p, widthAbsRaw, widthLogit, rawExcludesShare: rawExcludes / n };
 }
 
 function retainedMetrics(p: Float64Array, width: Float64Array, s: PairSet, w: number) {
@@ -307,19 +314,35 @@ const widthGrid = (width: Float64Array, s: PairSet): number[] => {
   return Array.from(new Set(out)).sort((a, b) => a - b);
 };
 
+const quant = (x: Float64Array, q: number) => {
+  const v = Array.from(x).sort((a, b) => a - b);
+  return v[Math.floor(q * (v.length - 1))];
+};
 const valSample = abstentionSample(setVa, makeRng(SEED + 9));
 const valInt = intervalsFor(train.g, valSample.set);
-const valCurve = widthGrid(valInt.width, valSample.set).map((w) => retainedMetrics(valInt.p, valInt.width, valSample.set, w));
-const eligibleW = valCurve.filter((r) => r.coverage >= 0.8);
-const chosen = eligibleW.reduce((a, b) => (b.pr_auc > a.pr_auc ? b : a), eligibleW[0]);
-const wStar = chosen.width_threshold;
 const testSample = abstentionSample(natTest.set, makeRng(SEED + 11));
 const testInt = intervalsFor(test.g, testSample.set);
-const testCurve = widthGrid(testInt.width, testSample.set).map((w) => retainedMetrics(testInt.p, testInt.width, testSample.set, w));
-const testAtWStar = retainedMetrics(testInt.p, testInt.width, testSample.set, wStar);
-const widthsSorted = Array.from(testInt.width).sort((a, b) => a - b);
+function abstentionRule(scale: "absolute" | "logit") {
+  const wv = scale === "absolute" ? valInt.widthAbsRaw : valInt.widthLogit;
+  const wt = scale === "absolute" ? testInt.widthAbsRaw : testInt.widthLogit;
+  const valCurve = widthGrid(wv, valSample.set).map((w) => retainedMetrics(valInt.p, wv, valSample.set, w));
+  const ok = valCurve.filter((r) => r.coverage >= 0.8);
+  const chosen = ok.reduce((a, b) => (b.pr_auc > a.pr_auc ? b : a), ok[0]);
+  return {
+    scale,
+    validation_curve: valCurve,
+    chosen_on_validation: chosen,
+    width_threshold: chosen.width_threshold,
+    test_curve: widthGrid(wt, testSample.set).map((w) => retainedMetrics(testInt.p, wt, testSample.set, w)),
+    test_at_threshold: retainedMetrics(testInt.p, wt, testSample.set, chosen.width_threshold),
+    test_width_quantiles: { p10: quant(wt, 0.1), p50: quant(wt, 0.5), p90: quant(wt, 0.9) },
+  };
+}
+const ruleAbs = abstentionRule("absolute");
+const ruleLogit = abstentionRule("logit");
+const exported = ruleLogit.chosen_on_validation.pr_auc >= ruleAbs.chosen_on_validation.pr_auc ? ruleLogit : ruleAbs;
 phase("intervals_and_abstention");
-log(`abstention: w* = ${wStar.toFixed(4)}, test coverage ${testAtWStar.coverage.toFixed(3)}`);
+log(`abstention: absolute w* ${ruleAbs.width_threshold.toExponential(2)} keeps ${ruleAbs.test_at_threshold.positives_retained} positives; logit w* ${ruleLogit.width_threshold.toFixed(3)} keeps ${ruleLogit.test_at_threshold.positives_retained}`);
 
 // ---------- Relate cross-check ----------
 const rngRel = makeRng(SEED + 12);
@@ -401,23 +424,21 @@ const result = {
   open_discovery: open,
   reliability: { full: reliabilityFull, full_uncalibrated: reliabilityRaw },
   abstention: {
-    interval: `90% percentile interval over ${N_REPLICATES} replicates (model refit + Poisson evidence resampling)`,
+    interval: `90% percentile interval over ${N_REPLICATES} replicates (model refit + Poisson evidence resampling), centred on p on the logit scale (amendment A1)`,
     validation_sample: valSample.note,
-    validation_curve: valCurve,
-    chosen_on_validation: chosen,
-    width_threshold: wStar,
     test_sample: testSample.note,
-    test_curve: testCurve,
-    test_at_threshold: testAtWStar,
-    test_width_quantiles: { p10: widthsSorted[Math.floor(0.1 * (widthsSorted.length - 1))], p50: widthsSorted[Math.floor(0.5 * (widthsSorted.length - 1))], p90: widthsSorted[Math.floor(0.9 * (widthsSorted.length - 1))] },
-    test_point_inside_interval_share: testInt.pInsideShare,
+    raw_interval_excludes_point_share_test: testInt.rawExcludesShare,
+    raw_interval_excludes_point_share_validation: valInt.rawExcludesShare,
+    preregistered_absolute: ruleAbs,
+    amendment_logit: ruleLogit,
+    exported_rule: exported.scale,
   },
   relate_check: relate,
   timings_seconds: { ...timings, total: (Date.now() - t0) / 1000 },
 };
 mkdirSync("eval/results", { recursive: true });
 writeFileSync("eval/results/benchmark-T2015.json", JSON.stringify(result, null, 1) + "\n");
-const bundle: ModelBundle = { ...bundleNoAbstain, abstain_width: wStar };
+const bundle: ModelBundle = { ...bundleNoAbstain, abstain_scale: exported.scale, abstain_width: exported.width_threshold };
 writeFileSync("eval/results/model.json", JSON.stringify(bundle) + "\n");
 writeReport(result, "eval/results/REPORT.md");
 log(`wrote eval/results/benchmark-T2015.json, model.json, REPORT.md in ${((Date.now() - t0) / 1000).toFixed(1)} s`);

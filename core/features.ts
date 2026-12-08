@@ -179,6 +179,8 @@ export function pairFeatures(
 /** Feature sets used by the models, as column indices into the raw feature vector. */
 export const FEATURE_SETS: Record<string, FeatureName[]> = {
   full: ["cn", "jaccard", "aa", "ra", "pa", "wl_max", "wl_sum", "support", "deg_min", "deg_max"],
+  // post hoc variant (protocol amendment A1): registered features + vector similarity
+  full_cos: ["cn", "jaccard", "aa", "ra", "pa", "wl_max", "wl_sum", "support", "deg_min", "deg_max", "cosine"],
   no_path: ["deg_min", "deg_max"],
   no_idf: ["cn", "jaccard", "aa", "ra", "pa", "wl_max_noidf", "wl_sum_noidf", "support", "deg_min", "deg_max"],
 };

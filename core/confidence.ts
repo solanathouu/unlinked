@@ -24,7 +24,8 @@ export interface ModelBundle {
   main: CalibratedModel;
   replicates: CalibratedModel[];
   level: number; // 0.9
-  abstain_width: number; // abstain when hi - lo > abstain_width
+  abstain_scale: "absolute" | "logit"; // which width the abstention rule reads
+  abstain_width: number; // abstain when the width on that scale exceeds this
 }
 
 const raw = new Float64Array(NF);
@@ -73,10 +74,20 @@ function resampleDeg(g: CoGraph, hist: Int32Array, x: number, rng: Rng): number 
 
 export interface PairScore {
   p: number;
-  lo: number;
+  lo: number; // interval centred on p on the logit scale (protocol amendment A1)
   hi: number;
   abstain: boolean;
+  raw_lo: number; // uncentred replicate percentiles
+  raw_hi: number;
+  width_logit: number; // logit(raw_hi) - logit(raw_lo)
 }
+
+const EPS = 1e-9;
+const lg = (x: number): number => {
+  const c = Math.min(1 - EPS, Math.max(EPS, x));
+  return Math.log(c / (1 - c));
+};
+const sg = (z: number): number => 1 / (1 + Math.exp(-z));
 
 /**
  * Calibrated probability of the pair with its interval. `hist` = weightHistograms(g), computed once per graph.
@@ -132,7 +143,12 @@ export function pairInterval(
   }
   reps.sort();
   const a = (1 - bundle.level) / 2;
-  const lo = quantile(reps, a);
-  const hi = quantile(reps, 1 - a);
-  return { p, lo, hi, abstain: hi - lo > bundle.abstain_width };
+  const rawLo = quantile(reps, a);
+  const rawHi = quantile(reps, 1 - a);
+  const med = quantile(reps, 0.5);
+  const lo = sg(lg(p) + lg(rawLo) - lg(med));
+  const hi = sg(lg(p) + lg(rawHi) - lg(med));
+  const widthLogit = lg(rawHi) - lg(rawLo);
+  const width = bundle.abstain_scale === "logit" ? widthLogit : hi - lo;
+  return { p, lo, hi, abstain: width > bundle.abstain_width, raw_lo: rawLo, raw_hi: rawHi, width_logit: widthLogit };
 }
