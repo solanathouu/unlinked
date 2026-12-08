@@ -1,16 +1,17 @@
 // Unlinked command line, the entry of `npx github:solanathouu/unlinked` (through bin/unlinked.js).
 //   swanson [case ...]                  replay Swanson's closed discoveries from the stores
 //   query <case> <name> key=value ...   run a named query from queries/ and print its Cypher
-//   search <case> "text" [year=Y]       hybrid search: full-text + graph proximity, fused by rank
+//   search <case> "text" [year=Y]       hybrid search over works: vector + full-text, fused by rank
 //   store [case ...]                    (re)build data/<case>.rl from the committed snapshot
 //   mcp [case]                          build the store and print the Relate MCP commands
 // No API key and no network: every command reads the committed snapshots in data/snapshots/.
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { CASES, getCase } from "../pipeline/cases.ts";
 import type { CaseDef } from "../pipeline/cases.ts";
-import { Database, writeStore } from "../pipeline/graph.ts";
+import { openStore, storeFromSnapshot } from "../pipeline/store.ts";
+import { MODEL, loadEmbedder } from "../pipeline/embedder.ts";
 import { QUERIES_DIR, loadQuery, runQuery } from "../pipeline/discovery.ts";
 import { graphFromStore, replayCase } from "../pipeline/replay.ts";
 import { countUpTo, wilson } from "../pipeline/stats.ts";
@@ -19,40 +20,23 @@ const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const rel = (p: string) => p.replace(ROOT, "");
 const err = (s: string) => process.stderr.write(s + "\n");
 
-/** Build the compact store data/<case>.rl from the committed snapshot (same as `node pipeline/cli.ts store`). */
-function buildStore(caseId: string): string {
-  const dir = `${ROOT}data/snapshots/${caseId}`;
-  if (!existsSync(`${dir}/nodes.jsonl`)) throw new Error(`no snapshot for ${caseId}`);
-  const lines = (f: string) => readFileSync(`${dir}/${f}`, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
-  const nodes = lines("nodes.jsonl"), rels = lines("rels.jsonl");
-  const path = `${ROOT}data/${caseId}.rl`;
-  const { db, conn } = writeStore(path, {
-    terms: nodes.filter((n) => n.label === "Term"),
-    works: nodes.filter((n) => n.label === "Work"),
-    mentions: rels.filter((r) => r.type === "MENTIONS"),
-    edges: rels.filter((r) => r.type === "CO_OCCURS"),
-  });
-  conn.close();
-  db.close();
-  return path;
-}
-
+/** The compact store data/<case>.rl, (re)built from the committed snapshot when missing or older than it. */
 function compactPath(caseId: string): string {
   const path = `${ROOT}data/${caseId}.rl`;
-  if (!existsSync(path)) {
+  const snap = `${ROOT}data/snapshots/${caseId}/`;
+  const newest = Math.max(...["nodes.jsonl", "rels.jsonl", "embeddings.bin"].filter((f) => existsSync(snap + f)).map((f) => statSync(snap + f).mtimeMs));
+  if (!existsSync(path) || statSync(path).mtimeMs < newest) {
     const t = Date.now();
-    buildStore(caseId);
+    storeFromSnapshot(caseId);
     err(`built ${rel(path)} from data/snapshots/${caseId}/ in ${((Date.now() - t) / 1000).toFixed(1)} s`);
   }
   return path;
 }
 
-/** The full store data/raw/<case>-full.rl when `npm run build:data` made one, else the compact store. */
-function openStore(caseId: string) {
-  const full = `${ROOT}data/raw/${caseId}-full.rl`;
-  const path = existsSync(full) ? full : compactPath(caseId);
-  const db = Database.open(path, { readOnly: true });
-  return { db, conn: db.connect(), kind: path === full ? "full" : "compact", path: rel(path) };
+/** Every command reads the compact store, the same file the MCP server serves. */
+function open(caseId: string) {
+  compactPath(caseId);
+  return openStore(caseId, { compact: true });
 }
 
 /** Cases with a committed snapshot (a case can be defined in pipeline/cases.ts before it is built). */
@@ -77,7 +61,7 @@ const pct = (x: number) => `${(100 * x).toFixed(1)}%`;
 const ci = ([lo, hi]: [number, number]) => `[${pct(lo)}, ${pct(hi)}]`;
 
 function swanson(c: CaseDef) {
-  const { db, conn, kind, path } = openStore(c.id);
+  const { db, conn, kind, path } = open(c.id);
   const g = graphFromStore(conn);
   const r = replayCase(c, conn, g);
   const v = r.variants[r.frozen.name as "v2" | "v2c"];
@@ -110,18 +94,13 @@ function swanson(c: CaseDef) {
   db.close();
 }
 
-function searchCypher(): string {
-  const shared = `${QUERIES_DIR}hybrid-search.cypher`;
-  return readFileSync(existsSync(shared) ? shared : `${ROOT}mcp/hybrid-search.cypher`, "utf8");
-}
-
 function usage(code: number): never {
   const cases = BUILT.map((c) => c.id).join(", ");
   const queries = readdirSync(QUERIES_DIR).filter((f) => f.endsWith(".cypher")).map((f) => f.replace(".cypher", "")).join(", ");
   err(`usage: unlinked <command>
   swanson [case ...]                  replay Swanson's discoveries (closed bridges, Wilson intervals, ranks)
   query <case> <query> key=value ...  run a named query and print its Cypher
-  search <case> "text" [year=Y]       hybrid search (full-text + graph proximity to the case's A term)
+  search <case> "text" [year=Y]       hybrid search over works (vector + full-text, as of the year)
   store [case ...]                    build the Relate stores data/<case>.rl from the snapshots
   mcp [case]                          build the store and print the read-only Relate MCP commands
 cases: ${cases}
@@ -135,14 +114,14 @@ if (cmd === "swanson") {
 } else if (cmd === "store") {
   for (const id of args.length ? args : BUILT.map((c) => c.id)) {
     const t = Date.now();
-    const path = buildStore(getCase(id).id);
+    const path = storeFromSnapshot(getCase(id).id);
     console.log(`${rel(path)} (${((Date.now() - t) / 1000).toFixed(1)} s)`);
   }
 } else if (cmd === "query") {
   const [caseId, name, ...kv] = args;
   if (!caseId || !name) usage(2);
   const params = parseParams(kv);
-  const { db, conn, path } = openStore(getCase(caseId).id);
+  const { db, conn, path } = open(getCase(caseId).id);
   const rows = runQuery(conn, name, params);
   for (const r of rows) console.log(JSON.stringify(r));
   err(`\n${rows.length} rows from ${path}. The Cypher (queries/${name}.cypher), params ${JSON.stringify(params)}:\n`);
@@ -150,19 +129,44 @@ if (cmd === "swanson") {
   conn.close();
   db.close();
 } else if (cmd === "search") {
-  const [caseId, q, ...kv] = args;
-  if (!caseId || !q) usage(2);
+  const [caseId, text, ...kv] = args;
+  if (!caseId || !text) usage(2);
   const c = getCase(caseId);
-  const params = { q, a: c.a.id, year: c.cutoff_year, ...parseParams(kv) };
-  const { db, conn, path } = openStore(c.id);
-  const cypher = searchCypher();
-  const rows = conn.query(cypher, params).rows;
-  console.log(`hybrid search "${q}" in ${path}, anchor ${params.a}, as of ${params.year} (rank fusion of full-text and co-occurrence with the anchor):`);
-  for (const [i, r] of rows.entries()) {
-    console.log(`  ${String(i + 1).padStart(2)}. ${r.name.slice(0, 36).padEnd(36)} ${r.id.padEnd(24)} text #${String(r.text_rank ?? "-").padEnd(3)} graph #${String(r.graph_rank ?? "-").padEnd(3)} works with anchor ${String(r.n_with_a).padStart(4)}, works ${r.df}`);
+  let vector: number[] | null = null;
+  const t0 = Date.now();
+  const loaded = await loadEmbedder(() => err(`First use: downloading ${MODEL} (quantized, about 23 MB) into .cache/ ...`));
+  if ("embed" in loaded) {
+    vector = Array.from((await loaded.embed([text]))[0]);
+    err(`embedded the question in ${Date.now() - t0} ms`);
+  } else if (loaded.unavailable === "package") {
+    err("Vector arm off, full-text only: @huggingface/transformers is a devDependency, which npx does not install.\nFor vector + full-text: git clone https://github.com/solanathouu/unlinked && cd unlinked && npm install");
+  } else {
+    err(`Vector arm off, full-text only: could not load ${MODEL} (offline?): ${loaded.error.split("\n")[0]}`);
   }
-  err(`\nThe Cypher (hybrid-search), params ${JSON.stringify(params)}:\n`);
-  err(cypher.trimEnd());
+  const params = { vector, q: text.replace(/[^\p{L}\p{N}]+/gu, " ").trim(), terms: [c.a.id, c.c.id], year: c.cutoff_year, ...parseParams(kv) };
+  let { db, conn, path } = open(c.id);
+  let rows: any[] = [];
+  let t1 = performance.now();
+  try {
+    rows = runQuery(conn, "hybrid-evidence", params);
+  } catch (e: any) {
+    if (!/IndexDoesNotExist/.test(e.message)) throw e;
+    conn.close();
+    db.close();
+    err(`${path} predates the work indexes: rebuilding it from the snapshot`);
+    storeFromSnapshot(c.id);
+    ({ db, conn, path } = open(c.id));
+    t1 = performance.now();
+    rows = runQuery(conn, "hybrid-evidence", params);
+  }
+  const ms = performance.now() - t1;
+  console.log(`hybrid search "${text}" in ${path}: works up to ${params.year} mentioning ${c.a.name} or ${c.c.name}, ${vector ? "vector + full-text" : "full-text only"}, reciprocal rank fusion (${ms.toFixed(0)} ms):`);
+  for (const [i, r] of rows.entries()) {
+    const ranks = `vector #${String(r.vector_rank ?? "-").padEnd(3)} text #${String(r.text_rank ?? "-").padEnd(3)}`;
+    console.log(`  ${String(i + 1).padStart(2)}. ${r.year} ${String(r.title).slice(0, 70).padEnd(70)} ${ranks} ${r.id}`);
+  }
+  err(`\nThe Cypher (queries/hybrid-evidence.cypher), params ${JSON.stringify({ ...params, vector: vector ? `[${vector.length} floats]` : null })}:\n`);
+  err(loadQuery("hybrid-evidence").trimEnd());
   conn.close();
   db.close();
 } else if (cmd === "mcp") {

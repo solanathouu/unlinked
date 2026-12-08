@@ -5,10 +5,12 @@
 //   2. get_schema reports the Term and Work labels and the CO_OCCURS and MENTIONS relationships;
 //   3. read_cypher runs the exact text of queries/closed-discovery.cypher and returns the same rows
 //      as the Node client (@relate/relate) on the same store;
-//   4. writes are refused: write_cypher is an unknown tool, and read_cypher rejects a SET.
+//   4. read_cypher runs queries/similar-works.cypher (vector index, query vector = a stored embedding,
+//      no model needed) and returns the same rows as the Node client;
+//   5. writes are refused: write_cypher is an unknown tool, and read_cypher rejects a SET.
 // Relate CLI: $RELATE_BIN, else `relate` on PATH. Case: first argument (default raynaud-fish-oil).
 import { spawn, execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { Database } from "../pipeline/graph.ts";
@@ -16,7 +18,8 @@ import { Database } from "../pipeline/graph.ts";
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const caseId = process.argv[2] ?? "raynaud-fish-oil";
 const store = `data/${caseId}.rl`;
-if (!existsSync(`${ROOT}${store}`)) execFileSync(process.execPath, [`${ROOT}bin/unlinked.js`, "store", caseId], { stdio: "inherit" });
+const emb = `${ROOT}data/snapshots/${caseId}/embeddings.bin`;
+if (!existsSync(`${ROOT}${store}`) || (existsSync(emb) && statSync(`${ROOT}${store}`).mtimeMs < statSync(emb).mtimeMs)) execFileSync(process.execPath, [`${ROOT}bin/unlinked.js`, "store", caseId], { stdio: "inherit" });
 const manifest = JSON.parse(readFileSync(`${ROOT}data/snapshots/${caseId}/manifest.json`, "utf8"));
 const params = { a: manifest.a.id, c: manifest.c.id, year: manifest.cutoff_year };
 const statement = readFileSync(`${ROOT}queries/closed-discovery.cypher`, "utf8");
@@ -70,10 +73,18 @@ const mcpRows = readRes.isError ? [] : JSON.parse(readRes.content[0].text).rows;
 const db = Database.open(`${ROOT}${store}`, { readOnly: true });
 const conn = db.connect();
 const nodeRows = conn.query(statement, params).rows;
+const similar = readFileSync(`${ROOT}queries/similar-works.cypher`, "utf8");
+const simParams = { id: JSON.parse(readFileSync(`${ROOT}data/snapshots/${caseId}/embeddings.json`, "utf8")).ids[0], year: manifest.cutoff_year };
+const simNode = conn.query(similar, simParams).rows;
 conn.close();
 db.close();
 check(!readRes.isError && mcpRows.length > 0 && JSON.stringify(mcpRows) === JSON.stringify(nodeRows),
   `read_cypher queries/closed-discovery.cypher ${JSON.stringify(params)}: ${mcpRows.length} rows, identical to the Node client; top 3: ${mcpRows.slice(0, 3).map((r: any) => `${r.name} (n_ab ${r.n_ab}, n_bc ${r.n_bc})`).join("; ")}`);
+
+const simRes = await call("read_cypher", { statement: similar, parameters: simParams });
+const simRows = simRes.isError ? [] : JSON.parse(simRes.content[0].text).rows;
+check(!simRes.isError && simRows.length > 0 && JSON.stringify(simRows) === JSON.stringify(simNode),
+  `read_cypher queries/similar-works.cypher ${JSON.stringify(simParams)}: ${simRows.length} rows, identical to the Node client; top: ${simRows[0] ? `${simRows[0].year} ${String(simRows[0].title).slice(0, 60)} (score ${simRows[0].score})` : simRes.content?.[0]?.text}`);
 
 const w1 = await call("write_cypher", { statement: "CREATE (:Probe) RETURN 1" });
 check(w1.isError === true, `write_cypher refused: ${w1.content?.[0]?.text}`);

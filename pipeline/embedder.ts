@@ -24,7 +24,7 @@ export function modelCached(): boolean {
  * Load the embedder, or return why it is unavailable: "package" when @huggingface/transformers is
  * not installed, "model" when the model cannot be downloaded (offline).
  */
-export async function loadEmbedder(): Promise<{ embed: Embed } | { unavailable: "package" | "model"; error: string }> {
+export async function loadEmbedder(onDownload?: () => void): Promise<{ embed: Embed } | { unavailable: "package" | "model"; error: string }> {
   let tf: any;
   try {
     const pkg = "@huggingface/transformers"; // a variable: typecheck passes without the devDependency
@@ -32,6 +32,7 @@ export async function loadEmbedder(): Promise<{ embed: Embed } | { unavailable: 
   } catch (e: any) {
     return { unavailable: "package", error: e.message };
   }
+  if (!modelCached()) onDownload?.();
   tf.env.cacheDir = CACHE_DIR;
   tf.env.localModelPath = CACHE_DIR;
   tf.env.allowLocalModels = true;

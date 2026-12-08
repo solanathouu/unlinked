@@ -15,7 +15,8 @@ per case, no key, no network).
 - `(:Term {id, name, kind, df, years, first_year, idf, hub, mech})`: a MeSH descriptor (`mesh:D011928`) or a
   title phrase (`title:blood flow`). `years` has one entry per work mentioning the term. `hub` terms are too
   common to be bridges; `mech` marks mechanism-like MeSH terms (the only ones ranked as bridges).
-- `(:Work {id, title, year, doi, sentence})`, `(:Work)-[:MENTIONS]->(:Term)`.
+- `(:Work {id, title, year, doi, sentence, embedding})`, `(:Work)-[:MENTIONS]->(:Term)`. `embedding`: 384 floats
+  (all-MiniLM-L6-v2 of title + sentence), vector index `work_embedding`; full-text index `work_text`.
 - `(:Term)-[:CO_OCCURS {n, first_year, years}]-(:Term)`: stored once per pair, match it undirected.
   `years` has one entry per work mentioning both terms.
 
@@ -36,7 +37,10 @@ same text runs in the browser app and in `node bin/unlinked.js query`, so answer
 - `queries/closed-discovery.cypher` `{a, c, year}`: top 30 bridges B between A and C, with `n_ab`, `n_bc`.
 - `queries/open-discovery.cypher` `{a, year}`: top 50 terms C never linked to A by `year`, with their paths.
 - `queries/edge-evidence.cypher` `{from, to, year}`: up to 12 works (title, year, DOI) behind a pair.
-- `mcp/hybrid-search.cypher` `{q, a, year}`: full-text matches re-ranked by co-occurrence with the anchor A.
+- `queries/similar-works.cypher` `{id, year}`: the 10 works up to `year` whose stored embedding is closest to
+  work `id` (vector index, no model needed). Scores are cosine mapped to [0, 1]: unrelated is about 0.5.
+- `queries/hybrid-evidence.cypher` `{vector, q, terms, year}`: works up to `year` mentioning one of `terms`, vector
+  + full-text fused by rank. Over MCP you have no embedding model: pass `vector: null` (full-text only).
 
 ## Time machine
 

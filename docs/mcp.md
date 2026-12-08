@@ -60,7 +60,8 @@ npm run mcp:smoke
 `mcp/smoke.ts` starts the server, speaks JSON-RPC over stdio with no client library, and checks that the tools
 are `read_cypher` and `get_schema` only, that `get_schema` reports Term, Work, CO_OCCURS and MENTIONS, that
 `read_cypher` on the exact text of `queries/closed-discovery.cypher` returns the same rows as the Node client on
-the same store, and that `write_cypher` and a `SET` through `read_cypher` are both refused.
+the same store, that `queries/similar-works.cypher` (vector index) does too, and that `write_cypher` and a `SET`
+through `read_cypher` are both refused.
 
 The same query from the command line, with its Cypher printed:
 
@@ -68,12 +69,23 @@ The same query from the command line, with its Cypher printed:
 npx github:solanathouu/unlinked query raynaud-fish-oil closed-discovery a=mesh:D011928 c=mesh:D005395 year=1985
 ```
 
-## Hybrid search
+## Vector and hybrid search
 
-`mcp/hybrid-search.cypher` (`{q, a, year}`) fuses two ranked lists by reciprocal rank (k = 60): the BM25 score
-of the full-text index on `Term.name`, and co-occurrence with the anchor term `a` up to `year`. It needs no
-embedding model. From the CLI:
+Each snapshot ships precomputed work embeddings (`data/snapshots/<case>/embeddings.bin` + `embeddings.json`:
+all-MiniLM-L6-v2 of title and evidence sentence, int8 with one scale per vector). The store builder loads them
+as `Work.embedding` with a cosine vector index `work_embedding`, plus a full-text index `work_text` on title and
+sentence, so neither the stores nor the MCP server need the model. Relate reports vector scores as cosine
+mapped to [0, 1], `(1 + cos) / 2`: unrelated texts score about 0.5, not 0.
+
+- `queries/similar-works.cypher` (`{id, year}`): works closest to a given work, the query vector being its stored
+  embedding. Runs as is over MCP.
+- `queries/hybrid-evidence.cypher` (`{vector, q, terms, year}`): vector and full-text arms, each restricted to works
+  up to `year` that mention one of `terms`, fused by reciprocal rank (k = 60). Over MCP, pass `vector: null`.
+
+From the CLI, `search` embeds the question with the model when `@huggingface/transformers` is installed (a
+devDependency: a clone after `npm install`; the model, about 23 MB, is downloaded once into `.cache/`). Under
+`npx` it says so and runs the full-text arm only.
 
 ```bash
-npx github:solanathouu/unlinked search raynaud-fish-oil "platelet"
+npx github:solanathouu/unlinked search raynaud-fish-oil "fish oil blood viscosity"
 ```
