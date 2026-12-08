@@ -10,7 +10,8 @@ type Pair = { p: number | null; lo: number | null; hi: number | null; abstain: b
 type Landing = {
   case: string; cutoff: number; relate_version: string; run_times: Array<{ command: string; measured: string; context: string }>; store: { nodes: number; relationships: number }; reveal_year: number; reveal_label: string; command: string; method: string;
   a: { id: string; name: string; years: number[] }; c: { id: string; name: string; years: number[] };
-  candidates: number; recall_at_10: number; count_recall_at_10: number | null; bridges: Bridge[];
+  candidates: number; recall_at_10: number; random_recall_at_10: number | null;
+  summary: { recall_at_10: number; count_recall_at_10: number; plain_recall_at_10: number; bridges: number } | null; count_recall_at_10: number | null; bridges: Bridge[];
   open_target: { rank: number | null; open_corpus_works_by_cutoff: number; works_with_a_by_cutoff: number; first_year_with_a: number | null } | null;
   pair_by_year: Record<string, Pair>;
   model: { name: string; trained_on: string; calibration_note: string; interval: string };
@@ -333,7 +334,7 @@ function frame(now = performance.now()) {
   $("clock").style.opacity = String(out);
   const leadEl = $("lead");
   leadEl.style.opacity = String(lead); leadEl.style.pointerEvents = lead > .5 ? "auto" : "none";
-  if (!phone) leadEl.style.transform = `translateY(calc(-50% + ${(1 - lead) * 24}px))`;
+  if (!phone) leadEl.style.transform = `translateY(${(1 - lead) * 24}px)`;
   $("cap").style.opacity = String(reduce && forced === null ? 0 : 1 - lead);
   $("cap").style.visibility = out < .5 && !(reduce && forced === null) ? "hidden" : "visible"; // the hero owns the first screen
   if (!reduce && forced === null) requestAnimationFrame(frame);
@@ -363,7 +364,7 @@ function fillStatic() {
   const list = $("lead-bridges");
   list.replaceChildren();
   const head = document.createElement("li");
-  head.innerHTML = `<b>Swanson's published bridges</b><span class="r">rank of ${D.candidates}</span><small>Closed discovery. In brackets: the rank when sorted by paper count.</small>`;
+  head.innerHTML = `<b>Swanson's bridges</b><span class="r" title="In brackets: the rank when sorted by paper count">rank of ${D.candidates} (by count)</span>`;
   list.append(head);
   for (const b of D.bridges) {
     const li = document.createElement("li");
@@ -372,11 +373,18 @@ function fillStatic() {
     list.append(li);
   }
 
+  const sm = D.summary;
+  if (sm) {
+    const li = document.createElement("li");
+    li.className = "recall";
+    li.innerHTML = `<b>Recall at 10</b><span class="r">${f3(sm.recall_at_10)}</span><small>Same weakest link without idf ${f3(sm.plain_recall_at_10)}, paper count ${f3(sm.count_recall_at_10)}, random order ${D.random_recall_at_10 === null ? "n/a" : f3(D.random_recall_at_10)}.${sm.plain_recall_at_10 === sm.recall_at_10 ? " Here idf adds nothing over the plain weakest link." : ""}</small>`;
+    list.append(li);
+  }
   $("key").innerHTML = `<span><i style="background:var(--pink)"></i>${esc(D.a.name)} papers</span><span><i style="background:var(--blue)"></i>${esc(D.c.name)} papers</span><span><i style="background:var(--violet)"></i>both on one paper</span>`;
 
   const ranked = D.bridges.filter((b) => b.rank !== null).map((b) => `${esc(b.term!)} #${b.rank}`).join(", ");
   const unranked = D.bridges.filter((b) => b.rank === null).map((b) => esc(b.concept)).join(", ");
-  $("how-closed").innerHTML = `On ${esc(D.a.name)} and ${esc(D.c.name)} as of ${D.cutoff}, Swanson's published bridges rank <b>${ranked}</b> of ${D.candidates} candidates${unranked ? `; ${unranked} is not ranked` : ""}. Recall at 10: <b>${D.recall_at_10.toFixed(3)}</b>, against <b>${D.count_recall_at_10?.toFixed(3) ?? "n/a"}</b> for ranking by paper count.`;
+  $("how-closed").innerHTML = `On ${esc(D.a.name)} and ${esc(D.c.name)} as of ${D.cutoff}, Swanson's published bridges rank <b>${ranked}</b> of ${D.candidates} candidates${unranked ? `; ${unranked} is not ranked` : ""}. Recall at 10: <b>${D.recall_at_10.toFixed(3)}</b>; the same weakest link without idf ${D.summary ? D.summary.plain_recall_at_10.toFixed(3) : "n/a"}, ranking by paper count ${D.count_recall_at_10?.toFixed(3) ?? "n/a"}, a random order ${D.random_recall_at_10?.toFixed(3) ?? "n/a"}${D.summary && D.summary.plain_recall_at_10 === D.summary.recall_at_10 ? ": on this case idf adds nothing" : ""}.`;
   const t = D.open_target;
   $("how-open").innerHTML = t && t.rank === null
     ? `From ${esc(D.a.name)} alone, ${esc(D.c.name)} is <b>not</b> an open-discovery candidate in this corpus: <b>${t.open_corpus_works_by_cutoff}</b> works of the open corpus mention it by ${D.cutoff}. The app shows the open ranking as it is.`
@@ -395,11 +403,19 @@ function fillStatic() {
     `npx -y github:solanathouu/unlinked query ${esc(D.case)} \\`,
     `  closed-discovery a=${esc(D.a.id)} c=${esc(D.c.id)} year=${D.cutoff}`,
     ``,
-    `<span class="c"># the same graph for your assistant, read-only (relate CLI 1.6.0);</span>`,
-    `<span class="c"># the store is rebuilt from the snapshot in about a second, no key</span>`,
+    `<span class="c"># the same graph for your assistant, read-only: this builds the store</span>`,
+    `<span class="c"># and prints the exact "claude mcp add" line with its absolute path</span>`,
     `npx -y github:solanathouu/unlinked mcp ${esc(D.case)}`,
+    ``,
+    `<span class="c"># from a clone instead: build the stores, then add the server</span>`,
+    `node pipeline/cli.ts store`,
     `claude mcp add unlinked -- relate serve --mcp stdio \\`,
     `  --database ./data/${esc(D.case)}.rl --read-only`,
+    ``,
+    `<span class="c"># the Relate CLI, pinned to 1.6.0 (macOS arm64 shown; darwin-amd64,</span>`,
+    `<span class="c"># linux-amd64, linux-arm64 and windows-amd64.exe on the same release)</span>`,
+    `curl -fsSL -o relate https://github.com/relatedb/relate/releases/download/v1.6.0/relate-darwin-arm64`,
+    `chmod +x relate && ./relate --version`,
   ].join("\n");
   $("times").innerHTML = D.run_times.length
     ? `<h3>Measured, <a href="${REPO}/blob/main/docs/run-times.md">docs/run-times.md</a></h3><table>${D.run_times.map((r) => `<tr><td><code>${esc(r.command)}</code></td><td><b>${esc(r.measured)}</b></td><td>${esc(r.context)}</td></tr>`).join("")}</table>`

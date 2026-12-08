@@ -17,6 +17,7 @@
 <header class="bar">
   <a class="wordmark" href="../">Unlinked</a>
   <label class="casepick"><span>Case</span><select id="case" aria-label="Case"></select></label>
+  <button class="pairbtn" id="pairbtn" aria-expanded="false" aria-controls="pairpanel"><span>Pair</span></button>
   <p class="status" id="status" role="status" aria-live="polite">Starting Relate WASM</p>
   <nav class="tabs" role="tablist" aria-label="Views">
     <button role="tab" id="tab-replay" aria-controls="view-replay" aria-selected="true">Replay</button>
@@ -85,6 +86,28 @@
 <div class="view page" id="view-method" role="tabpanel" aria-labelledby="tab-method" hidden></div>
 <div class="view page" id="view-code" role="tabpanel" aria-labelledby="tab-code" hidden></div>
 
+<section class="pairpanel misreg" id="pairpanel" aria-label="Choose a pair" hidden>
+  <div class="pp-col">
+    <h3>Any pair from this graph</h3>
+    <p>Pick topic A and topic C among the terms of the loaded case (full-text search in Relate). Closed discovery then runs live for that pair, at any year.</p>
+    <label><span>Topic A</span><input id="pp-a" type="search" autocomplete="off" placeholder="type a term"></label>
+    <ol class="pp-hits" id="pp-a-hits"></ol>
+    <label><span>Topic C</span><input id="pp-c" type="search" autocomplete="off" placeholder="type a term"></label>
+    <ol class="pp-hits" id="pp-c-hits"></ol>
+    <div class="acts"><button class="btn small" id="pp-go" disabled>Find the bridges</button><button class="linkish" id="pp-reset">Back to the case pair</button></div>
+  </div>
+  <div class="pp-col live">
+    <h3>Try your own pair, live from OpenAlex</h3>
+    <p>Any two topics, fetched from OpenAlex in this tab, built into a fresh Relate store, ranked with the same named queries. No key needed for a capped sample; your own OpenAlex key (kept in this browser) lifts the cap.</p>
+    <label><span>Topic A</span><input id="lv-a" type="text" placeholder="e.g. raynaud"></label>
+    <label><span>Topic C</span><input id="lv-c" type="text" placeholder="e.g. fish oil"></label>
+    <label><span>Graph as of</span><input id="lv-year" type="number" min="1950" max="2026" value="1985"></label>
+    <div class="examples"><button class="linkish" id="lv-ex1">Swanson pair, re-fetched live (as of 1985)</button><button class="linkish" id="lv-ex2">Data center and waste heat, today</button></div>
+    <div class="acts"><button class="btn small" id="lv-go" disabled>Fetch and rank</button></div>
+    <p class="lv-status" id="lv-status">Being wired to the live snapshot builder (core/live-snapshot.ts). Not available in this build yet.</p>
+  </div>
+  <button class="x" id="pp-close" aria-label="Close">Close</button>
+</section>
 <div class="backdrop" id="backdrop" hidden></div>
 <aside class="sheet misreg" id="sheet" aria-label="Cypher behind a number" hidden>
   <div class="sh-head">

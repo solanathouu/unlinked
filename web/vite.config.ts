@@ -19,6 +19,7 @@ const snapshotsDir = join(repo, "data", "snapshots");
 const queriesDir = join(repo, "queries");
 const scoreboard = join(repo, "eval", "results", "scoreboard.json");
 const imagesDir = join(repo, "docs", "design", "images", "web");
+const swansonSummary = join(repo, "data", "swanson-v2-summary.json");
 const HERO_CASE = "raynaud-fish-oil";
 const SNAPSHOT_FILES = ["manifest.json", "nodes.jsonl", "rels.jsonl", "rankings.json", "replay.json"];
 const relateVersion = JSON.parse(readFileSync(join(repo, "node_modules", "@relate", "relate-wasm", "package.json"), "utf8")).version;
@@ -111,6 +112,12 @@ function landingData() {
     c: { id: m.c.id, name: m.c.name, years: term.get(m.c.id)?.years ?? [] },
     method: frozen,
     candidates: variant.closed.candidates,
+    summary: existsSync(swansonSummary) ? (readJson(swansonSummary).cases ?? []).find((c: any) => c.case === HERO_CASE) ?? null : null,
+    random_recall_at_10: (() => {
+      const cr = variant.closed.concept_ranks as Array<{ rank: number | null }>;
+      const present = cr.filter((c) => c.rank !== null).length;
+      return cr.length ? (present / cr.length) * Math.min(1, 10 / variant.closed.candidates) : null;
+    })(),
     recall_at_10: variant.closed.recall_at_10,
     count_recall_at_10: variant.closed.baselines?.count?.recall_at_10 ?? null,
     bridges,
@@ -144,6 +151,7 @@ function unlinkedData(): Plugin {
     "cases.json": casesIndex(),
     "queries.json": queriesIndex(),
     "landing.json": landingData(),
+    "swanson-summary.json": existsSync(swansonSummary) ? readJson(swansonSummary) : { cases: [] },
   });
   return {
     name: "unlinked-data",

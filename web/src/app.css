@@ -17,6 +17,30 @@ body { font-size: 14px; line-height: 1.4; }
 .tabs button[aria-selected="true"] { color: var(--ink); font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px; }
 .tabs button:hover { color: var(--ink); }
 
+/* pair picker */
+.pairbtn { background: none; border: 0; border-bottom: 2px solid var(--blue); padding: 2px 2px 3px; font-size: 14px; font-weight: 600; cursor: pointer; max-width: 360px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pairbtn span { font-size: 12px; font-weight: 400; color: var(--ink-2); margin-right: 6px; }
+.pairbtn i { font-style: normal; font-weight: 400; color: var(--ink-2); }
+.pairbtn em { font-style: normal; font-family: var(--mono); font-stretch: 78%; font-size: 10.5px; color: var(--paper); background: var(--violet); padding: 0 5px; margin-left: 4px; }
+.pairpanel { position: fixed; top: 64px; left: 20px; z-index: 30; width: min(920px, calc(100vw - 40px)); display: grid; grid-template-columns: 1fr 1fr; gap: 28px; background: var(--paper); border: 2px solid var(--ink); padding: 42px 20px 20px; }
+.pairpanel[hidden] { display: none; }
+.pairpanel h3 { font-family: var(--display); font-weight: 900; font-size: 24px; text-transform: uppercase; line-height: 1; }
+.pairpanel p { font-size: 12.5px; color: var(--ink-2); margin-top: 4px; text-wrap: pretty; }
+.pairpanel label { display: block; margin-top: 10px; }
+.pairpanel label span { display: block; font-family: var(--mono); font-stretch: 78%; font-size: 11px; color: var(--ink-2); text-transform: uppercase; }
+.pairpanel input { width: 100%; margin-top: 3px; padding: 6px 2px 5px; border: 0; border-bottom: 2px solid var(--ink); background: transparent; font-size: 14px; border-radius: 0; }
+.pp-hits { list-style: none; max-height: 190px; overflow-y: auto; }
+.pp-hits button { width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--rule); padding: 5px 2px; cursor: pointer; font-size: 13.5px; }
+.pp-hits button:hover { background: var(--sheet-hi); }
+.pp-hits small { font-family: var(--mono); font-stretch: 78%; font-size: 10.5px; color: var(--ink-2); }
+.pp-hits .none { font-size: 12.5px; color: var(--ink-2); padding: 4px 0; }
+.pairpanel .acts { display: flex; gap: 14px; margin-top: 14px; align-items: center; flex-wrap: wrap; }
+.pairpanel .btn.small[disabled] { opacity: .45; cursor: not-allowed; }
+.pairpanel .live { border-left: 1.5px solid var(--rule); padding-left: 24px; }
+.pairpanel .examples { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 10px; }
+.pairpanel .lv-status { font-family: var(--mono); font-stretch: 78%; font-size: 11.5px; margin-top: 10px; }
+.pairpanel .x { position: absolute; right: 14px; top: 12px; background: none; border: 0; border-bottom: 2px solid var(--ink); font-family: var(--mono); font-stretch: 78%; font-size: 12px; text-transform: uppercase; cursor: pointer; }
+
 /* numbers that open their Cypher */
 .cy { font: inherit; font-variant-numeric: tabular-nums; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline dotted var(--graphite); text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .cy:hover { color: var(--violet); text-decoration-color: var(--violet); text-decoration-style: solid; }
@@ -249,7 +273,10 @@ table.sb td.win .v { color: var(--violet); font-weight: 500; }
   html, body { height: auto; }
   .bar { height: auto; flex-wrap: wrap; gap: 6px 14px; padding: 10px 14px; }
   .bar .wordmark { font-size: 22px; }
-  .casepick { flex: 1; min-width: 0; } .casepick select { max-width: 100%; width: 100%; font-size: 14px; }
+  .casepick { flex: 1; min-width: 0; }
+  .pairbtn { order: 5; flex-basis: 100%; max-width: none; text-align: left; }
+  .pairpanel { top: 0; left: 0; width: 100vw; height: 100dvh; overflow-y: auto; grid-template-columns: 1fr; border: 0; }
+  .pairpanel .live { border-left: 0; padding-left: 0; border-top: 1.5px solid var(--rule); padding-top: 14px; } .casepick select { max-width: 100%; width: 100%; font-size: 14px; }
   .status { display: block; order: 4; flex-basis: 100%; white-space: normal; }
   .tabs { order: 3; flex-basis: 100%; justify-content: space-between; border-top: 1px solid var(--rule); padding-top: 4px; }
   .tabs button { padding: 6px 4px; }
