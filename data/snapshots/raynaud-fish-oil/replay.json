@@ -845,7 +845,8 @@
               "linked_to_a_before_cutoff": false,
               "works_with_a_by_cutoff": 0,
               "first_year_with_a": 1986,
-              "open_corpus_works_by_cutoff": 0
+              "open_corpus_works_by_cutoff": 0,
+              "excluded_by_semantic_restriction": false
             },
             {
               "name": "Eicosapentaenoic Acid",
@@ -855,7 +856,8 @@
               "linked_to_a_before_cutoff": false,
               "works_with_a_by_cutoff": 0,
               "first_year_with_a": 1989,
-              "open_corpus_works_by_cutoff": 0
+              "open_corpus_works_by_cutoff": 0,
+              "excluded_by_semantic_restriction": false
             },
             {
               "name": "Fatty Acids, Omega-3",
@@ -865,7 +867,8 @@
               "linked_to_a_before_cutoff": false,
               "works_with_a_by_cutoff": 0,
               "first_year_with_a": null,
-              "open_corpus_works_by_cutoff": 0
+              "open_corpus_works_by_cutoff": 0,
+              "excluded_by_semantic_restriction": false
             },
             {
               "name": "Dietary Fats, Unsaturated",
@@ -875,7 +878,8 @@
               "linked_to_a_before_cutoff": false,
               "works_with_a_by_cutoff": 0,
               "first_year_with_a": null,
-              "open_corpus_works_by_cutoff": 0
+              "open_corpus_works_by_cutoff": 0,
+              "excluded_by_semantic_restriction": false
             }
           ]
         }
@@ -1173,7 +1177,8 @@
               "linked_to_a_before_cutoff": false,
               "works_with_a_by_cutoff": 0,
               "first_year_with_a": 1986,
-              "open_corpus_works_by_cutoff": 0
+              "open_corpus_works_by_cutoff": 0,
+              "excluded_by_semantic_restriction": false
             },
             {
               "name": "Eicosapentaenoic Acid",
@@ -1183,7 +1188,8 @@
               "linked_to_a_before_cutoff": false,
               "works_with_a_by_cutoff": 0,
               "first_year_with_a": 1989,
-              "open_corpus_works_by_cutoff": 0
+              "open_corpus_works_by_cutoff": 0,
+              "excluded_by_semantic_restriction": false
             },
             {
               "name": "Fatty Acids, Omega-3",
@@ -1193,7 +1199,8 @@
               "linked_to_a_before_cutoff": false,
               "works_with_a_by_cutoff": 0,
               "first_year_with_a": null,
-              "open_corpus_works_by_cutoff": 0
+              "open_corpus_works_by_cutoff": 0,
+              "excluded_by_semantic_restriction": false
             },
             {
               "name": "Dietary Fats, Unsaturated",
@@ -1203,7 +1210,8 @@
               "linked_to_a_before_cutoff": false,
               "works_with_a_by_cutoff": 0,
               "first_year_with_a": null,
-              "open_corpus_works_by_cutoff": 0
+              "open_corpus_works_by_cutoff": 0,
+              "excluded_by_semantic_restriction": false
             }
           ]
         }
@@ -1413,7 +1421,7 @@
       "works_with_mesh": 9716,
       "years": "1960-1985, works with MeSH"
     },
-    "b_step_cost_usd": 0,
+    "b_step_cost_usd": 0.091,
     "snapshot_check": {
       "closed": true,
       "open": true,
@@ -1424,6 +1432,7 @@
         1984,
         1985
       ]
-    }
+    },
+    "b_step_cost_note": "first uncached fetch, from the build log of 2026-12-08 (Full-B-literature step: $0.0910)"
   }
 }

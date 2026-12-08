@@ -1,0 +1,789 @@
+{
+  "replay-v2": {
+    "method": "v2",
+    "protocol": "docs/specs/2026-12-08-swanson-protocol.md",
+    "role": "held-out",
+    "frozen": {
+      "semantic": true,
+      "name": "v2c"
+    },
+    "case": "somatomedin-arginine",
+    "command": "npm run build:data -- somatomedin-arginine  (or, from the committed store: npm run swanson -- somatomedin-arginine)",
+    "cutoff_year": 1989,
+    "a": {
+      "id": "mesh:D007334",
+      "name": "Insulin-Like Growth Factor I"
+    },
+    "c": {
+      "id": "mesh:D001120",
+      "name": "Arginine"
+    },
+    "swanson_bridge_concepts": 2,
+    "variants": {
+      "v2": {
+        "semantic": false,
+        "closed": {
+          "candidates": 1353,
+          "top10": [
+            {
+              "rank": 1,
+              "b": "mesh:D007328",
+              "name": "Insulin",
+              "score": 0.786190114875,
+              "n_ab": 1414,
+              "n_bc": 318,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 2,
+              "b": "mesh:D013006",
+              "name": "Growth Hormone",
+              "score": 0.624383762633,
+              "n_ab": 882,
+              "n_bc": 199,
+              "bridge": "growth hormone",
+              "secondary": null
+            },
+            {
+              "rank": 3,
+              "b": "mesh:D006728",
+              "name": "Hormones",
+              "score": 0.424232963133,
+              "n_ab": 577,
+              "n_bc": 170,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 4,
+              "b": "mesh:D006128",
+              "name": "Growth",
+              "score": 0.41621210195,
+              "n_ab": 1711,
+              "n_bc": 171,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 5,
+              "b": "mesh:D000172",
+              "name": "Acromegaly",
+              "score": 0.316799560908,
+              "n_ab": 148,
+              "n_bc": 70,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 6,
+              "b": "mesh:D010455",
+              "name": "Peptides",
+              "score": 0.305503209986,
+              "n_ab": 211,
+              "n_bc": 123,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 7,
+              "b": "mesh:D010949",
+              "name": "Plasma",
+              "score": 0.273801463324,
+              "n_ab": 189,
+              "n_bc": 112,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 8,
+              "b": "mesh:D011863",
+              "name": "Radioimmunoassay",
+              "score": 0.261342072546,
+              "n_ab": 270,
+              "n_bc": 97,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 9,
+              "b": "mesh:D001786",
+              "name": "Blood Glucose",
+              "score": 0.233195239001,
+              "n_ab": 116,
+              "n_bc": 145,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 10,
+              "b": "title:secretion",
+              "name": "secretion",
+              "score": 0.175466857363,
+              "n_ab": 87,
+              "n_bc": 141,
+              "bridge": null,
+              "secondary": null
+            }
+          ],
+          "recall_at_10": 0.5,
+          "recall_at_20": 0.5,
+          "mrr": 0.25,
+          "concept_ranks": [
+            {
+              "concept": "growth hormone",
+              "rank": 2,
+              "term": "Growth Hormone"
+            },
+            {
+              "concept": "wound healing",
+              "rank": null,
+              "term": null
+            }
+          ],
+          "bridge_concepts_in_top10": 1,
+          "secondary": null,
+          "baselines": {
+            "count": {
+              "recall_at_10": 0.5,
+              "recall_at_20": 0.5,
+              "mrr": 0.1,
+              "concept_ranks": [
+                {
+                  "concept": "growth hormone",
+                  "rank": 5,
+                  "term": "Growth Hormone"
+                },
+                {
+                  "concept": "wound healing",
+                  "rank": null,
+                  "term": null
+                }
+              ],
+              "top10": [
+                "Somatomedins",
+                "Growth",
+                "Insulin",
+                "like",
+                "Growth Hormone",
+                "like growth",
+                "insulin like",
+                "insulin like growth",
+                "Hormones",
+                "Receptors, Somatomedin"
+              ]
+            },
+            "plain": {
+              "recall_at_10": 0.5,
+              "recall_at_20": 0.5,
+              "mrr": 0.25,
+              "concept_ranks": [
+                {
+                  "concept": "growth hormone",
+                  "rank": 2,
+                  "term": "Growth Hormone"
+                },
+                {
+                  "concept": "wound healing",
+                  "rank": null,
+                  "term": null
+                }
+              ],
+              "top10": [
+                "Insulin",
+                "Growth Hormone",
+                "Growth",
+                "Hormones",
+                "Peptides",
+                "Plasma",
+                "Radioimmunoassay",
+                "Blood Glucose",
+                "synthesis",
+                "Acromegaly"
+              ]
+            }
+          }
+        },
+        "open": {
+          "candidates": 2545,
+          "top10": [
+            {
+              "rank": 1,
+              "c": "title:surface receptor",
+              "name": "surface receptor",
+              "score": 29.013251397101,
+              "n_paths": 462
+            },
+            {
+              "rank": 2,
+              "c": "mesh:D000238",
+              "name": "Adenoma, Chromophobe",
+              "score": 8.009224121046,
+              "n_paths": 131
+            },
+            {
+              "rank": 3,
+              "c": "title:insulin receptor binding",
+              "name": "insulin receptor binding",
+              "score": 7.975629397118,
+              "n_paths": 119
+            },
+            {
+              "rank": 4,
+              "c": "mesh:D007378",
+              "name": "Interleukins",
+              "score": 7.103039678621,
+              "n_paths": 133
+            },
+            {
+              "rank": 5,
+              "c": "title:pituitary adenomas",
+              "name": "pituitary adenomas",
+              "score": 6.261434567895,
+              "n_paths": 96
+            },
+            {
+              "rank": 6,
+              "c": "title:insulin stimulated",
+              "name": "insulin stimulated",
+              "score": 5.89453492525,
+              "n_paths": 117
+            },
+            {
+              "rank": 7,
+              "c": "title:virus",
+              "name": "virus",
+              "score": 5.262148488648,
+              "n_paths": 172
+            },
+            {
+              "rank": 8,
+              "c": "mesh:D001666",
+              "name": "Binding Sites, Antibody",
+              "score": 4.89532912277,
+              "n_paths": 139
+            },
+            {
+              "rank": 9,
+              "c": "mesh:D015375",
+              "name": "Receptors, Interleukin-2",
+              "score": 4.890351140076,
+              "n_paths": 95
+            },
+            {
+              "rank": 10,
+              "c": "mesh:D011975",
+              "name": "Receptors, Mitogen",
+              "score": 4.879371594173,
+              "n_paths": 92
+            }
+          ],
+          "targets": [
+            {
+              "name": "Arginine",
+              "id": "mesh:D001120",
+              "rank": null,
+              "in_store": true,
+              "linked_to_a_before_cutoff": true,
+              "works_with_a_by_cutoff": 18,
+              "first_year_with_a": 1977,
+              "open_corpus_works_by_cutoff": 125,
+              "excluded_by_semantic_restriction": false
+            }
+          ]
+        }
+      },
+      "v2c": {
+        "semantic": true,
+        "closed": {
+          "candidates": 426,
+          "top10": [
+            {
+              "rank": 1,
+              "b": "mesh:D007328",
+              "name": "Insulin",
+              "score": 0.786190114875,
+              "n_ab": 1414,
+              "n_bc": 318,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 2,
+              "b": "mesh:D013006",
+              "name": "Growth Hormone",
+              "score": 0.624383762633,
+              "n_ab": 882,
+              "n_bc": 199,
+              "bridge": "growth hormone",
+              "secondary": null
+            },
+            {
+              "rank": 3,
+              "b": "mesh:D006728",
+              "name": "Hormones",
+              "score": 0.424232963133,
+              "n_ab": 577,
+              "n_bc": 170,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 4,
+              "b": "mesh:D006128",
+              "name": "Growth",
+              "score": 0.41621210195,
+              "n_ab": 1711,
+              "n_bc": 171,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 5,
+              "b": "mesh:D010455",
+              "name": "Peptides",
+              "score": 0.305503209986,
+              "n_ab": 211,
+              "n_bc": 123,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 6,
+              "b": "mesh:D001786",
+              "name": "Blood Glucose",
+              "score": 0.233195239001,
+              "n_ab": 116,
+              "n_bc": 145,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 7,
+              "b": "mesh:D008970",
+              "name": "Molecular Weight",
+              "score": 0.153993968837,
+              "n_ab": 203,
+              "n_bc": 66,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 8,
+              "b": "mesh:D003470",
+              "name": "Culture Media",
+              "score": 0.153442552946,
+              "n_ab": 78,
+              "n_bc": 69,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 9,
+              "b": "mesh:D005947",
+              "name": "Glucose",
+              "score": 0.146952812785,
+              "n_ab": 81,
+              "n_bc": 156,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 10,
+              "b": "mesh:D013004",
+              "name": "Somatostatin",
+              "score": 0.138604987388,
+              "n_ab": 54,
+              "n_bc": 53,
+              "bridge": null,
+              "secondary": null
+            }
+          ],
+          "recall_at_10": 0.5,
+          "recall_at_20": 0.5,
+          "mrr": 0.25,
+          "concept_ranks": [
+            {
+              "concept": "growth hormone",
+              "rank": 2,
+              "term": "Growth Hormone"
+            },
+            {
+              "concept": "wound healing",
+              "rank": null,
+              "term": null
+            }
+          ],
+          "bridge_concepts_in_top10": 1,
+          "secondary": null,
+          "baselines": {
+            "count": {
+              "recall_at_10": 0.5,
+              "recall_at_20": 0.5,
+              "mrr": 0.125,
+              "concept_ranks": [
+                {
+                  "concept": "growth hormone",
+                  "rank": 4,
+                  "term": "Growth Hormone"
+                },
+                {
+                  "concept": "wound healing",
+                  "rank": null,
+                  "term": null
+                }
+              ],
+              "top10": [
+                "Somatomedins",
+                "Growth",
+                "Insulin",
+                "Growth Hormone",
+                "Hormones",
+                "Receptors, Somatomedin",
+                "Insulin-Like Growth Factor II",
+                "Amino Acids",
+                "Peptides",
+                "Receptors, Cell Surface"
+              ]
+            },
+            "plain": {
+              "recall_at_10": 0.5,
+              "recall_at_20": 0.5,
+              "mrr": 0.25,
+              "concept_ranks": [
+                {
+                  "concept": "growth hormone",
+                  "rank": 2,
+                  "term": "Growth Hormone"
+                },
+                {
+                  "concept": "wound healing",
+                  "rank": null,
+                  "term": null
+                }
+              ],
+              "top10": [
+                "Insulin",
+                "Growth Hormone",
+                "Growth",
+                "Hormones",
+                "Peptides",
+                "Blood Glucose",
+                "Molecular Weight",
+                "DNA",
+                "Glucose",
+                "Culture Media"
+              ]
+            }
+          }
+        },
+        "open": {
+          "candidates": 789,
+          "top10": [
+            {
+              "rank": 1,
+              "c": "mesh:D007378",
+              "name": "Interleukins",
+              "score": 7.103039678621,
+              "n_paths": 133
+            },
+            {
+              "rank": 2,
+              "c": "mesh:D001666",
+              "name": "Binding Sites, Antibody",
+              "score": 4.89532912277,
+              "n_paths": 139
+            },
+            {
+              "rank": 3,
+              "c": "mesh:D015375",
+              "name": "Receptors, Interleukin-2",
+              "score": 4.890351140076,
+              "n_paths": 95
+            },
+            {
+              "rank": 4,
+              "c": "mesh:D011975",
+              "name": "Receptors, Mitogen",
+              "score": 4.879371594173,
+              "n_paths": 92
+            },
+            {
+              "rank": 5,
+              "c": "mesh:D011991",
+              "name": "Receptors, Virus",
+              "score": 4.145388502462,
+              "n_paths": 90
+            },
+            {
+              "rank": 6,
+              "c": "mesh:D015068",
+              "name": "17-Ketosteroids",
+              "score": 4.142189610422,
+              "n_paths": 81
+            },
+            {
+              "rank": 7,
+              "c": "mesh:D013453",
+              "name": "Sulfonylurea Compounds",
+              "score": 4.046141072637,
+              "n_paths": 69
+            },
+            {
+              "rank": 8,
+              "c": "mesh:D017469",
+              "name": "Receptors, Fibronectin",
+              "score": 4.0124317607,
+              "n_paths": 81
+            },
+            {
+              "rank": 9,
+              "c": "mesh:D011961",
+              "name": "Receptors, Fc",
+              "score": 3.812417317558,
+              "n_paths": 89
+            },
+            {
+              "rank": 10,
+              "c": "mesh:D003571",
+              "name": "Cytochalasin B",
+              "score": 3.802977619784,
+              "n_paths": 97
+            }
+          ],
+          "targets": [
+            {
+              "name": "Arginine",
+              "id": "mesh:D001120",
+              "rank": null,
+              "in_store": true,
+              "linked_to_a_before_cutoff": true,
+              "works_with_a_by_cutoff": 18,
+              "first_year_with_a": 1977,
+              "open_corpus_works_by_cutoff": 125,
+              "excluded_by_semantic_restriction": false
+            }
+          ]
+        }
+      }
+    },
+    "cypher_check": {
+      "method": "v2c",
+      "closed": {
+        "equal": true,
+        "compared": 30,
+        "mismatches": []
+      },
+      "open": {
+        "equal": true,
+        "compared": 50,
+        "mismatches": []
+      },
+      "open_top_paths": {
+        "equal": true,
+        "compared": 133
+      },
+      "edge_evidence": {
+        "edge": "mesh:D007334 - mesh:D007328",
+        "works": 12,
+        "n_ab": 1414,
+        "equal": true
+      }
+    },
+    "coverage": {
+      "b": {
+        "works": 12705,
+        "with_mesh": 12539,
+        "with_abstract": 8047
+      },
+      "c": {
+        "works": 4000,
+        "with_mesh": 3906,
+        "with_abstract": 2408
+      },
+      "a": {
+        "works": 3287,
+        "with_mesh": 3280,
+        "with_abstract": 2368
+      },
+      "reveal": {
+        "works": 12,
+        "with_mesh": 12,
+        "with_abstract": 9
+      }
+    },
+    "expanded_b": [
+      {
+        "id": "mesh:D013002",
+        "name": "Somatomedins",
+        "query": "\"somatomedins\"",
+        "count": 1958,
+        "fetched": 1958
+      },
+      {
+        "id": "title:like growth",
+        "name": "like growth",
+        "query": "\"like growth\"",
+        "count": 2460,
+        "fetched": 2460
+      },
+      {
+        "id": "title:insulin like growth",
+        "name": "insulin like growth",
+        "query": "\"insulin like growth\"",
+        "count": 2192,
+        "fetched": 2192
+      },
+      {
+        "id": "title:insulin like",
+        "name": "insulin like",
+        "query": "\"insulin like\"",
+        "count": 3306,
+        "fetched": 3306
+      },
+      {
+        "id": "mesh:D006128",
+        "name": "Growth",
+        "query": "\"growth\"",
+        "count": 229682,
+        "fetched": 0,
+        "skipped": "more than 4000 works"
+      },
+      {
+        "id": "mesh:D007328",
+        "name": "Insulin",
+        "query": "\"insulin\"",
+        "count": 70382,
+        "fetched": 0,
+        "skipped": "more than 4000 works"
+      },
+      {
+        "id": "title:like",
+        "name": "like",
+        "query": "\"like\"",
+        "count": 137871,
+        "fetched": 0,
+        "skipped": "more than 4000 works"
+      },
+      {
+        "id": "mesh:D013006",
+        "name": "Growth Hormone",
+        "query": "\"growth hormone\"",
+        "count": 18158,
+        "fetched": 0,
+        "skipped": "more than 4000 works"
+      },
+      {
+        "id": "mesh:D007335",
+        "name": "Insulin-Like Growth Factor II",
+        "query": "\"insulin-like growth factor ii\"",
+        "count": 310,
+        "fetched": 310
+      },
+      {
+        "id": "mesh:D017451",
+        "name": "Receptors, Somatomedin",
+        "query": "\"somatomedin receptors\"",
+        "count": 33,
+        "fetched": 33
+      },
+      {
+        "id": "mesh:D006728",
+        "name": "Hormones",
+        "query": "\"hormones\"",
+        "count": 160408,
+        "fetched": 0,
+        "skipped": "more than 4000 works"
+      },
+      {
+        "id": "title:igf",
+        "name": "igf",
+        "query": "\"igf\"",
+        "count": 1946,
+        "fetched": 1946
+      },
+      {
+        "id": "mesh:D011972",
+        "name": "Receptor, Insulin",
+        "query": "\"insulin receptor\"",
+        "count": 3327,
+        "fetched": 3327
+      },
+      {
+        "id": "mesh:D011956",
+        "name": "Receptors, Cell Surface",
+        "query": "\"cell surface receptors\"",
+        "count": 2011,
+        "fetched": 2011
+      },
+      {
+        "id": "title:receptor",
+        "name": "receptor",
+        "query": "\"receptor\"",
+        "count": 150912,
+        "fetched": 0,
+        "skipped": "more than 4000 works"
+      },
+      {
+        "id": "mesh:D011863",
+        "name": "Radioimmunoassay",
+        "query": "\"radioimmunoassay\"",
+        "count": 33675,
+        "fetched": 0,
+        "skipped": "more than 4000 works"
+      },
+      {
+        "id": "mesh:D002356",
+        "name": "Cartilage",
+        "query": "\"cartilage\"",
+        "count": 17305,
+        "fetched": 0,
+        "skipped": "more than 4000 works"
+      },
+      {
+        "id": "mesh:D000172",
+        "name": "Acromegaly",
+        "query": "\"acromegaly\"",
+        "count": 2858,
+        "fetched": 2858
+      },
+      {
+        "id": "mesh:D044967",
+        "name": "Serum",
+        "query": "\"serum\"",
+        "count": 302116,
+        "fetched": 0,
+        "skipped": "more than 4000 works"
+      },
+      {
+        "id": "title:binding",
+        "name": "binding",
+        "query": "\"binding\"",
+        "count": 179519,
+        "fetched": 0,
+        "skipped": "more than 4000 works"
+      }
+    ],
+    "filters": {
+      "a": "indexed_in:pubmed,title_and_abstract.search:somatomedin OR \"insulin-like growth factor I\" OR \"IGF-I\",publication_year:<1990",
+      "c": "indexed_in:pubmed,title_and_abstract.search:arginine,publication_year:<1990",
+      "reveal": "indexed_in:pubmed,title_and_abstract.search:(somatomedin OR \"insulin-like growth factor I\" OR \"IGF-I\") AND (arginine),publication_year:1990-1990"
+    },
+    "background": {
+      "works_with_mesh": 9689,
+      "years": "1960-1989, works with MeSH"
+    },
+    "b_step_cost_usd": 0.326,
+    "snapshot_check": {
+      "closed": true,
+      "open": true,
+      "years": [
+        1985,
+        1986,
+        1987,
+        1988,
+        1989
+      ]
+    }
+  }
+}

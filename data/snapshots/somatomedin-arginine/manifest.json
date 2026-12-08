@@ -1,0 +1,39 @@
+{
+  "id": "somatomedin-arginine",
+  "title": "Arginine and somatomedin C",
+  "subtitle": "Swanson 1990: implicit connections between mutually isolated literatures",
+  "a": {
+    "id": "mesh:D007334",
+    "name": "Insulin-Like Growth Factor I"
+  },
+  "c": {
+    "id": "mesh:D001120",
+    "name": "Arginine"
+  },
+  "cutoff_year": 1989,
+  "reveal_year": 1990,
+  "reveal_label": "1990: Swanson publishes the arginine / somatomedin C hypothesis (Perspect Biol Med)",
+  "year_range": [
+    1945,
+    1990
+  ],
+  "counts": {
+    "works": 3884,
+    "terms": 3457,
+    "mentions": 13772,
+    "co_occurs": 15927
+  },
+  "built_at": "2026-12-08T20:27:21.330Z",
+  "command": "npm run build:data -- somatomedin-arginine",
+  "source": "OpenAlex",
+  "notes": [
+    "Ranking: transparent heuristic (closed: idf(B) * min(P(B|A), P(B|C)); open: idf(C) * sum over B of min(P(B|A), P(C|B))). No calibrated model yet: p, lo, hi are null and abstain is false.",
+    "Ranked years: 1985 to 1989. Literatures are fetched up to 1989; after it, only works matching both A and C (the reveal) are added, so counts after 1989 are not complete.",
+    "Method v2c (docs/specs/2026-12-08-swanson-protocol.md): terms are MeSH descriptors (check tags and generic descriptors removed) plus title phrases (1 to 3 words, merged into MeSH when names match, unmerged ones kept if >= 5 works); A and C also match by title pattern. Complete B literatures for the top 20 B terms of A (<= 4000 works each). Semantic restriction: B and C must be MeSH terms in tree categories D, G, F01, F02 or C23 (Term.mech).",
+    "Open discovery counts only the open corpus (open_years: works retrieved through A, B or the reveal); the C literature is used by closed discovery only, so the known answer cannot leak into the open ranking.",
+    "IDF and hubs come from a seeded sample of PubMed-indexed works (9689 with MeSH up to 1989); a hub is a term in more than 2% of them.",
+    "wilson_ab and wilson_bc are 95% Wilson intervals of P(B|A) = n_ab / df_A and P(C|B) = n_bc / df_B (open corpus).",
+    "Evidence: at most 12 works per shown edge (earliest and most recent); titles only, most works before 1990 have no abstract.",
+    "Extra properties beyond the contract: Term.first_year, years, open_years, bg_df, idf, hub, mech; CO_OCCURS.open_years; Work.lits, open."
+  ]
+}

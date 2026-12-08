@@ -14,26 +14,26 @@
   "reveal_year": 1989,
   "reveal_label": "1989: Ramadan et al. measure low brain magnesium in migraine (Headache); 1991: first prophylaxis trial (Facchinetti et al.)",
   "year_range": [
-    1933,
+    1875,
     1989
   ],
   "counts": {
-    "works": 3076,
-    "terms": 2606,
-    "mentions": 23954,
-    "co_occurs": 7081
+    "works": 3182,
+    "terms": 3436,
+    "mentions": 9351,
+    "co_occurs": 10407
   },
-  "built_at": "2026-12-08T20:00:03.154Z",
+  "built_at": "2026-12-08T20:26:57.030Z",
   "command": "npm run build:data -- migraine-magnesium",
   "source": "OpenAlex",
   "notes": [
     "Ranking: transparent heuristic (closed: idf(B) * min(P(B|A), P(B|C)); open: idf(C) * sum over B of min(P(B|A), P(C|B))). No calibrated model yet: p, lo, hi are null and abstain is false.",
     "Ranked years: 1983 to 1987. Literatures are fetched up to 1987; after it, only works matching both A and C (the reveal) are added, so counts after 1987 are not complete.",
-    "Terms are MeSH descriptors only (check tags and generic study-design descriptors removed); A and C also match by title pattern.",
+    "Method v2c (docs/specs/2026-12-08-swanson-protocol.md): terms are MeSH descriptors (check tags and generic descriptors removed) plus title phrases (1 to 3 words, merged into MeSH when names match, unmerged ones kept if >= 5 works); A and C also match by title pattern. Complete B literatures for the top 20 B terms of A (<= 4000 works each). Semantic restriction: B and C must be MeSH terms in tree categories D, G, F01, F02 or C23 (Term.mech).",
     "Open discovery counts only the open corpus (open_years: works retrieved through A, B or the reveal); the C literature is used by closed discovery only, so the known answer cannot leak into the open ranking.",
-    "IDF and hubs come from a seeded sample of PubMed-indexed works (9686 with MeSH up to 1987); a hub is a term in more than 2% of them.",
+    "IDF and hubs come from a seeded sample of PubMed-indexed works (9694 with MeSH up to 1987); a hub is a term in more than 2% of them.",
     "wilson_ab and wilson_bc are 95% Wilson intervals of P(B|A) = n_ab / df_A and P(C|B) = n_bc / df_B (open corpus).",
     "Evidence: at most 12 works per shown edge (earliest and most recent); titles only, most works before 1990 have no abstract.",
-    "Extra properties beyond the contract: Term.first_year, years, open_years, bg_df, idf, hub; CO_OCCURS.open_years; Work.lits, open."
+    "Extra properties beyond the contract: Term.first_year, years, open_years, bg_df, idf, hub, mech; CO_OCCURS.open_years; Work.lits, open."
   ]
 }
