@@ -89,13 +89,13 @@ export function writeReport(r: R, path: string, extra: { transfer?: R; robustnes
   const ps = r.prior_shift;
   p("## In 30 seconds");
   p();
-  p(`- Question: can a graph of 70,000 headache and pain papers, frozen at the end of ${r.slices.test.cutoff - 1}, predict which never-linked pairs of medical concepts get linked in ${r.slices.test.cutoff} to ${r.slices.test.cutoff + 4}?`);
+  p(`- Question: can a graph of ${int(r.corpus.works_fetched)} headache and pain papers, frozen at the end of ${r.slices.test.cutoff - 1}, predict which never-linked pairs of medical concepts get linked in ${r.slices.test.cutoff} to ${r.slices.test.cutoff + 4}?`);
   p(`- ${int(r.slices.test.positives)} pairs did get linked, out of ${int(r.slices.test.positives + r.slices.test.unlinked_non_positive_pairs)} candidates (${pct(r.slices.test.prevalence, 2)}).`);
   p(`- Unlinked ranks a real future link above a random non-link ${pct(nat.by_scorer.full.roc_auc.value)} of the time (ROC AUC); the classic "popular concepts link first" baseline does it ${pct(nat.by_scorer.pa.roc_auc.value)}.`);
   p(`- Asked for the 10 best new partners of a concept, Unlinked has a real one in its top 10 for ${pct(r.open_discovery.hit_at_10.full.value, 0)} of concepts, against ${pct(r.open_discovery.hit_at_10.pa.value, 0)} for that baseline.`);
   p(`- Where we lose: when popularity is matched, plain vector similarity of contexts wins (ROC AUC ${f(hard.by_scorer.cosine.roc_auc.value)} vs ${f(hard.by_scorer.full.roc_auc.value)}).`);
   p(`- Probabilities are ${f(ps.mean_pred_obs.before.ratio, 1)} times too high on the test years; a prior-shift correction using only pre-${r.slices.test.cutoff} data brings this to ${f(ps.mean_pred_obs.after.ratio, 1)} times.`);
-  p(tr ? `- On a second literature (platelets, fatty acids, vasoreactivity), the headache model used as is scores ROC AUC ${f(tr.test_natural.by_scorer.headache_as_is.roc_auc.value)}, a model trained there ${f(tr.test_natural.by_scorer.vascular_trained.roc_auc.value)}.` : "- Domain transfer (A3): not run.");
+  p(tr ? `- On a second literature (platelets, fatty acids, vasoreactivity), the headache model used as is scores ROC AUC ${f(tr.test_natural.by_scorer.headache_as_is.roc_auc.value)}, a model trained there ${f(tr.test_natural.by_scorer.vascular_trained.roc_auc.value)}: the ranking transfers, but its probabilities there are ${f(tr.mean_pred_obs.headache_as_is.ratio, 1)} times too high.` : "- Domain transfer (A3): not run.");
   p(rb ? `- Re-run five years earlier (train 2005, test 2010): ROC AUC ${f(rb.test_natural.by_scorer.full.roc_auc.value)} vs ${f(rb.test_natural.by_scorer.pa.roc_auc.value)} for the popularity baseline.` : "- Robustness cutoff (A4): not run.");
   p(`- The features were recomputed in Cypher on a Relate ${r.relate_check.relate_version} store for ${r.relate_check.pairs_checked} pairs: ${r.relate_check.mismatches} mismatches.`);
   p(`- Every number here comes from ${CODE("npm run eval")} (fixed seed, 95% bootstrap intervals below), under a protocol committed before the first result; failures are reported, not dropped.`);
