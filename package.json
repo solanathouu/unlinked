@@ -1,0 +1,33 @@
+{
+  "name": "unlinked",
+  "version": "0.1.0",
+  "description": "Find hidden connections between scientific literatures that never cite each other, on a Relate graph built from OpenAlex.",
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build:data": "node pipeline/build-all.ts",
+    "swanson": "node pipeline/cli.ts swanson",
+    "eval": "node eval/run.ts",
+    "test": "node --test \"pipeline/**/*.test.ts\" \"core/**/*.test.ts\" \"eval/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit -p .",
+    "dev": "vite web",
+    "build:web": "vite build web",
+    "preview": "vite preview web"
+  },
+  "dependencies": {
+    "@relate/relate": "1.6.0",
+    "@relate/relate-wasm": "1.6.0",
+    "graphology": "0.26.0",
+    "graphology-layout-forceatlas2": "0.10.1",
+    "sigma": "4.0.6"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "typescript": "7.0.2",
+    "vite": "8.4.2"
+  }
+}
