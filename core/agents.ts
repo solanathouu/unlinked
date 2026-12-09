@@ -38,6 +38,8 @@ export type AgentDeps = {
   openAlexKey?: string;
   /** Works sampled per literature (default 1,000 without an OpenAlex key, 4,000 with one). */
   cap?: number;
+  /** Bridge ranking: "v2c" (default) or "v2d" (v2c + generic-bridge filter, closed-discovery-v2d). */
+  method?: "v2c" | "v2d";
   signal?: AbortSignal;
 };
 
@@ -229,7 +231,7 @@ export async function runAgents(question: string, deps: AgentDeps, emit: Emit): 
   const categories = plan.termSource === "mesh" ? await deps.categories() : {};
   const idx = lits.map((_, i) => i).filter((i) => got[i].length >= 5);
   const snap = buildMultiSnapshot({
-    year, termSource: plan.termSource, categories, background, plan: mp,
+    year, termSource: plan.termSource, categories, background, plan: mp, genericFilter: deps.method === "v2d",
     sides: idx.map((i) => ({ topic: lits[i].topic, works: got[i], total: totals[i] || got[i].length })),
   });
   await deps.loadRows(snap.nodes, snap.rels);
@@ -255,7 +257,7 @@ export async function runAgents(question: string, deps: AgentDeps, emit: Emit): 
   for (let x = 0; x < concepts.length; x++) for (let y = x + 1; y < concepts.length; y++) {
     const a = concepts[x], c = concepts[y];
     status("analyst", `Bridges between ${lits[a.lit].label} and ${lits[c.lit].label}`);
-    const all = await aq("closed-discovery", { a: a.id, c: c.id, year });
+    const all = await aq(deps.method === "v2d" ? "closed-discovery-v2d" : "closed-discovery", { a: a.id, c: c.id, year });
     // A bridge that only restates one end ("thermal runaway propagation" for "thermal runaway") links nothing new.
     const ends = new Set(concepts.map((k) => k.id)); // a bridge that is itself one of the literatures is not a bridge
     const rows = all.filter((r) => !ends.has(String(r.b)) && !nearSame(String(r.name), a.name) && !nearSame(String(r.name), c.name));
