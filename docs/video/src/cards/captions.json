@@ -1,0 +1,20 @@
+[
+["landing", 0.0, 7.4, "The landing", "Each dot is a paper, printed in its year as you scroll. Pink: Raynaud's disease. Blue: fish oil."],
+["landing", 7.4, 12.6, "Through 1985", "The two plates share findings, platelet aggregation and blood viscosity, yet papers with both inks: <em>0</em>."],
+["landing", 12.6, 17.6, "1986 to 1989", "1986: Swanson's paper is the first in the graph to name both. 1989: a double-blind trial prints them together."],
+["landing", 17.6, 20.6, "Frozen at 1985", "Blood Viscosity ranks <em>#2</em> of 32 bridges. Recall at 10 of Swanson's 3 bridges: 0.667 (count baseline 0.333, random 0.208)."],
+["landing", 20.6, 24.4, "The caveat", "Model score 0.129, 90% interval 0.098 to 0.170. Trained and calibrated on another literature: read it as a score here."],
+["app", 0, 6.6, "The app", "Relate 1.6.0 compiled to WebAssembly loads the 1985 graph in the tab: 5,136 nodes, 18,640 relationships, loaded in 1,879 ms."],
+["app", 6.6, 11.2, "Bridges, as of 1985", "32 candidate bridges, ranked. Every count carries its 95% Wilson interval. Blood Viscosity is <em>#2</em>."],
+["app", 11.2, 18.2, "The papers behind an edge", "Fish oil side, 1984, BMJ: a double-blind randomised study of fish oil on blood viscosity, its terms marked in the abstract sentence."],
+["app", 18.2, 27.0, "Show the Cypher", "Every number opens its named Cypher query. Run in page: 30 rows in 19.6 ms, and the row gives n_ab = 38, the number shown."],
+["app", 27.0, 35.1, "Time machine", "Play to 1989. Papers naming both: 0 through 1985, 1 in 1986 (Swanson), <em>2</em> by 1989 (the trial)."],
+["live", 0, 5.6, "Your own pair, live", "Any two topics, fetched from OpenAlex into a fresh Relate store in the tab. No key needed."],
+["live", 5.6, 9.4, "Swanson's pair, live", "Re-fetched as of 1985: 18 OpenAlex calls, built and loaded in 5,902 ms."],
+["live", 9.4, 15.4, "Stated on screen", "A random sample: 1,000 of 2,086 Raynaud works, 178 of 178 fish oil works. Blood Viscosity #2, Platelet Aggregation #9. Live ranks are not evaluated."],
+["proof", 0.0, 6.0, "Not a cherry-pick", "70,285 headache and pain papers frozen at 2014. Links that appeared 2015 to 2019: ROC AUC 0.946 [0.944, 0.949] vs 0.886 [0.881, 0.890] for preferential attachment."],
+["proof", 6.0, 10.5, "Where we lose", "On the hard set, plain vector similarity beats us: ROC AUC 0.794 vs our 0.737."],
+["proof", 10.5, 15.5, "Where we fail", "Gate G1 fails on Swanson's held-out cases: median recall at 10 is 0.182, above count (0.091), below the 0.25 bar set before the runs."],
+["term", 0.0, 8.6, "Take it home", "Real output of this command, run for this video (15.8 s). Same ranks as the app, Cypher checked against TypeScript."],
+["term", 8.6, 15.7, "Read-only MCP", "The same store behind relate serve --mcp --read-only: read_cypher and get_schema only, ready for Claude Code."]
+]

@@ -1,0 +1,41 @@
+{
+ "cmd1": "npx -y github:solanathouu/unlinked swanson raynaud-fish-oil",
+ "out1": [
+  "built data/raynaud-fish-oil.rl from data/snapshots/raynaud-fish-oil/ in 1.3 s",
+  "",
+  "== Fish oil and Raynaud's disease (development case): the literature up to 31 Dec 1985, store data/raynaud-fish-oil.rl (compact)",
+  "A = Raynaud Disease (1682 works), C = Fish Oils (167 works). Closed discovery, method v2c: 32 candidate bridges B (mechanism-like MeSH terms in >= 2 works with A and >= 2 with C).",
+  "Top 10 bridges B. P(B|A) = n_ab / works of A, P(B|C) = n_bc / works of C, with 95% Wilson intervals:",
+  "   1. Blood Pressure                     n_ab  75 [3.6%, 5.6%]  n_bc   4 [0.9%, 6.0%]",
+  "   2. Blood Viscosity                    n_ab  38 [1.7%, 3.1%]  n_bc   2 [0.3%, 4.3%]  <- Swanson: blood viscosity",
+  "   3. Epoprostenol                       n_ab  19 [0.7%, 1.8%]  n_bc   3 [0.6%, 5.1%]  <- later work: prostaglandins / prostacyclin / thromboxane",
+  "   4. Prostaglandins                     n_ab  24 [1.0%, 2.1%]  n_bc   8 [2.4%, 9.2%]  <- later work: prostaglandins / prostacyclin / thromboxane",
+  "   5. Viscosity                          n_ab  16 [0.6%, 1.5%]  n_bc   2 [0.3%, 4.3%]",
+  "   6. Pressure                           n_ab  19 [0.7%, 1.8%]  n_bc   2 [0.3%, 4.3%]",
+  "   7. Temperature                        n_ab  40 [1.8%, 3.2%]  n_bc   2 [0.3%, 4.3%]",
+  "   8. Prostaglandins E                   n_ab  10 [0.3%, 1.1%]  n_bc   4 [0.9%, 6.0%]",
+  "   9. Thromboxanes                       n_ab   7 [0.2%, 0.9%]  n_bc   5 [1.3%, 6.8%]  <- later work: prostaglandins / prostacyclin / thromboxane",
+  "  10. Platelet Aggregation               n_ab   8 [0.2%, 0.9%]  n_bc   9 [2.9%, 9.9%]  <- Swanson: platelet aggregation / platelet function",
+  "Swanson's published bridges (3): blood viscosity #2; platelet aggregation / platelet function #10; vascular reactivity / vasoconstriction not ranked",
+  "recall@10 0.667, recall@20 0.667, MRR 0.200; baselines on the same candidates: count recall@10 0.333, plain recall@10 0.667",
+  "Open discovery from A alone, where does Fish Oils land: not a candidate (0 works in the open corpus by 1985).",
+  "Named Cypher queries vs TypeScript: closed equal (30 rows), open equal (50 rows).",
+  "What happened next: 1989: DiGiacomo, Kremer and Shah, double-blind trial of fish-oil supplementation in Raynaud's phenomenon (Am J Med)",
+  "Show the Cypher: npx github:solanathouu/unlinked query raynaud-fish-oil closed-discovery a=mesh:D011928 c=mesh:D005395 year=1985"
+ ],
+ "cmd2": "npx -y github:solanathouu/unlinked mcp raynaud-fish-oil",
+ "out2": [
+  "Store: ~/.npm/_npx/a749a4c652e0ed7e/node_modules/unlinked/data/raynaud-fish-oil.rl (Fish oil and Raynaud's disease, read-only).",
+  "",
+  "Read-only MCP server over stdio (tools read_cypher and get_schema; write_cypher is absent):",
+  "",
+  "  ~/.local/bin/relate serve --mcp stdio --database \"~/.npm/_npx/a749a4c652e0ed7e/node_modules/unlinked/data/raynaud-fish-oil.rl\" --read-only",
+  "",
+  "Add it to Claude Code:",
+  "",
+  "  claude mcp add unlinked -- ~/.local/bin/relate serve --mcp stdio --database \"~/.npm/_npx/a749a4c652e0ed7e/node_modules/unlinked/data/raynaud-fish-oil.rl\" --read-only",
+  "",
+  "Then ask: \"Which bridges link Raynaud Disease and Fish Oils as of 1985? Use the named queries.\"",
+  "The named queries are in ~/.npm/_npx/a749a4c652e0ed7e/node_modules/unlinked/queries/; the same Cypher runs in the browser app and in `unlinked query`."
+ ]
+}

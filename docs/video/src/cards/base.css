@@ -1,0 +1,8 @@
+@import url("https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Hanken+Grotesk:wght@400;500;600;700&family=Martian+Mono:wdth,wght@75..112.5,400..500&display=block");
+:root{--paper:oklch(0.962 0.016 90);--sheet:oklch(0.982 0.010 90);--rule:oklch(0.875 0.009 85);--ink:oklch(0.22 0.03 280);--ink-2:oklch(0.44 0.020 262);--pink:oklch(0.68 0.235 355);--pink-ink:oklch(0.56 0.22 355);--blue:oklch(0.66 0.13 235);--blue-ink:oklch(0.50 0.13 235);--violet:oklch(0.40 0.16 300);
+--display:"Big Shoulders Display",Impact,sans-serif;--sans:"Hanken Grotesk",system-ui,sans-serif;--mono:"Martian Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:var(--paper);color:var(--ink);font-family:var(--sans)}
+.mono{font-family:var(--mono);font-stretch:78%}
+.wordmark{font-family:var(--display);font-weight:900;text-transform:uppercase;letter-spacing:.01em;text-shadow:3px 2px 0 var(--pink)}
+.misreg{box-shadow:-6px -4px 0 oklch(0.68 0.235 355 / .85),7px 6px 0 oklch(0.66 0.13 235 / .9)}

@@ -1,0 +1,84 @@
+1
+00:00:00,000 --> 00:00:04,000
+1986: Don Swanson found that fish oil might help Raynaud's disease by reading two literatures that never cited each other.
+
+2
+00:00:04,000 --> 00:00:09,000
+Unlinked replays that on a Relate graph, in your browser.
+
+3
+00:00:09,000 --> 00:00:16,400
+Each dot is a paper, printed in its year as you scroll. Pink: Raynaud's disease. Blue: fish oil.
+
+4
+00:00:16,400 --> 00:00:21,600
+The two plates share findings, platelet aggregation and blood viscosity, yet papers with both inks: 0.
+
+5
+00:00:21,600 --> 00:00:26,600
+1986: Swanson's paper is the first in the graph to name both. 1989: a double-blind trial prints them together.
+
+6
+00:00:26,600 --> 00:00:29,600
+Blood Viscosity ranks #2 of 32 bridges. Recall at 10 of Swanson's 3 bridges: 0.667 (count baseline 0.333, random 0.208).
+
+7
+00:00:29,600 --> 00:00:33,467
+Model score 0.129, 90% interval 0.098 to 0.170. Trained and calibrated on another literature: read it as a score here.
+
+8
+00:00:33,500 --> 00:00:38,600
+Relate 1.6.0 compiled to WebAssembly loads the 1985 graph in the tab: 5,136 nodes, 18,640 relationships, loaded in 1,879 ms.
+
+9
+00:00:38,600 --> 00:00:43,200
+32 candidate bridges, ranked. Every count carries its 95% Wilson interval. Blood Viscosity is #2.
+
+10
+00:00:43,200 --> 00:00:50,200
+Fish oil side, 1984, BMJ: a double-blind randomised study of fish oil on blood viscosity, its terms marked in the abstract sentence.
+
+11
+00:00:50,200 --> 00:00:57,100
+Every number opens its named Cypher query. Run in page: 30 rows in 19.6 ms, and the row gives n_ab = 38, the number shown.
+
+12
+00:00:57,100 --> 00:01:05,167
+Play to 1989. Papers naming both: 0 through 1985, 1 in 1986 (Swanson), 2 by 1989 (the trial).
+
+13
+00:01:05,167 --> 00:01:09,967
+Any two topics, fetched from OpenAlex into a fresh Relate store in the tab. No key needed.
+
+14
+00:01:09,967 --> 00:01:13,767
+Re-fetched as of 1985: 18 OpenAlex calls, built and loaded in 5,902 ms.
+
+15
+00:01:13,767 --> 00:01:19,733
+A random sample: 1,000 of 2,086 Raynaud works, 178 of 178 fish oil works. Blood Viscosity #2, Platelet Aggregation #9. Live ranks are not evaluated.
+
+16
+00:01:19,767 --> 00:01:25,767
+70,285 headache and pain papers frozen at 2014. Links that appeared 2015 to 2019: ROC AUC 0.946 [0.944, 0.949] vs 0.886 [0.881, 0.890] for preferential attachment.
+
+17
+00:01:25,767 --> 00:01:30,267
+On the hard set, plain vector similarity beats us: ROC AUC 0.794 vs our 0.737.
+
+18
+00:01:30,267 --> 00:01:35,267
+Gate G1 fails on Swanson's held-out cases: median recall at 10 is 0.182, above count (0.091), below the 0.25 bar set before the runs.
+
+19
+00:01:35,267 --> 00:01:42,367
+Real output of this command, run for this video (15.8 s). Same ranks as the app, Cypher checked against TypeScript.
+
+20
+00:01:42,367 --> 00:01:49,400
+The same store behind relate serve --mcp --read-only: read_cypher and get_schema only, ready for Claude Code.
+
+21
+00:01:49,400 --> 00:01:53,900
+github.com/solanathouu/unlinked. Live demo: solanathouu.github.io/unlinked. Built with Relate 1.6.0.
+
