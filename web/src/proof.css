@@ -1,0 +1,27 @@
+/* The proof under the demo, in the Riso tokens of web/src/tokens.css. */
+.proof { padding: 72px clamp(20px, 4vw, 56px) 88px; border-top: 2px dashed oklch(0.66 0.13 235 / .5); background: var(--paper); color: var(--ink); }
+.pf-head { max-width: 1100px; margin: 0 0 36px; }
+.pf-kick { font-family: var(--mono); font-stretch: 80%; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--pink-ink); margin-bottom: 10px; }
+.pf-head h2 { font-family: var(--display); font-weight: 900; text-transform: uppercase; font-size: clamp(30px, 3.6vw, 52px); line-height: .98; letter-spacing: .005em; color: var(--violet); text-shadow: 2px 1px 0 oklch(0.68 0.235 355 / .55); }
+.pf-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.pf-card { background: var(--sheet); padding: 24px 24px 20px; box-shadow: -4px -3px 0 oklch(0.68 0.235 355 / .55), 5px 4px 0 oklch(0.66 0.13 235 / .6); }
+.pf-card h3 { font-family: var(--display); font-weight: 800; text-transform: uppercase; font-size: 26px; line-height: 1; margin-bottom: 12px; }
+.pf-card p { font-size: 15px; line-height: 1.5; margin: 0 0 12px; }
+.pf-ranks { list-style: none; margin: 6px 0 14px; padding: 0; }
+.pf-ranks li { display: grid; grid-template-columns: 64px 1fr; align-items: baseline; column-gap: 10px; padding: 8px 0; border-top: 1px solid var(--rule); font-weight: 700; font-size: 18px; }
+.pf-ranks li b { font-family: var(--display); font-weight: 900; font-size: 40px; color: var(--violet); line-height: 1; grid-row: span 2; }
+.pf-ranks li span { font-family: var(--mono); font-stretch: 80%; font-weight: 400; font-size: 12px; color: var(--ink-2); }
+.pf-claim { color: var(--ink-2); font-size: 14px !important; }
+.pf-lose { border-left: 3px solid var(--foxing); padding-left: 12px; font-size: 14px !important; }
+.pf-lose b { color: var(--ink); }
+.pf-links { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 16px !important; }
+.pf-links a { font-weight: 700; text-decoration: none; border-bottom: 2px solid var(--pink); }
+.pf-links a:hover { color: var(--violet); }
+.pf-dumbbell { margin: 8px 0 4px; }
+.pf-more summary { cursor: pointer; font-weight: 700; font-size: 14px; margin-top: 10px; }
+.pf-cmd { font-family: var(--mono); font-stretch: 80%; font-size: 12.5px; line-height: 1.55; background: oklch(0.22 0.03 280); color: oklch(0.96 0.015 90); padding: 14px 16px; overflow-x: auto; white-space: pre; margin: 6px 0 14px; }
+.pf-cmd .c { color: oklch(0.78 0.11 355); }
+.pf-times { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.pf-times td { padding: 6px 4px; border-top: 1px solid var(--rule); vertical-align: top; }
+.pf-times code { font-family: var(--mono); font-stretch: 80%; }
+@media (max-width: 1100px) { .pf-grid { grid-template-columns: 1fr; } }
