@@ -14,7 +14,9 @@ node bin/unlinked.js store
 ```
 
 `node bin/unlinked.js mcp raynaud-fish-oil` builds that store if needed and prints the exact commands below with
-absolute paths. You need the Relate CLI 1.6.0 on your PATH (https://relatedb.ai).
+absolute paths. Run through npx (`npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz mcp raynaud-fish-oil`),
+it copies the store into the current folder as `unlinked-raynaud-fish-oil.rl`, so the server keeps working after npm
+clears its cache. You need the Relate CLI 1.6.0 on your PATH (https://relatedb.ai).
 
 ## 2. Connect a client
 

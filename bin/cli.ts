@@ -7,7 +7,8 @@
 //   brief <case> [year] [--model sonnet] verified brief: every sentence replayed on the graph
 // No API key and no network: every command reads the committed snapshots in data/snapshots/
 // (brief calls Claude when ANTHROPIC_API_KEY is set, else prints the template brief).
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { CASES, getCase } from "../pipeline/cases.ts";
@@ -176,7 +177,14 @@ if (cmd === "swanson") {
   db.close();
 } else if (cmd === "mcp") {
   const c = getCase(args[0] ?? "raynaud-fish-oil");
-  const path = compactPath(c.id);
+  let path = compactPath(c.id);
+  // Under npx the package lives in npm's cache, which npm may clear: copy the store next to the user instead.
+  if (ROOT.includes("/node_modules/")) {
+    const here = resolve(process.cwd(), `unlinked-${c.id}.rl`);
+    if (!existsSync(here) || statSync(here).mtimeMs < statSync(path).mtimeMs) copyFileSync(path, here);
+    err(`copied the store out of the npx cache to ${here}`);
+    path = here;
+  }
   let relate = "relate";
   try {
     relate = execFileSync("which", ["relate"], { encoding: "utf8" }).trim() || "relate";
