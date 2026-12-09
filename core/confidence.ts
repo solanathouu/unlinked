@@ -104,8 +104,9 @@ export function pairInterval(
   bundle: ModelBundle,
   hist: Int32Array,
   seed = 20261208,
+  rngKey: readonly [number, number] = [u, v], // term keys for the per-pair random stream (default: the indices)
 ): PairScore {
-  const rng = makeRng(seed ^ (u * 73856093) ^ (v * 19349663));
+  const rng = makeRng(seed ^ (rngKey[0] * 73856093) ^ (rngKey[1] * 19349663));
   const p = scorePair(g, u, v, bundle.main);
   const du = g.offsets[u + 1] - g.offsets[u];
   const dv = g.offsets[v + 1] - g.offsets[v];

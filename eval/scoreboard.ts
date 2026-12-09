@@ -96,7 +96,34 @@ interface Claim {
   ci95: [number, number] | null;
 }
 
-export function buildScoreboard(files: { main: R; transfer?: R; robustness?: R; era?: R }) {
+/** Expected recall@10 of a random ranking of N candidates (each bridge is in the top 10 with probability min(10, N) / N). */
+export const randomRecallAt10 = (n: number): number => Math.min(10, n) / n;
+
+function swansonSetting(sw: { summary: R; candidates: Record<string, number> }) {
+  const cases = sw.summary.cases
+    .filter((c: R) => c.recall_at_10 !== undefined)
+    .map((c: R) => ({
+      case: c.case,
+      role: c.role,
+      bridges: c.bridges,
+      candidates: sw.candidates[c.case],
+      recall_at_10: c.recall_at_10,
+      count_recall_at_10: c.count_recall_at_10,
+      plain_recall_at_10: c.plain_recall_at_10,
+      random_recall_at_10: randomRecallAt10(sw.candidates[c.case]),
+    }));
+  return {
+    label: "Swanson cases, closed discovery: rank the B terms between A and C as of the cutoff year",
+    source_file: "data/swanson-v2-summary.json (pipeline lane) and data/snapshots/<case>/replay.json for candidate counts",
+    command: sw.summary.command,
+    protocol: sw.summary.protocol,
+    random_baseline: "expected recall@10 of a random ranking = min(10, candidates) / candidates; an upper bound when some bridges are not candidates",
+    cases,
+    gate_g1_v2: sw.summary.gate_g1_v2,
+  };
+}
+
+export function buildScoreboard(files: { main: R; transfer?: R; robustness?: R; era?: R; swanson?: { summary: R; candidates: Record<string, number> } }) {
   const r = files.main;
   const mainModels = ["full", "full_cos", "no_path", "no_idf"];
   const settings: Record<string, R> = {
@@ -161,6 +188,7 @@ export function buildScoreboard(files: { main: R; transfer?: R; robustness?: R; 
       ["headache_as_is", "vascular_trained"],
       "eval/results/transfer-vascular.json",
     );
+  if (files.swanson) settings.swanson_closed = swansonSetting(files.swanson);
   if (files.era) settings.era_1980 = lightSetting(files.era, "Swanson era: vascular literature 1966 to 1979, links 1980 to 1984", ["era_full"], "eval/results/era-1985.json");
 
   const sb: R = {
@@ -202,6 +230,15 @@ export function buildScoreboard(files: { main: R; transfer?: R; robustness?: R; 
     claim("era_auc", "settings.era_1980.scorers.era_full.roc_auc.value", (v) => `On Swanson-era literature (graph 1966 to 1979, links 1980 to 1984), the era model reaches ROC AUC ${n3(v)}.`);
     claim("era_pa_auc", "settings.era_1980.scorers.pa.roc_auc.value", (v) => `Preferential attachment reaches ROC AUC ${n3(v)} on the same era pairs.`);
     claim("era_ratio", "settings.era_1980.mean_predicted_over_observed.era_full", (v) => `In that era test the model's mean predicted probability is ${v.toFixed(2)} times the observed rate.`, false);
+  }
+  if (settings.swanson_closed) {
+    const idx = settings.swanson_closed.cases.findIndex((c: R) => c.case === "raynaud-fish-oil");
+    if (idx >= 0) {
+      const base = `settings.swanson_closed.cases.${idx}`;
+      claim("swanson_raynaud_recall", `${base}.recall_at_10`, (v) => `Frozen at the end of 1985, ${(v * 100).toFixed(0)}% of Swanson's bridges between Raynaud disease and fish oil are in Unlinked's top 10.`, false);
+      claim("swanson_raynaud_count", `${base}.count_recall_at_10`, (v) => `Ranking bridges by raw co-occurrence counts puts ${(v * 100).toFixed(0)}% of them in the top 10.`, false);
+      claim("swanson_raynaud_random", `${base}.random_recall_at_10`, (v) => `A random ranking of the ${settings.swanson_closed.cases[idx].candidates} candidates would put ${(v * 100).toFixed(0)}% of them in the top 10 on average.`, false);
+    }
   }
   claim("relate_mismatches", `${m}.relate_check.mismatches`, (v) => `Recomputed in Cypher on a Relate store for ${sb.settings.main_T2015.relate_check.pairs_checked} pairs, the features differ from the TypeScript ones in ${v} cases.`, false);
   return sb;

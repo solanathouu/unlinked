@@ -50,7 +50,7 @@ export function abstentionSample(s: PairSet, rng: Rng, nNeg: number): { set: Pai
   return { set: sub, note: `all ${pos.length} positives + ${keep.length} of ${neg.length} sampled negatives (weights rescaled by ${scale.toFixed(3)})` };
 }
 
-export function intervalsFor(g: CoGraph, s: PairSet, bundle: ModelBundle, seed: number) {
+export function intervalsFor(g: CoGraph, s: PairSet, bundle: ModelBundle, seed: number, keyOf: (i: number) => number = (i) => i) {
   const hist = weightHistograms(g);
   const n = s.y.length;
   const p = new Float64Array(n);
@@ -58,7 +58,7 @@ export function intervalsFor(g: CoGraph, s: PairSet, bundle: ModelBundle, seed: 
   const widthLogit = new Float64Array(n); // amendment A1
   let rawExcludes = 0;
   for (let i = 0; i < n; i++) {
-    const r = pairInterval(g, s.u[i], s.v[i], bundle, hist, seed);
+    const r = pairInterval(g, s.u[i], s.v[i], bundle, hist, seed, [keyOf(s.u[i]), keyOf(s.v[i])]);
     p[i] = r.p;
     widthAbsRaw[i] = r.raw_hi - r.raw_lo;
     widthLogit[i] = r.width_logit;

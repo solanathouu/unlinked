@@ -1,5 +1,6 @@
 // REPORT.md generated from the results JSON only (no number is typed by hand).
-import { writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { randomRecallAt10 } from "./scoreboard.ts";
 
 type Est = { value: number; ci95: [number, number] };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -71,7 +72,7 @@ function lightSection(x: R, p: (s?: string) => void): void {
 
 const CODE = (x: string) => "\u0060" + x + "\u0060";
 
-export function writeReport(r: R, path: string, extra: { transfer?: R; robustness?: R; era?: R } = {}): void {
+export function writeReport(r: R, path: string, extra: { transfer?: R; robustness?: R; era?: R; swanson?: { summary: R; candidates: Record<string, number> } } = {}): void {
   const nat = r.test_natural;
   const hard = r.test_hard;
   const L: string[] = [];
@@ -286,6 +287,21 @@ export function writeReport(r: R, path: string, extra: { transfer?: R; robustnes
       p();
     }
   }
+  if (extra.swanson) {
+    const sw = extra.swanson;
+    p("## Swanson cases: closed discovery against count, plain and random baselines");
+    p();
+    p(`From ${CODE("data/swanson-v2-summary.json")} (pipeline lane, ${CODE(sw.summary.command)}); candidate counts from ${CODE("data/snapshots/<case>/replay.json")}. The random baseline is computed here: a random ranking of N candidates puts each bridge in the top 10 with probability min(10, N) / N, so that is its expected recall@10 (an upper bound when some bridges are not candidates).`);
+    p();
+    p("| Case | Role | Swanson bridges | Candidates | Recall@10 | Count baseline | Plain baseline | Random baseline |");
+    p("|---|---|---|---|---|---|---|---|");
+    for (const c of sw.summary.cases) {
+      if (c.recall_at_10 === undefined) continue;
+      const n = sw.candidates[c.case];
+      p(`| ${c.case} | ${c.role} | ${c.bridges} | ${int(n)} | ${f(c.recall_at_10)} | ${f(c.count_recall_at_10)} | ${f(c.plain_recall_at_10)} | ${f(randomRecallAt10(n))} |`);
+    }
+    p();
+  }
   p("## Limits");
   p();
   p(`- Two clinical areas and two test cutoffs${rb ? "" : " (robustness cutoff not run)"}${tr ? "" : " (transfer not run)"}. The Swanson cases date from the 1980s; this benchmark covers 1995 to 2019.`);
@@ -298,5 +314,10 @@ export function writeReport(r: R, path: string, extra: { transfer?: R; robustnes
   p();
   p(`Total ${f(r.timings_seconds.total, 1)} s on the machine that produced this file (${Object.entries(r.timings_seconds).filter(([k]) => k !== "total").map(([k, v]) => `${k} ${f(v as number, 1)} s`).join(", ")}).`);
   p();
+  // keep sections written by other scripts between their markers (e.g. eval/brief.ts, gate G4)
+  if (existsSync(path)) {
+    const old = readFileSync(path, "utf8");
+    for (const m of old.matchAll(/<!-- ([a-z0-9-]+) -->[\s\S]*?<!-- \/\1 -->/g)) L.push("", m[0]);
+  }
   writeFileSync(path, L.join("\n"));
 }

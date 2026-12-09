@@ -30,3 +30,5 @@ jobs:
           echo "RELATE_BIN=$HOME/relate" >> "$GITHUB_ENV"
           "$HOME/relate" --version
       - run: npm run mcp:smoke
+      - name: Recompute every benchmark metric, interval and claim from the frozen test inputs (no key)
+        run: npm run eval -- verify

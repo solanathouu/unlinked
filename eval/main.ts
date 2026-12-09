@@ -2,20 +2,19 @@
 // Writes eval/results/benchmark-T2015.json, eval/results/model.json and eval/results/REPORT.md.
 import { execSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { type FeatureName, FEATURE_SETS, F, NF, pairFeatures } from "../core/features.ts";
-import { sigmoid } from "../core/logreg.ts";
-import { fitPlatt, applyPlatt, reliability } from "../core/calibrate.ts";
+import { type FeatureName, FEATURE_SETS } from "../core/features.ts";
+import { fitPlatt, reliability } from "../core/calibrate.ts";
 import { makeRng, shuffle } from "../core/rng.ts";
-import { firstPositiveRank, hitAt } from "../core/metrics.ts";
 import { type CalibratedModel, type ModelBundle } from "../core/confidence.ts";
 import { loadBenchmarkWorks, FILTER, TOPICS, YEARS, SELECT } from "./data.ts";
 import { buildCorpus, sliceAt, type Slice } from "./corpus.ts";
-import { naturalSet, swapSet, splitByPair, subset, openSources } from "./sets.ts";
-import { rawMatrix, rowsOf, designMatrix, logits, calibrated, fitCalibrated, baselineScore, baselineCalInput } from "./models.ts";
-import { evaluateSet, sourceMetrics, meanPredObs, type Scorer } from "./evaluate.ts";
+import { naturalSet, swapSet, splitByPair, subset } from "./sets.ts";
+import { rawMatrix, rowsOf, designMatrix, fitCalibrated, baselineScore, baselineCalInput } from "./models.ts";
 import { relateCheck } from "./relate-check.ts";
-import { fitReplicates, abstentionSample, intervalsFor, retainedMetrics, widthGrid, quant } from "./abstention.ts";
-import { forecastCutoffs, forecastPrevalence, prevalenceAt, shiftProb } from "./prior-shift.ts";
+import { freezeSetting } from "./frozen.ts";
+import { scorersFor, naturalAndHard, priorShiftBlock, degreeBinsBlock, openDiscoveryBlock, abstentionTestBlock } from "./testphase.ts";
+import { fitReplicates, abstentionSample, intervalsFor, retainedMetrics, widthGrid } from "./abstention.ts";
+import { forecastCutoffs, forecastPrevalence, prevalenceAt } from "./prior-shift.ts";
 
 const SEED = 20261208;
 const B = 1000;
@@ -86,23 +85,8 @@ const basePlatt = Object.fromEntries(
 phase("fit");
 log(`models fitted: calibration full=${fits.full.calibration} (validation Platt ECE ${fits.full.val_ece_platt.toExponential(2)})`);
 
-function scorersFor(raw: Float64Array): Scorer[] {
-  const out: Scorer[] = [];
-  for (const name of ["full", "no_path", "no_idf", "full_cos"]) {
-    const s = logits(models[name], raw);
-    out.push({ name, scores: s, probs: calibrated(models[name], s) });
-  }
-  const sFull = logits(models.full, raw);
-  out.push({ name: "full_uncalibrated", scores: sFull, probs: Float64Array.from(sFull, sigmoid) });
-  for (const b of BASELINES) {
-    const s = baselineScore(raw, b);
-    out.push({ name: b, scores: s, probs: Float64Array.from(s, (x) => applyPlatt(basePlatt[b], baselineCalInput(b, x))) });
-  }
-  return out;
-}
-
-// ---------- test: natural set ----------
-const scTe = scorersFor(rawTe);
+// ---------- test phase (shared with `npm run eval -- verify`) ----------
+const scTe = scorersFor(rawTe, models, basePlatt, true);
 const diffs: Array<[string, string]> = BASELINES.map((b) => ["full", b] as [string, string]).concat([
   ["full", "no_path"],
   ["full", "no_idf"],
@@ -110,9 +94,9 @@ const diffs: Array<[string, string]> = BASELINES.map((b) => ["full", b] as [stri
   ["full_cos", "cosine"],
   ["full_cos", "pa"],
 ]);
-const natural = evaluateSet(scTe, natTest.set.y, natTest.set.w, makeRng(SEED + 3), B, { pr: true, diffs });
-phase("test_natural_bootstrap");
-log(`natural test: full AUC ${natural.by_scorer.full.roc_auc.value.toFixed(4)}, pa AUC ${natural.by_scorer.pa.roc_auc.value.toFixed(4)}`);
+const { natural, hard } = naturalAndHard(scTe, scorersFor(rawHard, models, basePlatt, true), natTest.set, hardTest, diffs);
+phase("test_bootstrap");
+log(`natural test: full AUC ${natural.by_scorer.full.roc_auc.value.toFixed(4)}, pa AUC ${natural.by_scorer.pa.roc_auc.value.toFixed(4)}; hard: full ${hard.by_scorer.full.roc_auc.value.toFixed(4)}`);
 
 // reliability bins (point estimates) for the full model and the uncalibrated variant
 const reliabilityFull = reliability(scTe[0].probs!, natTest.set.y, natTest.set.w);
@@ -120,123 +104,18 @@ const reliabilityRaw = reliability(scTe.find((x) => x.name === "full_uncalibrate
 
 // ---------- amendment A2: prior shift ----------
 const fcPoints = forecastCutoffs(T_TEST).map((t) => ({ t, prevalence: prevalenceAt(corpus, t, K, M) }));
-const piTrain = sliceInfo(train).prevalence;
-const piForecast = forecastPrevalence(fcPoints, T_TEST);
-const piTest = sliceInfo(test).prevalence;
-const pBefore = scTe.find((x) => x.name === "full")!.probs!;
-const pAfter = Float64Array.from(pBefore, (p) => shiftProb(p, piTrain, piForecast));
-const pOracle = Float64Array.from(pBefore, (p) => shiftProb(p, piTrain, piTest));
-const a2Eval = evaluateSet(
-  [
-    { name: "before", scores: pBefore, probs: pBefore },
-    { name: "after", scores: pAfter, probs: pAfter },
-    { name: "oracle", scores: pOracle, probs: pOracle },
-  ],
-  natTest.set.y,
-  natTest.set.w,
-  makeRng(SEED + 20),
-  B,
-  { pr: false, diffs: [], auc: false },
-);
-const priorShift = {
-  forecast_points: fcPoints,
-  train_prevalence: piTrain,
-  forecast_prevalence: piForecast,
-  test_prevalence: piTest,
-  ece: { before: a2Eval.by_scorer.before.ece, after: a2Eval.by_scorer.after.ece, oracle: a2Eval.by_scorer.oracle.ece },
-  mean_pred_obs: {
-    before: meanPredObs(pBefore, natTest.set.y, natTest.set.w),
-    after: meanPredObs(pAfter, natTest.set.y, natTest.set.w),
-    oracle: meanPredObs(pOracle, natTest.set.y, natTest.set.w),
-  },
-  reliability_after: reliability(pAfter, natTest.set.y, natTest.set.w),
-  helped: a2Eval.by_scorer.after.ece!.ci95[1] < a2Eval.by_scorer.before.ece!.ci95[0],
-};
+const fc = { points: fcPoints, train: sliceInfo(train).prevalence, forecast: forecastPrevalence(fcPoints, T_TEST), test: sliceInfo(test).prevalence };
+const priorShift = priorShiftBlock(scTe.find((x) => x.name === "full")!.probs!, natTest.set, fc, true);
 phase("prior_shift");
-log(`A2 prior shift: forecast ${piForecast.toExponential(2)} (test ${piTest.toExponential(2)}), ECE ${a2Eval.by_scorer.before.ece!.value.toExponential(2)} -> ${a2Eval.by_scorer.after.ece!.value.toExponential(2)}`);
+log(`A2 prior shift: forecast ${fc.forecast.toExponential(2)} (test ${fc.test.toExponential(2)})`);
 
-// ---------- test: hard set ----------
-const scHard = scorersFor(rawHard).filter((s) => s.name !== "full_uncalibrated");
-const hard = evaluateSet(
-  scHard.map((s) => ({ name: s.name, scores: s.scores })),
-  hardTest.y,
-  hardTest.w,
-  makeRng(SEED + 4),
-  B,
-  { pr: false, diffs },
-);
-phase("test_hard_bootstrap");
-log(`hard test: full AUC ${hard.by_scorer.full.roc_auc.value.toFixed(4)}, pa AUC ${hard.by_scorer.pa.roc_auc.value.toFixed(4)}`);
-
-// ---------- AUC per degree bin (quartiles of deg_min over the natural test set) ----------
-const degMin = Float64Array.from({ length: natTest.set.y.length }, (_, i) => rawTe[i * NF + F.deg_min]);
-const sortedDeg = Array.from(degMin).sort((a, b) => a - b);
-const q = [0.25, 0.5, 0.75].map((p) => sortedDeg[Math.floor(p * (sortedDeg.length - 1))]);
-const edges = [-Infinity, ...q, Infinity];
-const degreeBins = [];
-for (let k = 0; k < 4; k++) {
-  const idx: number[] = [];
-  for (let i = 0; i < degMin.length; i++) if (degMin[i] > edges[k] && degMin[i] <= edges[k + 1]) idx.push(i);
-  const y = Uint8Array.from(idx, (i) => natTest.set.y[i]);
-  const npos = y.reduce((a, b) => a + b, 0);
-  const label = `deg_min in (${edges[k] === -Infinity ? 0 : edges[k]}, ${edges[k + 1] === Infinity ? "max" : edges[k + 1]}]`;
-  if (npos < 5 || npos === y.length) {
-    degreeBins.push({ bin: label, n_pairs: idx.length, n_pos: npos, metrics: null });
-    continue;
-  }
-  const sc = scTe
-    .filter((s) => s.name !== "full_uncalibrated")
-    .map((s) => ({ name: s.name, scores: Float64Array.from(idx, (i) => s.scores[i]) }));
-  const m = evaluateSet(sc, y, new Float64Array(idx.length).fill(1), makeRng(SEED + 10 + k), B, {
-    pr: false,
-    diffs: BASELINES.map((b) => ["full", b] as [string, string]).concat([["full_cos", "cosine"]]),
-  });
-  degreeBins.push({ bin: label, n_pairs: idx.length, n_pos: npos, metrics: m });
-}
+freezeSetting("main-T2015", corpus, test, models, basePlatt, { points: fc.points, train: fc.train, forecast: fc.forecast });
+const degreeBins = degreeBinsBlock(rawTe, natTest.set, scTe);
 phase("degree_bins");
-log("degree bins done");
-
-// ---------- open discovery ----------
-const sources = openSources(test, makeRng(SEED + 5), 300);
-const posBySource = new Map<number, Set<number>>();
-for (const [u, v] of test.positives) {
-  if (!posBySource.has(u)) posBySource.set(u, new Set());
-  if (!posBySource.has(v)) posBySource.set(v, new Set());
-  posBySource.get(u)!.add(v);
-  posBySource.get(v)!.add(u);
-}
-const openNames = ["full", "no_path", "no_idf", "full_cos", ...BASELINES];
-const rr: Record<string, number[]> = Object.fromEntries(openNames.map((n) => [n, []]));
-const hit: Record<string, number[]> = Object.fromEntries(openNames.map((n) => [n, []]));
-let candidatesTotal = 0;
-{
-  const buf = new Float64Array(NF);
-  for (const u of sources) {
-    const cands: number[] = [];
-    for (const v of test.eligibleList) if (v !== u && !test.isLinked(u, v)) cands.push(v);
-    candidatesTotal += cands.length;
-    const raw = new Float64Array(cands.length * NF);
-    cands.forEach((v, k) => {
-      pairFeatures(test.g, u, v, buf);
-      raw.set(buf, k * NF);
-    });
-    const y = Uint8Array.from(cands, (v) => (posBySource.get(u)!.has(v) ? 1 : 0));
-    for (const name of openNames) {
-      const s = name in models ? logits(models[name], raw) : baselineScore(raw, name as FeatureName);
-      const rank = firstPositiveRank(s, y);
-      rr[name].push(1 / rank);
-      hit[name].push(hitAt(rank, 10));
-    }
-  }
-}
-const open = {
-  sources: sources.length,
-  mean_candidates_per_source: candidatesTotal / sources.length,
-  mrr: sourceMetrics(rr, makeRng(SEED + 6), B),
-  hit_at_10: sourceMetrics(hit, makeRng(SEED + 7), B),
-};
+const open = openDiscoveryBlock(test, models, ["full", "no_path", "no_idf", "full_cos", ...BASELINES]);
 phase("open_discovery");
 log(`open discovery: full MRR ${open.mrr.full.value.toFixed(4)}, pa MRR ${open.mrr.pa.value.toFixed(4)}`);
+
 
 // ---------- per-hypothesis intervals: replicate refits ----------
 const cols = FEATURE_SETS.full;
@@ -273,9 +152,7 @@ function abstentionRule(scale: "absolute" | "logit") {
     validation_curve: valCurve,
     chosen_on_validation: chosen,
     width_threshold: chosen.width_threshold,
-    test_curve: widthGrid(wt, testSample.set).map((w) => retainedMetrics(testInt.p, wt, testSample.set, w)),
-    test_at_threshold: retainedMetrics(testInt.p, wt, testSample.set, chosen.width_threshold),
-    test_width_quantiles: { p10: quant(wt, 0.1), p50: quant(wt, 0.5), p90: quant(wt, 0.9) },
+    ...abstentionTestBlock(testInt.p, wt, testSample.set, chosen.width_threshold),
   };
 }
 const ruleAbs = abstentionRule("absolute");
@@ -360,7 +237,7 @@ const result = {
   baselines_platt: basePlatt,
   test_natural: natural,
   test_hard: hard,
-  degree_bins: { edges_deg_min_quartiles: q, bins: degreeBins },
+  degree_bins: degreeBins,
   open_discovery: open,
   reliability: { full: reliabilityFull, full_uncalibrated: reliabilityRaw },
   prior_shift: priorShift,
@@ -383,7 +260,7 @@ const bundle: ModelBundle = {
   ...bundleNoAbstain,
   abstain_scale: exported.scale,
   abstain_width: exported.width_threshold,
-  train_prevalence: piTrain,
+  train_prevalence: fc.train,
 };
 writeFileSync("eval/results/model.json", JSON.stringify(bundle) + "\n");
 log(`wrote eval/results/benchmark-T2015.json and model.json in ${((Date.now() - t0) / 1000).toFixed(1)} s`);

@@ -41,9 +41,9 @@
    "cost_usd": 0
   }
  },
- "git_commit": "13d11685260cdb3972f021b2df8c1d1ae68246d8",
- "git_dirty_core_eval": false,
- "generated_at": "2026-12-08T20:41:41.431Z",
+ "git_commit": "b89d17e585bde31f25e1f72ab41921de5cf6940d",
+ "git_dirty_core_eval": true,
+ "generated_at": "2026-12-08T22:14:39.490Z",
  "seed": 20261208,
  "bootstrap_resamples": 1000,
  "slices": {
@@ -650,5 +650,5 @@
   },
   "helped": true
  },
- "seconds": 90.484
+ "seconds": 90.286
 }

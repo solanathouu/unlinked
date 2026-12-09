@@ -1,9 +1,9 @@
 {
  "protocol": "docs/specs/2026-12-08-eval-protocol.md",
  "command": "npm run eval",
- "git_commit": "0188576058a4afcc167b96dd7ce7ec92b6d39361",
- "git_dirty_core_eval": false,
- "generated_at": "2026-12-08T20:38:15.577Z",
+ "git_commit": "d927f58c35a1b47dc8b1ca92323ab059c0021fe0",
+ "git_dirty_core_eval": true,
+ "generated_at": "2026-12-08T22:11:03.902Z",
  "seed": 20261208,
  "bootstrap_resamples": 1000,
  "corpus": {
@@ -2943,8 +2943,8 @@
   "pairs_checked": 200,
   "mismatches": 0,
   "max_abs_err_aa": 4.973799150320701e-14,
-  "load_seconds": 7.507,
-  "query_seconds": 8.701,
+  "load_seconds": 7.828,
+  "query_seconds": 8.835,
   "examples": [
    {
     "a": "mesh:D009203",
@@ -2991,17 +2991,16 @@
   ]
  },
  "timings_seconds": {
-  "corpus": 1.144,
-  "sets_and_features": 1.369,
-  "fit": 2.632,
-  "test_natural_bootstrap": 115.666,
-  "prior_shift": 21.446,
-  "test_hard_bootstrap": 0.809,
-  "degree_bins": 42.999,
-  "open_discovery": 2.294,
-  "replicate_refits": 6.752,
-  "intervals_and_abstention": 11.023,
-  "relate_check": 16.215,
-  "total": 222.375
+  "corpus": 1.076,
+  "sets_and_features": 1.219,
+  "fit": 2.447,
+  "test_bootstrap": 119.948,
+  "prior_shift": 21.709,
+  "degree_bins": 47.148,
+  "open_discovery": 2.278,
+  "replicate_refits": 6.707,
+  "intervals_and_abstention": 11.042,
+  "relate_check": 16.67,
+  "total": 230.271
  }
 }

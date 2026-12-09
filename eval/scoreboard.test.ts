@@ -1,10 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { buildScoreboard, resolvePath } from "./scoreboard.ts";
+import { buildScoreboard, resolvePath, randomRecallAt10 } from "./scoreboard.ts";
+import { loadSwanson } from "./swanson.ts";
 
 const FILE = "eval/results/scoreboard.json";
 const read = (p: string) => (existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : undefined);
+
+test("random recall@10 baseline", () => {
+  assert.equal(randomRecallAt10(32), 10 / 32);
+  assert.equal(randomRecallAt10(4), 1);
+});
 
 test("resolvePath", () => {
   assert.equal(resolvePath({ a: { b: [1, { c: 2 }] } }, "a.b.1.c"), 2);
@@ -35,6 +41,7 @@ test("scoreboard is a pure function of the committed result files", { skip: !exi
     transfer: read("eval/results/transfer-vascular.json"),
     robustness: read("eval/results/robustness-T2010.json"),
     era: read("eval/results/era-1985.json"),
+    swanson: loadSwanson(),
   });
   assert.deepEqual(JSON.parse(JSON.stringify(rebuilt)), read(FILE));
 });
