@@ -15,3 +15,4 @@ docs/design/images/*.png
 # review clips for Nathan (checkpoints A2, A3), not shipped
 docs/video/a2/
 docs/video/a3/
+CLAUDE.md
