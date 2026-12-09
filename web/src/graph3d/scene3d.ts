@@ -246,7 +246,7 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
   function plates() {
     model.labels.forEach((_, i) => {
       const c = model.layout.clusterMid(i), pts: number[] = [];
-      for (let k = 0; k < 160; k++) if (k % 4 < 2) { const a = (k / 160) * Math.PI * 2; pts.push(c[0] + Math.cos(a) * 4.4, c[1] - 3.4, c[2] + Math.sin(a) * 4.4); }
+      for (let k = 0; k < 160; k++) if (k % 4 < 2) { const a = (k / 160) * Math.PI * 2; pts.push(c[0] + Math.cos(a) * 4.4, c[1] - 2.8, c[2] + Math.sin(a) * 4.4); }
       mark(pts, inkOf(i), 0.42, 0.55);
     });
   }
@@ -347,7 +347,7 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
     idle = ease1(idle, !still && !drag && t - lastDrag > 3 ? 1 : 0, 1.2);
     free = ease1(free, focused ? 0 : 1, 0.8);
     zoom = ease1(zoom, zoomGoal(), 1.6);
-    spin += dt * 0.085 * idle * free;
+    spin += dt * 0.12 * idle * free;
     swayPh += dt * 0.38;
     uTime.value = t;
     const c = camNow();
@@ -438,7 +438,10 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
       plates();
       const t = now();
       lits.forEach((l, i) => labels.lit(i, l.label, l.why, model.layout.anchor(i), t + i * 0.2));
-      spin = 0; zoom = 1.3; camFrom = camGoal = overview(); camAt = t;
+      // a crane move: the camera starts low and close to the plates, then rises to the overview as the works arrive
+      spin = 0; zoom = 1.3; camGoal = overview();
+      camFrom = still ? camGoal : { ...camGoal, dist: camGoal.dist * 0.62, height: camGoal.height * 0.18, ang: camGoal.ang - 0.5 };
+      camAt = t; camDur = 3.4;
     },
     addWorks(lit: number, works: WorkDot[]) {
       if (lit < 0 || lit >= model.labels.length) return;
