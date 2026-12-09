@@ -1,0 +1,120 @@
+{
+  "positive_global_styles": [
+    "speed garage",
+    "UK bassline",
+    "132 BPM",
+    "F minor",
+    "instrumental",
+    "shuffled 2-step drums",
+    "heavy punchy kick",
+    "swung shakers and hi-hats",
+    "warped wobbling bassline",
+    "dark detuned synth stabs",
+    "metallic percussion",
+    "tense and propulsive",
+    "modern club production",
+    "loud dry mix"
+  ],
+  "negative_global_styles": [
+    "vocals",
+    "singing",
+    "vocal chops",
+    "spoken word",
+    "rap",
+    "choir",
+    "fade in",
+    "fade out",
+    "tempo change",
+    "lo-fi",
+    "ambient intro"
+  ],
+  "sections": [
+    {
+      "section_name": "Teaser",
+      "positive_local_styles": [
+        "the main groove muffled behind a low-pass filter",
+        "filter slowly opening",
+        "rising riser",
+        "no kick"
+      ],
+      "negative_local_styles": [],
+      "duration_ms": 3636,
+      "lines": []
+    },
+    {
+      "section_name": "Drop",
+      "positive_local_styles": [
+        "bassline slams in on the first downbeat",
+        "stabs answer the bass",
+        "aggressive and bouncy"
+      ],
+      "negative_local_styles": [],
+      "duration_ms": 29091,
+      "lines": []
+    },
+    {
+      "section_name": "Groove two",
+      "positive_local_styles": [
+        "bass variation with octave jumps",
+        "rolling toms",
+        "rising tension"
+      ],
+      "negative_local_styles": [],
+      "duration_ms": 32727,
+      "lines": []
+    },
+    {
+      "section_name": "Break",
+      "positive_local_styles": [
+        "drums and bass drop out",
+        "a single sustained pad chord",
+        "space and air"
+      ],
+      "negative_local_styles": [
+        "kick",
+        "hi-hats"
+      ],
+      "duration_ms": 3636,
+      "lines": []
+    },
+    {
+      "section_name": "Return",
+      "positive_local_styles": [
+        "full groove returns on the first downbeat",
+        "hook back",
+        "steady energy"
+      ],
+      "negative_local_styles": [],
+      "duration_ms": 21818,
+      "lines": []
+    },
+    {
+      "section_name": "Build",
+      "positive_local_styles": [
+        "building energy",
+        "snare roll accelerating in the last two bars",
+        "riser",
+        "filter sweep up",
+        "the biggest moment of the track"
+      ],
+      "negative_local_styles": [],
+      "duration_ms": 14545,
+      "lines": []
+    },
+    {
+      "section_name": "Final hit",
+      "positive_local_styles": [
+        "one single huge final hit on the first downbeat: kick, bass and chord stab together",
+        "then only the reverb tail of that hit decays to silence",
+        "no more drums after the hit"
+      ],
+      "negative_local_styles": [
+        "drums after the hit",
+        "loop",
+        "new phrase"
+      ],
+      "duration_ms": 5455,
+      "lines": []
+    }
+  ]
+}
