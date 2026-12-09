@@ -217,6 +217,7 @@ npm run dev
 - The agents' answers to free questions are not measured against ground truth; the critic checks that each sentence matches the graph, not that the lead is right. Outside medicine (OpenAlex keywords), nothing is measured.
 - Without an OpenAlex key, a visitor gets a few live questions a day per connection, on a sample of 1,000 works per literature.
 - Terms are MeSH descriptors, OpenAlex keywords and title phrases, not full text; a new co-mention can be an indexing change.
+- On a keyword graph (questions outside medicine, like the data centers example), the critic's check that every concept named in a sentence belongs to its cited paths covers MeSH concepts only, so it finds nothing to check there (its `terms-in-text` queries return 0 rows in the Cypher log); paths, counts, years and cited works are still replayed.
 - The planner can pick literatures a human would not; the answer shows which ones it used, with their counts. The analyst's choice is an LLM judgment over the ranked bridges and can skip a top-ranked one (Blood Viscosity in the 1985 run).
 
 ## AI tools used
