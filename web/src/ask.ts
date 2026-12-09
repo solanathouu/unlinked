@@ -385,7 +385,7 @@ let recorded: Promise<Recorded[]> | null = null;
 const EXAMPLES: Record<string, string> = {
   "fish-oil-raynaud-1985": "Medicine, as of 1985: the two literatures had never met; Swanson linked them in 1986",
   "magnesium-migraine-1987": "Medicine, held out: Swanson's second case, as of 1987; he linked them in 1988",
-  "data-center-heat": "The same method, outside medicine (not measured)",
+  "data-center-heat": "Outside medicine, not measured: here the two fields already meet, and the answer says so",
 };
 const rank = (slug: string) => { const i = Object.keys(EXAMPLES).indexOf(slug); return i < 0 ? 99 : i; };
 const listRecorded = () => (recorded ??= fetch(`${BASE}traces.json`)
