@@ -30,11 +30,14 @@ Literature-based discovery has been studied for decades, but most tools are eith
 - A time machine: a year slider that re-runs every query on "the graph as of 31 December of that year". Press Play and watch 1985 become 1989.
 - A model score for the pair, a calibrated probability that the two get printed together within five years, with a 90% interval, or "not enough evidence".
 - A verified brief (optional, with your own Anthropic key, stored only in your browser): Claude writes a few sentences, each cites a path, and every path, number, year and concept is replayed in Cypher; a sentence that fails is shown struck, never as a fact.
+- Any pair, live: type two topics and the app fetches both literatures from OpenAlex in the tab (no key: a random sample of up to 1,000 works per topic, stated on screen), builds a fresh Relate store with the pipeline's own rules and runs the same queries. Measured on the deployed site: Swanson's pair re-fetched as of 1985 in 7.6 s, data center and waste heat today in 8.2 s.
 - The same graph for your AI assistant: a read-only Relate MCP server and a project skill for Claude Code.
+
+Who it is for: R&D scouting (which mechanism links my field to an application nobody tried?), grant writers (is this combination really unexplored, and what supports it on each side?), systematic reviewers (which pairs have evidence on both sides but no paper studying them together?). On the present-day example the top of the list is generic keywords (energy efficiency, cooling, heat, waste heat in our smoke run): we show them as is.
 
 What it showed on Swanson's own case, with the literature frozen at the end of 1985: Blood Viscosity is the number 2 bridge between Raynaud's disease and fish oil, Platelet Aggregation number 10; recall at 10 of Swanson's three bridges is 0.667 against 0.333 for a count baseline. The model score for the pair rose from 0.052 in 1981 to 0.129 in 1985 (90% interval 0.098 to 0.170), a score from a model trained on another literature, so we call it a score, not a probability.
 
-What it did not do, said plainly: starting from Raynaud alone, open discovery does not reach fish oil (0 fish oil papers in the open corpus by 1985); our first pre-registered method failed its gate; the held-out margin is thin; on popularity-matched pairs plain vector similarity beats us.
+What it did not do, said plainly: on three held-out Swanson cases, median recall at 10 is 0.182 (count baseline 0.091, random 0.019), so the held-out gate fails its pre-declared bar of 0.25; IDF weighting adds nothing on these cases; starting from Raynaud alone, open discovery does not reach fish oil (0 fish oil papers in the open corpus by 1985); our first pre-registered method failed too; on popularity-matched pairs plain vector similarity beats us.
 
 ## How we built it
 
@@ -43,12 +46,14 @@ What it did not do, said plainly: starting from Raynaud alone, open discovery do
 - No GDS in Relate, so the link-prediction features (common neighbours, Adamic-Adar, preferential attachment) are written in Cypher with `COUNT {}` subqueries, and checked against the TypeScript implementation: 200 pairs, 0 mismatches, largest difference 4.97e-14.
 - Hybrid search in one statement: a vector index over all-MiniLM-L6-v2 paper embeddings (computed offline, int8) and a full-text index, fused by reciprocal rank inside `CALL () { ... UNION ALL ... }`.
 - Everything heavy is precomputed in Node and committed as small snapshots; the browser and the CLI need no key and no network.
+- Live mode reuses the pipeline's own term, ranking and snapshot code in the browser (`core/live-snapshot.ts`), so a pair fetched live is ranked by exactly the rules of the committed cases.
+- CI runs the tests, the typecheck, a script that traces every figure in the README to a committed file, the Swanson replay, the read-only MCP smoke test on the pinned Relate CLI, and `npm run eval -- verify`, which recomputes every benchmark metric and interval from frozen inputs with no key.
 - TypeScript only, no build step for Node (native type stripping); `npx github:solanathouu/unlinked` runs the repository directly, measured at 14.7 s with an empty npm cache.
 - Evaluation: a temporal benchmark in the style of AGATHA and Science4Cast. Freeze the graph of 70,285 headache and pain papers at the end of 2014 and predict which never-linked concept pairs get linked in 2015 to 2019. Logistic regression on path features, Platt calibration, 1000-resample bootstrap intervals, and every baseline scored on the same pairs.
 
 ## Challenges we ran into
 
-- Our first method failed. Gate G1 v1 asked for Swanson's 3 bridges in the top 10 on the fish oil case; we got 2. We froze that result, wrote a v2 protocol before running it (title phrases, complete bridge literatures instead of samples, a mechanism-only restriction), chose it on the development case and ran it unchanged on held-out cases. It still finds 2 of 3, and the held-out gate passes on a thin margin (median recall at 10 of 0.341 against 0.295).
+- Our first method failed. Gate G1 v1 asked for Swanson's 3 bridges in the top 10 on the fish oil case; we got 2. We froze that result, wrote a v2 protocol before running it (title phrases, complete bridge literatures instead of samples, a mechanism-only restriction), chose it on the development case and ran it unchanged on held-out cases. It still finds 2 of 3. On held-out cases the gate passed with two cases (0.341 against 0.295), then failed when the third, estrogen and Alzheimer, came in: median recall at 10 of 0.182, above the count baseline (0.091) but below the 0.25 bar. We kept the bar and report the failure.
 - Preferential attachment is a brutal baseline: it reaches ROC AUC 0.886 alone. We beat it (0.946), but on the hard set where popularity is matched, TF-IDF vector similarity wins (0.794 vs 0.737). We report it instead of hiding it.
 - Probabilities drift. Calibrated at 2010, they were 2.49 times too high at 2015 because the base rate of new links fell. A prior-shift correction fixed it (0.97), then failed on the 1980 era test (1.18 without, 0.13 with), so it is off by default. A model moved to another literature ranks well but is 11.7 times too confident.
 - Time leakage: OpenAlex keywords and topics are assigned today by a classifier, so we used only dated MeSH descriptors and title words, and kept the C literature out of the open-discovery corpus so the known answer could not leak.
@@ -71,8 +76,9 @@ What it did not do, said plainly: starting from Raynaud alone, open discovery do
 
 ## What's next
 
-- Run the fourth held-out Swanson case (estrogen and Alzheimer), defined but not run within our OpenAlex cost cap.
-- A live mode: pick any two topics, fetch them from OpenAlex with the user's key, and build the graph in the browser.
+- More held-out Swanson cases, so closed discovery is judged on more than three.
+- A better generic-term filter for live mode on present-day keywords.
+- Evaluate live-mode rankings on samples against full literatures.
 - Use the vector similarity that beats us on the hard set as a feature, under a new pre-registered protocol.
 - Abstract terms, not only MeSH and titles, for older literatures.
 

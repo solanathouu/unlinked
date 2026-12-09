@@ -3,7 +3,7 @@
 // A "figure" is any number with a decimal point (0.946, 1.6.0, 4.33e-4) or a percentage (39%, 92.5%).
 // Each one must appear, as the same token, in one of the SOURCES below (exact text match, with number
 // boundaries), or be listed in DERIVED with the JSON path whose value rounds to it. Integers (years,
-// counts, ranks) are not checked. URLs are skipped. The check also fails on any em dash or en dash.
+// counts, ranks) are not checked. URLs and HTML comments are skipped. The check also fails on any em dash or en dash.
 // When this fails, fix the text, never the lists below (unless a new committed result file is added).
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -25,6 +25,8 @@ const SOURCES = [
   "data/snapshots/migraine-magnesium/manifest.json",
   "data/snapshots/somatomedin-arginine/replay.json",
   "data/snapshots/somatomedin-arginine/manifest.json",
+  "data/snapshots/alzheimer-estrogen/replay.json",
+  "data/snapshots/alzheimer-estrogen/manifest.json",
   "docs/run-times.md",
   "docs/mcp.md",
   "docs/design/kie-ledger.md",
@@ -46,11 +48,14 @@ const DERIVED: { text: string; file: string; path: string }[] = [
   { text: "0.052", file: "data/snapshots/raynaud-fish-oil/rankings.json", path: "pair_by_year.1981.p" },
   { text: "0.667", file: "data/swanson-v2-summary.json", path: "cases.0.recall_at_10" },
   { text: "0.333", file: "data/swanson-v2-summary.json", path: "cases.0.count_recall_at_10" },
-  { text: "0.182", file: "data/swanson-v2-summary.json", path: "cases.1.recall_at_10" },
-  { text: "0.091", file: "data/swanson-v2-summary.json", path: "cases.1.count_recall_at_10" },
-  { text: "0.273", file: "data/swanson-v2-summary.json", path: "cases.1.other_variant.v2.recall_at_10" },
-  { text: "0.341", file: "data/swanson-v2-summary.json", path: "gate_g1_v2.median_recall_at_10" },
-  { text: "0.295", file: "data/swanson-v2-summary.json", path: "gate_g1_v2.median_count_recall_at_10" },
+  { text: "0.208", file: "data/swanson-v2-summary.json", path: "cases.0.random_recall_at_10" },
+  { text: "0.182", file: "data/swanson-v2-summary.json", path: "gate_g1_v2.median_recall_at_10" },
+  { text: "0.091", file: "data/swanson-v2-summary.json", path: "gate_g1_v2.median_count_recall_at_10" },
+  { text: "0.025", file: "data/swanson-v2-summary.json", path: "cases.1.random_recall_at_10" },
+  { text: "0.012", file: "data/swanson-v2-summary.json", path: "cases.2.random_recall_at_10" },
+  { text: "0.019", file: "data/swanson-v2-summary.json", path: "gate_g1_v2.median_random_recall_at_10" },
+  { text: "0.341", file: "data/swanson-v2-summary.json", path: "history.0.median_recall_at_10" },
+  { text: "0.295", file: "data/swanson-v2-summary.json", path: "history.0.median_count_recall_at_10" },
 ];
 
 const NUMBER = /(?<![\w.])\d+(?:\.\d+)+(?:e-?\d+)?%?|(?<![\w.])\d+%/g;
@@ -92,7 +97,11 @@ let checked = 0;
 for (const target of TARGETS) {
   if (!existsSync(ROOT + target)) { failures.push(`${target}: missing`); continue; }
   const lines = readFileSync(ROOT + target, "utf8").split("\n");
+  let inComment = false;
   lines.forEach((raw, n) => {
+    // HTML comments (e.g. the video slot the coordinator fills later) are not published text.
+    const opens = raw.includes("<!--"), closes = raw.includes("-->");
+    if (inComment || opens) { inComment = !closes; return; }
     if (/[–—]/.test(raw)) failures.push(`${target}:${n + 1}: em dash or en dash`);
     const line = raw.replace(URL_RE, "");
     for (const m of line.matchAll(NUMBER)) {
