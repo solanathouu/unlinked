@@ -50,10 +50,10 @@ Note vault à créer en fin de chantier (`/obsi`), sous `projets/_actifs/`.
 | Agents | `core/agents.ts` (planner names only the question's fields, "as of <year>" = MeSH graph frozen then, declines non-science; analyst on named Cypher, max 3 leads per pair; writer; critic = verifier), `core/multi-snapshot.ts` (2 to 4 literatures), keyless replay re-runs queries and re-verifies (tested in CI). Traces: fish-oil-raynaud-1985, data-center-heat |
 | Stress | `eval/results/agents-stress.json`: 12 questions, 10 answered, 2 declined, 60 of 60 replayed |
 | Pipeline / Eval | Unchanged: 4 Swanson cases, G1 v2 fails on held-out (0.182 vs 0.091, bar 0.25); T=2015 benchmark AUC 0.946 vs 0.886 PA; keyless `npm run eval -- verify` in CI |
-| Web | Home = agents demo + proof; `/story/` old scroll; `/app/` case app; deployed up to `c3ab027`, later commits local |
-| Docs | README and `docs/devpost.md` rewritten (check:numbers OK); video being re-shot with the 1985 example |
+| Web | Home = agents demo + proof; `/story/` old scroll; `/app/` case app; deployed at `1cd7d47` |
+| Docs | README and `docs/devpost.md` rewritten (check:numbers OK); video `docs/video/unlinked.mp4` 2:03 with the 1985 example |
 | Independent jury | 78/100 before the fixes of `fb7502a` |
 | Spend | Claude about 0.40 USD in all (0.2 brief lane + about 0.2 pivot); kie.ai 0.60 USD of 5; OpenAlex within the keys' daily budgets |
 
 ## Next Immediate Action
-Finish A4 from `docs/plans/2026-12-09-handoff.md` § Left for A4: check the re-shot video, push, re-measure the 1985 example on the deployed site, refresh the README hero image, then show Nathan README + video + Devpost text; his OK = he submits (Fri 11 Dec, before 03:00 Paris Saturday).
+A4 from `docs/plans/2026-12-09-handoff.md` § Left for A4: show Nathan README + video + Devpost text (all ready and pushed); his OK = he submits (Fri 11 Dec, before 03:00 Paris Saturday).
