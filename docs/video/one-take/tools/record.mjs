@@ -50,6 +50,29 @@ const click = async (name, sel) => {
 };
 const example = (txt) => `[...document.querySelectorAll('#examples button')].find((x) => x.textContent.includes(${JSON.stringify(txt)}))`;
 
+// fly: frame-by-frame camera flight along a lit path (capture mode, window.__fly), one screenshot per film frame.
+// usage: node record.mjs fly <frames_dir> [bridge name] [frames]   (default Platelet Aggregation, 150 frames)
+if (take === "fly") {
+  const bridge = process.argv[4] || "Platelet Aggregation", N = +(process.argv[5] || 150);
+  await send("Page.enable");
+  await send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: DPR, mobile: false });
+  await send("Page.navigate", { url: SITE + "?q=0&t=30" });
+  await until(`typeof window.__fly === 'function' && window.__paths().length > 0`, 30000);
+  await sleep(1500);
+  const paths = await ev(`window.__paths()`);
+  const p = paths.find((x) => x.bridge === bridge);
+  if (!p) throw new Error("no path " + bridge + " in " + JSON.stringify(paths));
+  for (let i = 0; i < N; i++) {
+    await ev(`window.__fly(${JSON.stringify(p.id)}, ${i / (N - 1)})`);
+    const shot = await send("Page.captureScreenshot", { format: "jpeg", quality: 90 });
+    writeFileSync(`${dir}/${String(i).padStart(5, "0")}_${(i / 60).toFixed(4)}.jpg`, Buffer.from(shot.data, "base64"));
+  }
+  writeFileSync(`${dir}/meta.json`, JSON.stringify({ take, site: SITE, dpr: DPR, t0: 0, t1: N / 60, frames: N, path: p, events: [] }, null, 1));
+  console.log("frames", N, JSON.stringify(p));
+  ws.close();
+  process.exit(0);
+}
+
 await send("Page.enable");
 await send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: DPR, mobile: false });
 await send("Page.navigate", { url: SITE });

@@ -162,8 +162,9 @@ function build() {
   const earlier = Math.round(lead - enter); // the take itself: from Enter to the click on lead 3
   SHOTS = [
     // 1. Flash-forward: the camera flies to the lit path of lead 3 (the real click, camera flyTo in the page)
-    { a: 0, b: B(2), take: f, src: mono([[0, lead + .25], [B(2), lead + 2.0]]),
-      cam: camPath([[0, 1010, 520, 980], [B(2), 1000, 500, 700, E.lin]]), punch: false },
+    // (frame-by-frame flight from capture mode, window.__fly, take "fly": 150 frames at 1/60 s)
+    { a: 0, b: B(2), take: 'fly', src: mono([[0, 0], [B(2), TAKE.fly.ts[TAKE.fly.ts.length - 1]]]),
+      cam: camPath([[0, 930, 560, 1150], [B(2), 930, 560, 1050, E.lin]]), punch: false },
     // 2. Rewind to the question, x30 and braking, then hold while the tape stops
     { a: B(2), b: B(3), take: f, src: mono([[B(2), lead + 2.0], [B(2) + .25, lead - 4], [B(3) - .45, typed + .5], [B(3), typed + .45]]),
       cam: camPath([[B(2), 1000, 500, 700], [B(3) - .4, 560, 300, 1100, E.cInOut]]), punch: false,
@@ -209,6 +210,6 @@ window.render = render;
 window.ready = (async () => {
   await Promise.all([F.disp(100), F.sans(40), F.mono(20)].map((f) => document.fonts.load(f)));
   try { const g = await (await fetch('music/grid.json')).json(); BPM = g.bpm; DOWN = g.downbeat; } catch { /* plan grid */ }
-  await Promise.all(['fish'].map(loadTake));
+  await Promise.all(['fish', 'fly'].map(loadTake));
   build();
 })();
