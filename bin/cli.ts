@@ -92,7 +92,7 @@ function swanson(c: CaseDef) {
   const cc = r.cypher_check;
   console.log(`Named Cypher queries vs TypeScript: closed ${cc.closed.equal ? "equal" : "DIFFERENT"} (${cc.closed.compared} rows), open ${cc.open.equal ? "equal" : "DIFFERENT"} (${cc.open.compared} rows).`);
   if (m.reveal_label) console.log(`What happened next: ${m.reveal_label}`);
-  console.log(`Show the Cypher: npx github:solanathouu/unlinked query ${c.id} closed-discovery a=${c.a.id} c=${c.c.id} year=${year}`);
+  console.log(`Show the Cypher: npx -y github:solanathouu/unlinked query ${c.id} closed-discovery a=${c.a.id} c=${c.c.id} year=${year}`);
   conn.close();
   db.close();
 }
@@ -199,5 +199,5 @@ if (cmd === "swanson") {
   conn.close();
   db.close();
 } else {
-  usage(cmd ? 2 : 0);
+  usage(cmd && cmd !== "--help" && cmd !== "-h" && cmd !== "help" ? 2 : 0);
 }

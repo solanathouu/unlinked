@@ -1,0 +1,5 @@
+# Media that the code never reads: left out of the GitHub tarball that `npx github:solanathouu/unlinked`
+# downloads on every run (they stay in the repo and on GitHub).
+docs/video/*.mp4 export-ignore
+docs/video/*.jpg export-ignore
+docs/design/** export-ignore
