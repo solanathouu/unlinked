@@ -1,5 +1,6 @@
 // Vite config for the site (root = web/, served under /unlinked/ on GitHub Pages).
-// Three pages: the landing (index.html), the app (app/index.html) and the agents demo (ask/index.html).
+// Pages: the agents demo and the proof (index.html), the Swanson scroll story (story/index.html), the app
+// (app/index.html), and ask/index.html, which redirects to the home page (old links).
 // The "unlinked-data" plugin publishes, with the site:
 //   snapshots/<case>/*       data/snapshots/<case>/ (manifest, nodes, rels, rankings, replay; no embeddings)
 //   queries/<name>.cypher    queries/*.cypher, the same files the CLI and the MCP server run
@@ -235,7 +236,7 @@ export default defineConfig({
     target: "es2022",
     outDir: "dist",
     emptyOutDir: true,
-    rollupOptions: { input: { landing: join(web, "index.html"), app: join(web, "app", "index.html"), ask: join(web, "ask", "index.html") } },
+    rollupOptions: { input: { home: join(web, "index.html"), app: join(web, "app", "index.html"), story: join(web, "story", "index.html"), ask: join(web, "ask", "index.html") } },
   },
   plugins: [unlinkedData()],
 });

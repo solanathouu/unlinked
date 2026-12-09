@@ -4,8 +4,7 @@ body.ask {
   --bg: #f3eee2; /* the WebGL clear colour: canvas and page are one sheet */
   --struck: oklch(0.62 0.23 18);
   background: var(--bg);
-  height: 100vh; overflow: hidden;
-  display: grid; grid-template-rows: 64px 1fr;
+  display: grid; grid-template-rows: 64px calc(100vh - 64px) auto;
 }
 body.ask::after {
   content: ""; position: fixed; inset: 0; pointer-events: none; mix-blend-mode: multiply; opacity: .35; z-index: 50;
