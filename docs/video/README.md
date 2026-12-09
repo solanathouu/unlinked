@@ -85,3 +85,13 @@ ffmpeg -i out/video.mp4 -i out/audio.wav -map 0:v -map 1:a -af "volume=0.8dB,ali
 - `freezedetect` (noise 0.0005, 1.5 s): no frozen stretch. Full-frame colour wipes: 5 in the whole film, never more than one per second.
 - Every figure on screen comes from `motion/data.js` (generated) or `motion/mcp-capture.json`; `grep` finds no em or en dash in `reel.js`, `music.js` or `captions.srt`.
 - Two fresh-eyes reviews of the frames and captions (independent sub-agents, no access to the maker's notes) during production: 7 then 7.5 out of 10 on "would this help win". Their points were fixed: Relate shown (schema, three runtimes, a real MCP call), the analyst's skipped bridge said, the held-out failure said, AUC axes from 0.5, intervals printed, baselines for "2 of 3", captions shortened, the data-centre shot (whose fields are already studied together) cut.
+
+## Needs from the web session
+
+For the new cut (concept B, "one take", sources in `one-take/`). The video session does not edit `web/`.
+
+1. **Camera flight along a lit path, frame by frame (wanted for the opening shot).** In capture mode only (`?t=`, `preserveDrawingBuffer` already on), expose on `window`:
+   - `__paths()`: the ids and names of the paths drawn at that moment, e.g. `[{ id, start: "Fish Oils", bridge: "Platelet Aggregation", end: "Raynaud Disease" }]`.
+   - `__fly(pathId, p)`, `p` in [0, 1]: focus that path (labels lit, the others dimmed, as on a click), place the camera at progress `p` of a flight along it (low and close to the start ball at `p = 0`, gliding past the bridge ball around `p = 0.5`, ending on the overview-like framing of the whole path at `p = 1`, looking ahead along the path, smooth easing, no sway), render exactly one frame synchronously, and resolve a promise when that frame is on the canvas. No dependence on wall-clock time, so the recorder can step `p` at 60 frames per second.
+   - Test: `?t=30` on the fish oil example, then `__fly(<Platelet Aggregation path id>, p)` for p = 0, 0.25, 0.5, 0.75, 1 gives five distinct, sharp frames with the three labels readable.
+   Without it the cut falls back to a screen take of the real click on a lead (camera `flyTo` in real time), pushed in at the edit.
