@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { parsePlan, replayAgents } from "./agents.ts";
+import { nearSame, parsePlan, replayAgents } from "./agents.ts";
 import type { AgentEvent, Trace } from "./agent-events.ts";
 import { writeStore } from "../pipeline/graph.ts";
 import { runQuery } from "../pipeline/discovery.ts";
@@ -17,6 +17,11 @@ test("parsePlan keeps 2 to 4 distinct literatures and refuses fewer", () => {
   ] }));
   assert.deepEqual(p.literatures.map((l) => [l.index, l.topic, l.label]), [[0, "data center", "Data centers"], [1, "district heating", "district heating"], [2, "a", "a"], [3, "b", "b"]]);
   assert.throws(() => parsePlan(JSON.stringify({ term_source: "mesh", rationale: "", literatures: [{ topic: "x", label: "x", why: "" }] })), /at least 2/);
+});
+
+test("nearSame sets aside bridges that restate an end, keeps real bridges", () => {
+  for (const [b, end] of [["thermal runaway propagation", "thermal runaway"], ["transpiration", "evapotranspiration"], ["meaning in life", "meaning of life"], ["solid electrolytes", "solid electrolyte interphase"], ["Fatty Acids, Omega-3", "omega-3 fatty acid"]]) assert.ok(nearSame(b, end), `${b} / ${end}`);
+  for (const [b, end] of [["Platelet Aggregation", "Raynaud Disease"], ["Heat pumps", "data centers"], ["Thromboxanes", "Fish Oils"], ["soil moisture", "heat waves"], ["Blood Viscosity", "Fish Oils"]]) assert.ok(!nearSame(b, end), `${b} / ${end}`);
 });
 
 const slugs = existsSync(TRACES) ? readdirSync(TRACES) : [];

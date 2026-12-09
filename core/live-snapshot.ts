@@ -125,6 +125,11 @@ export type Resolution = { id: string; name: string; rule: string; major: number
  * Returns null when no work carries a controlled term.
  */
 export function resolveTopic(works: OAWork[], termSource: TermSource): Resolution | null {
+  return rankTopicTerms(works, termSource)[0] ?? null;
+}
+
+/** Every controlled term of a topic's literature, in resolveTopic's order (first = resolveTopic). */
+export function rankTopicTerms(works: OAWork[], termSource: TermSource): Resolution[] {
   const tally = new Map<string, { name: string; major: number; total: number }>();
   for (const w of works) {
     const seen = new Set<string>();
@@ -148,12 +153,11 @@ export function resolveTopic(works: OAWork[], termSource: TermSource): Resolutio
       }
     }
   }
-  const best = [...tally.entries()].sort(([ia, a], [ib, b]) => b.major - a.major || b.total - a.total || ia.localeCompare(ib))[0];
-  if (!best) return null;
   const rule = termSource === "mesh"
     ? "most frequent major-topic MeSH descriptor (stop list excluded) in the topic's fetched literature; ties: total occurrences, then UI"
     : "most frequent OpenAlex keyword in the topic's fetched literature; ties: id";
-  return { id: best[0], name: best[1].name, rule, major: best[1].major, total: best[1].total };
+  return [...tally.entries()].sort(([ia, a], [ib, b]) => b.major - a.major || b.total - a.total || ia.localeCompare(ib))
+    .map(([id, t]) => ({ id, name: t.name, rule, major: t.major, total: t.total }));
 }
 
 /** Title pattern for a typed topic: its words in order, separated by spaces or hyphens. */

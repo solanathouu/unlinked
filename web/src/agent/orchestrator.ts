@@ -61,7 +61,11 @@ export async function runQuestion(o: { question: string; apiKey: string | null; 
     }, (e) => o.bus.emit(e));
   } catch (e) {
     if ((e as Error).name !== "AbortError") {
-      const msg = e instanceof Anthropic.AuthenticationError ? "The Anthropic key was refused." : e instanceof Error ? e.message : String(e);
+      const status = (e as { status?: number }).status;
+      const msg = status === 401 ? "The Anthropic key was refused: check it under Your key, or replay an example without a key."
+        : status === 429 ? "The Anthropic API is rate limiting this key: wait a minute and ask again."
+        : status === 529 || status === 503 ? "The Anthropic API is overloaded right now: ask again in a moment."
+        : e instanceof Error ? e.message : String(e);
       o.bus.emit({ type: "error", agent: null, message: msg });
     }
     throw e;

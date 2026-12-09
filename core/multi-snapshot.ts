@@ -16,7 +16,7 @@ import { CLOSED_LIMIT, closedDiscovery } from "../pipeline/rank.ts";
 import { closedEdges, edgeKey, snapshotRows } from "../pipeline/snapshot-rows.ts";
 import type { Seed } from "../pipeline/terms.ts";
 import { RANKING } from "../pipeline/cases.ts";
-import { LIVE, resolveTopic, toUrl, topicPattern, topicQuery, type LiveSide, type Resolution } from "./live-snapshot.ts";
+import { LIVE, rankTopicTerms, toUrl, topicPattern, topicQuery, type LiveSide, type Resolution } from "./live-snapshot.ts";
 
 export const MULTI = { minLits: 2, maxLits: 4 };
 
@@ -95,17 +95,20 @@ export function buildMultiSnapshot(input: {
 }): MultiSnapshot {
   const { year, termSource, sides } = input;
   if (sides.length < MULTI.minLits) throw new Error("at least two literatures");
+  // Each literature gets its most frequent controlled term that an earlier literature has not taken
+  // (the planner lists the subject first). With two distinct literatures this is resolveTopic.
+  const taken = new Map<string, number>();
   const concepts = sides.map((s, i) => {
-    if (s.termId) return { id: s.termId, name: s.seed?.name ?? s.termId, rule: "given" };
-    const r = resolveTopic(s.works, termSource);
-    if (!r) throw new Error(`no ${termSource === "mesh" ? "MeSH descriptor" : "keyword"} in literature ${i + 1} ("${s.topic}")`);
-    return r;
+    if (s.termId) { taken.set(s.termId, i); return { id: s.termId, name: s.seed?.name ?? s.termId, rule: "given" }; }
+    const ranked = rankTopicTerms(s.works, termSource);
+    if (!ranked.length) throw new Error(`no ${termSource === "mesh" ? "MeSH descriptor" : "keyword"} in literature ${i + 1} ("${s.topic}")`);
+    const free = ranked.find((r) => !taken.has(r.id));
+    if (!free) throw new Error(`every concept of literature ${i + 1} ("${s.topic}") is already taken by another literature`);
+    const skipped = ranked.slice(0, ranked.indexOf(free));
+    taken.set(free.id, i);
+    return skipped.length ? { ...free, rule: `${free.rule}; skipped ${skipped.map((x) => `${x.name} (taken by literature ${taken.get(x.id)! + 1})`).join(", ")}` } : free;
   });
   const ids = concepts.map((c) => c.id);
-  if (new Set(ids).size !== ids.length) {
-    const dup = concepts.find((c, i) => ids.indexOf(c.id) !== i)!;
-    throw new Error(`two literatures resolve to the same concept (${dup.name}): ask for more distinct literatures`);
-  }
   const seeds: Seed[] = sides.map((s, i) => s.seed ?? { id: concepts[i].id, name: concepts[i].name, alsoUis: [], titlePattern: topicPattern(s.topic) });
 
   // The pipeline's Lit tags only drive open discovery (unused here): first literature "a", the others "c".

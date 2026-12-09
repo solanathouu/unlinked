@@ -45,6 +45,21 @@ export type Emit = (e: AgentEvent) => void;
 const DEFAULT_MODEL = BRIEF_MODELS.haiku;
 const LEADS = { min: 3, max: 5, perPairCandidates: 10, maxTurns: 6 };
 
+// ---------------------------------------------------------------- analyst helpers
+
+const STOP = new Set(["of", "in", "the", "and", "a", "an", "to", "for", "on", "with", "by"]);
+const tokens = (s: string) => new Set(s.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w && !STOP.has(w)).map((w) => w.replace(/(ies)$/, "y").replace(/s$/, "")));
+
+/** True when one name restates the other: same words (plural and stop words aside), one word set inside the other, or one name inside the other. */
+export function nearSame(x: string, y: string): boolean {
+  const cx = x.toLowerCase().replace(/[^a-z0-9]/g, ""), cy = y.toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (cx.length >= 4 && cy.length >= 4 && (cx.includes(cy) || cy.includes(cx))) return true;
+  const tx = tokens(x), ty = tokens(y);
+  if (!tx.size || !ty.size) return false;
+  const inside = (p: Set<string>, q: Set<string>) => [...p].every((w) => q.has(w));
+  return inside(tx, ty) || inside(ty, tx);
+}
+
 // ---------------------------------------------------------------- planner
 
 export const PLAN_SYSTEM = `You are the planner of Unlinked, a literature-based discovery engine (Swanson's ABC model) that runs on OpenAlex.
@@ -214,7 +229,10 @@ export async function runAgents(question: string, deps: AgentDeps, emit: Emit): 
   for (let x = 0; x < concepts.length; x++) for (let y = x + 1; y < concepts.length; y++) {
     const a = concepts[x], c = concepts[y];
     status("analyst", `Bridges between ${lits[a.lit].label} and ${lits[c.lit].label}`);
-    const rows = await aq("closed-discovery", { a: a.id, c: c.id, year });
+    const all = await aq("closed-discovery", { a: a.id, c: c.id, year });
+    // A bridge that only restates one end ("thermal runaway propagation" for "thermal runaway") links nothing new.
+    const rows = all.filter((r) => !nearSame(String(r.name), a.name) && !nearSame(String(r.name), c.name));
+    if (rows.length < all.length) status("analyst", `${all.length - rows.length} bridge(s) set aside as restating ${a.name} or ${c.name}`);
     pairs.push({ k: pairs.length, from: a.lit, to: c.lit, a: { id: a.id, name: a.name }, c: { id: c.id, name: c.name }, rows });
     check();
   }

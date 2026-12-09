@@ -43,10 +43,18 @@ test("with two literatures, buildMultiSnapshot ranks exactly like buildLiveSnaps
   t.diagnostic(`top 3: ${multi.pairs[0].closed.slice(0, 3).map((r) => r.name).join("; ")}`);
 });
 
-test("buildMultiSnapshot refuses two literatures that resolve to the same concept", () => {
-  const w = (id: string) => ({ id, title: "t", publication_year: 2020, doi: null, keywords: [{ id: "https://openalex.org/keywords/heat", display_name: "Heat", score: 0.5 }] });
+test("a literature whose top concept is taken gets its next one; with nothing free it is refused", () => {
+  const kw = (id: string, name: string) => ({ id: `https://openalex.org/keywords/${id}`, display_name: name, score: 0.5 });
+  const w = (id: string, ...k: ReturnType<typeof kw>[]) => ({ id, title: "t", publication_year: 2020, doi: null, keywords: k });
+  const heat = kw("heat", "Heat"), pump = kw("pump", "Pump");
+  const snap = buildMultiSnapshot({
+    year: 2026, termSource: "keywords", categories: {}, background: [],
+    sides: [{ topic: "heat a", works: [w("W1", heat), w("W2", heat)], total: 2 }, { topic: "heat b", works: [w("W3", heat, pump), w("W4", heat)], total: 2 }],
+  });
+  assert.deepEqual(snap.concepts.map((c) => c.name), ["Heat", "Pump"]);
+  assert.match(snap.concepts[1].rule, /skipped Heat \(taken by literature 1\)/);
   assert.throws(() => buildMultiSnapshot({
     year: 2026, termSource: "keywords", categories: {}, background: [],
-    sides: [{ topic: "heat a", works: [w("W1")], total: 1 }, { topic: "heat b", works: [w("W2")], total: 1 }],
-  }), /same concept/);
+    sides: [{ topic: "heat a", works: [w("W1", heat)], total: 1 }, { topic: "heat b", works: [w("W2", heat)], total: 1 }],
+  }), /already taken/);
 });
