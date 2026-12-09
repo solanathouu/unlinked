@@ -118,3 +118,14 @@ test("text helpers", () => {
   assert.deepEqual(nameSpans("fish oil and Fish Oils, shellfish oil", "Fish Oils"), [[0, 8], [13, 22]]);
   assert.throws(() => buildBriefInput({ ...CASE, c: null }, 1985, []), /no C term/);
 });
+
+test("digits inside a concept name are not read as numbers (Caspase 3)", async () => {
+  const pack = await gatherPack(CASE, 1985, runQuery);
+  pack.paths[0].b = { ...pack.paths[0].b, name: "Caspase 3" };
+  const v = await verifyBrief({ sentences: [
+    { text: "Caspase 3 links Raynaud Disease and Fish Oils through 38 and 2 works.", path_ids: ["P1"], work_ids: [] },
+    { text: "Caspase 3 links them through 4 works.", path_ids: ["P1"], work_ids: [] },
+  ] }, pack, runQuery);
+  assert.deepEqual(v.sentences.map((s) => s.status), ["verified", "struck"], JSON.stringify(v.sentences.map((s) => s.reasons)));
+  assert.match(v.sentences[1].reasons.join(" "), /number 4 is not/);
+});

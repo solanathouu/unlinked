@@ -284,9 +284,15 @@ export async function verifyBrief(brief: Brief, pack: BriefPack, runQuery: RunQu
       else reasons.push(`work ${wid} is not replayed as evidence of an edge of the cited paths up to ${year}`);
     }
 
-    // 4 and 5. numbers and years
+    // 4 and 5. numbers and years. Digits inside a concept name of the pack ("Caspase 3", "Omega-3") are
+    // part of the name, not a number: those spans are blanked first (a false strike seen on 2026-12-09).
     const allowed = allowedNumbers(pack, paths, works);
-    for (const x of numbersIn(s.text)) {
+    let numText = s.text;
+    for (const t of [pack.a, pack.c, ...pack.paths.map((p) => p.b)]) {
+      if (!/\d/.test(t.name)) continue;
+      for (const [b, e] of nameSpans(numText, t.name)) numText = numText.slice(0, b) + " ".repeat(e - b) + numText.slice(e);
+    }
+    for (const x of numbersIn(numText)) {
       if (Number.isInteger(x) && x >= 1800 && x <= 2100 && x > year) reasons.push(`mentions ${x}, after the cutoff ${year}`);
       else if (![...allowed].some((v) => Math.abs(v - x) < 1e-9)) reasons.push(`number ${x} is not in the cited paths or works`);
     }
