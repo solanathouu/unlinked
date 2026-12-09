@@ -153,12 +153,89 @@ function clicks(c, sh, t, cr) {
   }
 }
 
+
+// big type over the footage: one line, word by word on the beat grid, misregistered pink under ink (riso)
+function bigText(c, s, t, t0, t1, o = {}) {
+  if (t < t0 || t > t1) return;
+  const size = o.size || 112, words = s.split(' '), step = o.step || .11;
+  c.save(); c.font = F.disp(size, 900); c.letterSpacing = '1px'; c.textBaseline = 'alphabetic';
+  const sp = c.measureText(' ').width, ws = words.map((w) => c.measureText(w).width);
+  const total = ws.reduce((a, b) => a + b, 0) + sp * (words.length - 1);
+  let x = o.x ?? (W - total) / 2; const y = o.y ?? 980;
+  const out = clamp((t1 - t) / .12);
+  if (o.band !== false) {
+    const k = E.cOut(clamp((t - t0) / .18));
+    c.globalAlpha = out; c.fillStyle = C.paper; c.fillRect(x - 36, y - size * .86 - 22, (total + 72) * k, size + 34);
+    c.fillStyle = C.pink; c.fillRect(x - 36, y + 12, (total + 72) * k, 8);
+  }
+  words.forEach((w, i) => {
+    const ti = t0 + .08 + i * step; if (t < ti) { x += ws[i] + sp; return; }
+    const p = E.spring(clamp((t - ti) / .22));
+    c.globalAlpha = out;
+    c.save(); c.translate(x + ws[i] / 2, y); c.scale(lerp(1.35, 1, p), lerp(1.35, 1, p)); c.translate(-ws[i] / 2, 0);
+    c.fillStyle = C.pink; c.fillText(w, 4, 4);
+    c.fillStyle = o.ink || C.violet; c.fillText(w, 0, 0); c.restore();
+    x += ws[i] + sp;
+  });
+  c.restore();
+}
+// one source frame, cropped (CSS px of the page) into a rect of the film
+function drawFoot(c, take, src, crop, rect) {
+  const bmp = cache.get(frameUrl(take, src)); if (!bmp) return;
+  const s = TAKE[take].dpr;
+  c.drawImage(bmp, crop[0] * s, crop[1] * s, crop[2] * s, crop[3] * s, rect[0], rect[1], rect[2], rect[3]);
+}
+function panel(c, x, y, w, h, title, sub) {
+  c.save(); c.fillStyle = C.sheet; c.fillRect(x, y, w, h);
+  c.strokeStyle = C.ink; c.lineWidth = 3; c.strokeRect(x, y, w, h);
+  c.fillStyle = C.pink; c.fillRect(x, y + h, w, 7);
+  c.font = F.disp(44, 900); c.fillStyle = C.ink; c.letterSpacing = '1px'; c.textBaseline = 'alphabetic'; c.fillText(title, x + 28, y + 62);
+  c.font = F.mono(19, 500); c.fillStyle = C.ink2; c.letterSpacing = '0px'; c.fillText(sub, x + 28, y + 96);
+  c.restore();
+}
+// a terminal: lines typed at cps, the last line keeps a cursor
+function term(c, x, y, w, h, lines, t, t0, o = {}) {
+  c.save(); c.fillStyle = '#1b1830'; c.fillRect(x, y, w, h);
+  c.beginPath(); c.rect(x, y, w, h); c.clip();
+  c.font = F.mono(o.size || 21, 500); c.letterSpacing = '0px'; c.textBaseline = 'top';
+  const lh = (o.size || 21) * 1.55; let budget = (t - t0) * (o.cps || 900), yy = y + 22;
+  for (const [txt, col] of lines) {
+    if (budget <= 0) break;
+    const shown = txt.slice(0, Math.max(0, Math.floor(budget)));
+    budget -= txt.length + 6;
+    c.fillStyle = col || '#e9e4f5'; c.fillText(shown, x + 24, yy); yy += lh;
+  }
+  c.restore();
+}
+
 // ---------- the cut ----------
 function build() {
   const f = 'fish';
   const enter = ev(f, 'enter'), typed = ev(f, 'type_end'), pdone = ev(f, 'planner_done'), q1 = ev(f, 'first_query');
   const lead = ev(f, 'click_lead3'), answer = ev(f, 'answer'), cy = ev(f, 'show_cypher');
   const runSec = Math.round(answer - enter); // Enter to the answer, in the take
+  const L = 'live', lType = ev(L, 'type_start'), lEnter = ev(L, 'enter'), lAna = ev(L, 'analyst_on'), lWri = ev(L, 'writer_on');
+  const lAns = ev(L, 'answer'), lStop = ev(L, 'stop');
+  const dcClick = ev('dc', 'click_dc'), dcAns = ev('dc', 'answer');
+  const liveTypeSpeed = (lEnter - .03 - lType + .4) / (bar(15) - bar(13));
+  // the live run's clock: real seconds since Enter in the take, whatever the speed of the shot
+  const liveClock = (c, t) => { const sh = shotAt(t), sec = clamp(sh.src(t) - lEnter, 0, lAns - lEnter);
+    chip(c, `Live run, real time ${sec.toFixed(1)} s`, 1390, 150, 1, { size: 26, bg: C.violet }); };
+  // recap: a cut per beat for 6 bars, then per half beat for 4: the film's own shots, faster and faster
+  const recap = (a, b) => {
+    const pool = [
+      ['fly', 1.6, [930, 560, 1000]], [f, enter + .8, [560, 190, 900]], [f, q1 + 3.2, [930, 560, 1000]], [f, answer + 1, [960, 540, 1880]],
+      [f, lead + 1.2, [980, 520, 1150]], [f, cy + 2, [1650, 750, 620]], [L, lAna + 1, [650, 1000, 820]], [L, lAns + 2, [960, 540, 1600]],
+      ['dc', dcAns + 1, [980, 540, 1300]], ['proof', 7, [330, 420, 760]], ['proof', 7, [1520, 440, 860]], ['fly', .6, [930, 560, 1000]],
+    ];
+    const out = []; let t = a, i = 0;
+    while (t < b - 1e-6) {
+      const d = t < bar(57) ? BEAT() : BEAT() / 2, [k, x, cam] = pool[i % pool.length];
+      out.push({ a: t, b: t + d, take: k, src: mono([[t, x], [t + d, x + d * 1.5]]), cam: camPath([[t, cam[0], cam[1], cam[2] * 1.06], [t + d, cam[0], cam[1], cam[2], E.lin]]) });
+      t += d; i++;
+    }
+    return out;
+  };
   const B = bar;
   SHOTS = [
     // 1. Flash-forward: the camera flies to the lit path of lead 3 (the real click, camera flyTo in the page)
@@ -193,8 +270,85 @@ function build() {
     // 10. Show the Cypher: ramp to the click, then the query itself, close
     { a: B(11), b: B(13), take: f, src: mono([[B(11), lead + 1.15], [B(11) + .8, cy - .6], [B(12), cy + .2], [B(13), cy + 2.6]]),
       cam: camPath([[B(11), 980, 520, 1250], [B(11) + .9, 1600, 820, 1000, E.cInOut], [B(12) + .3, 1650, 760, 640, E.spring], [B(13), 1650, 740, 600, E.lin]]) },
+
+    // ---------- live, with the key (take "live": a real run, the user's Anthropic key, no OpenAlex key) ----------
+    // 11. The question typed into the real box; the page says the key is set
+    { a: B(13), b: B(15), take: L, src: mono([[B(13), lType - .4], [B(15), lEnter - .03]]),
+      cam: camPath([[B(13), 650, 366, 1300], [B(15), 560, 250, 1000, E.cInOut]]),
+      fx: (c, t) => bigText(c, 'Any question.', t, B(13) + .2, B(14) + 1.6, { y: 960 }) },
+    // 12. Enter: the planner splits it into two literatures (1x)
+    { a: B(15), b: B(16), take: L, src: mono([[B(15), lEnter - .03], [B(16), lEnter + 1.8]]),
+      cam: camPath([[B(15), 560, 250, 1000], [B(15) + .45, 200, 250, 620, E.spring], [B(16), 195, 255, 580, E.lin]]), fx: liveClock },
+    // 13. The researcher fetches from OpenAlex, about x2
+    { a: B(16), b: B(18), take: L, src: mono([[B(16), lEnter + 1.8], [B(18), lAna]]),
+      cam: camPath([[B(16), 560, 170, 620], [B(16) + 1.2, 620, 200, 760, E.cInOut], [B(18), 1060, 600, 1150, E.cInOut]]), fx: liveClock },
+    // 14. The analyst's Cypher on Relate, then its bridges
+    { a: B(18), b: B(19), take: L, src: mono([[B(18), lAna], [B(19), lWri]]),
+      cam: camPath([[B(18), 650, 1000, 860], [B(19), 650, 1000, 820, E.lin]]), fx: liveClock },
+    // 15. The writer, about x3, the paths lit in the graph
+    { a: B(19), b: B(21), take: L, src: mono([[B(19), lWri], [B(21), lAns - .15]]),
+      cam: camPath([[B(19), 1000, 560, 1350], [B(21), 1000, 520, 1050, E.lin]]), fx: liveClock },
+    // 16. The critic replays every sentence; the answer arrives
+    { a: B(21), b: B(22), take: L, src: mono([[B(21), lAns - .15], [B(22), lAns + 1.6]]),
+      cam: camPath([[B(21), 170, 930, 560], [B(21) + .9, 960, 540, 1920, E.spring], [B(22), 960, 540, 1880, E.lin]]), fx: liveClock },
+    // 17. The answer, read close
+    { a: B(22), b: B(25), take: L, src: mono([[B(22), lAns + 1.6], [B(25), lStop - .2]]),
+      cam: camPath([[B(22), 1690, 330, 760], [B(24), 1690, 520, 760, E.cInOut], [B(25), 1600, 600, 1000, E.cInOut]]),
+      fx: (c, t) => { liveClock(c, t); bigText(c, 'Your key stays in your browser.', t, B(23), B(25) - .05, { size: 92, y: 990 }); } },
+    // 18. Not only medicine: a recorded example from another field, about x2
+    { a: B(25), b: B(29), take: 'dc', src: mono([[B(25), dcClick - .9], [B(26), dcClick + .6], [B(28), dcAns + .2], [B(29), dcAns + 2.6]]),
+      cam: camPath([[B(25), 1125, 489, 1000], [B(26), 1000, 560, 1500, E.cInOut], [B(28), 980, 540, 1300, E.lin], [B(28) + .5, 1690, 360, 800, E.spring], [B(29), 1690, 420, 780, E.lin]]),
+      fx: (c, t) => bigText(c, 'Not only medicine.', t, B(25) + .1, B(26) + 1.2) },
+    // ---------- Relate: the same Cypher in three runtimes ----------
+    // 19. In the browser: the query log of the fish oil run (Relate compiled to WebAssembly, in the tab)
+    { a: B(29), b: B(31), take: f, src: mono([[B(29), answer + .2], [B(31), answer + 3.8]]),
+      cam: camPath([[B(29), 650, 990, 900], [B(31), 640, 1000, 760, E.lin]]),
+      fx: (c, t) => chip(c, '1  In the browser: Relate compiled to WebAssembly', 64, 64, seg(t, B(29) + .1, B(29) + .3), { size: 30 }) },
+    // 20. In a terminal: one npx command, the same closed-discovery query (real output)
+    { a: B(31), b: B(33), draw: (c, t) => {
+        panel(c, 120, 120, 1680, 840, 'npx, nothing installed', 'the real output of the command, captured on 2026-12-09');
+        term(c, 120, 240, 1680, 720, TERMLINES, t, B(31) + .2, { size: 18, cps: 650 });
+      }, fx: (c, t) => chip(c, '2  In a terminal: the same named Cypher', 64, 960, seg(t, B(31) + .1, B(31) + .3), { size: 30 }) },
+    // 21. In Claude Code over MCP: read_cypher on the read-only server (real exchange)
+    { a: B(33), b: B(35), draw: (c, t) => {
+        panel(c, 120, 120, 1680, 840, 'Claude Code, over MCP, read-only', MCP.server);
+        term(c, 120, 240, 1680, 720, MCPLINES, t, B(33) + .2, { size: 24, cps: 420 });
+      }, fx: (c, t) => chip(c, '3  In your assistant: the same Relate store', 64, 960, seg(t, B(33) + .1, B(33) + .3), { size: 30 }) },
+    // 22. The three side by side
+    { a: B(35), b: B(37), extra: () => [[f, answer + 3.8]], draw: (c, t) => {
+        const cols = [[60, 'Browser'], [660, 'Terminal'], [1260, 'MCP']], k = (i) => E.spring(clamp((t - B(35) - i * BEAT()) / .3));
+        cols.forEach(([x, name], i) => {
+          c.save(); c.globalAlpha = clamp(k(i) * 3); c.translate(0, (1 - k(i)) * 80);
+          panel(c, x, 140, 600, 680, name, i === 0 ? 'Relate WASM, in the tab' : i === 1 ? 'npx, Node 22' : 'relate serve --mcp --read-only');
+          if (i === 0) drawFoot(c, f, answer + 3.8, [346, 880, 600, 200], [x + 20, 260, 560, 187]);
+          else term(c, x + 20, 260, 560, 520, (i === 1 ? TERMLINES : MCPLINES).slice(0, 14), 99, 0, { size: 14 });
+          c.restore();
+        });
+      }, fx: (c, t) => bigText(c, 'Same Cypher. Three runtimes.', t, B(36) - .2, B(37) - .05, { size: 96, y: 1000 }) },
+    // ---------- the break, then the proof (take "proof": the proof section of the same page) ----------
+    { a: B(37), b: B(39), take: 'proof', src: mono([[B(37), .5], [B(37) + .6, 2.0], [B(38) + .8, 4.2], [B(39), 4.6]]),
+      cam: camPath([[B(37), 960, 540, 1920], [B(39), 900, 420, 1500, E.cInOut]]),
+      fx: (c, t) => bigText(c, 'A good answer is not a proof.', t, B(37) + .25, B(39) - .1, { size: 104, y: 1000 }) },
+    { a: B(39), b: B(41), take: 'proof', src: mono([[B(39), 6], [B(41), 8]]),
+      cam: camPath([[B(39), 600, 150, 1250], [B(40), 330, 400, 760, E.spring], [B(40) + BEAT() * 2, 330, 470, 760, E.spring], [B(41), 330, 450, 740, E.lin]]) },
+    { a: B(41), b: B(45), take: 'proof', src: mono([[B(41), 8], [B(45), 12]]),
+      cam: camPath([[B(41), 390, 560, 820], [B(43), 390, 600, 800, E.lin], [B(43) + .4, 1500, 420, 950, E.spring], [B(45), 1520, 440, 860, E.lin]]) },
+    { a: B(45), b: B(51), take: 'proof', src: mono([[B(45), 16], [B(51), 22]]),
+      cam: camPath([[B(45), 1400, 500, 900], [B(47), 1390, 540, 720, E.cInOut], [B(47) + .4, 390, 600, 820, E.spring], [B(49), 390, 640, 800, E.lin], [B(49) + .4, 1310, 570, 1150, E.spring], [B(51), 1300, 600, 1050, E.lin]]),
+      fx: (c, t) => bigText(c, 'Where it loses, it says so.', t, B(45) + .1, B(47) - .05, { size: 96, y: 1000 }) },
+    // ---------- the recap: the film again, one cut per beat, then per half beat ----------
+    ...recap(B(51), B(61)),
+    // ---------- the last hit: the site's own footer ----------
+    { a: B(61), b: B(61) + 2.0, take: 'proof', src: mono([[B(61), 32], [B(61) + 2, 33]]), punch: false,
+      cam: camPath([[B(61), 520, 930, 1500], [B(61) + .5, 520, 900, 1050, E.spring], [B(61) + 2, 520, 900, 1000, E.lin]]),
+      fx: (c, t) => {
+        const a = seg(t, B(61) + .35, B(61) + .7);
+        chip(c, 'solanathouu.github.io/unlinked', 1040, 820, a, { size: 34 });
+        chip(c, 'No install. No key for the examples.', 1040, 908, seg(t, B(61) + .55, B(61) + .9), { size: 26, bg: C.violet });
+        c.save(); c.globalAlpha = seg(t, B(61) + .8, B(61) + 1.1); c.font = F.mono(18, 500); c.fillStyle = C.ink2; c.fillText('Music: Eleven Music (ElevenLabs)', 1040, 1030); c.restore();
+      } },
     ];
-  DRUMS = [[B(3), B(37)], [B(39), B(59)]];
+  DRUMS = [[B(3), B(37)], [B(39), B(61)]];
   // sound: tape stop 0.3 s of silence before the drop; effects on the cuts and camera moves
   window.MIX = { stopAt: B(3) - .64, dropAt: B(3), breakFrom: B(37), breakTo: B(39), end: 1e9 };
   window.SFX = [
@@ -205,6 +359,21 @@ function build() {
     { k: 'stamp', t: B(7) + (ev(f, 'critic_on') - q1 - 3.6) / (answer + .9 - q1 - 3.6) * BAR() }, { k: 'whoosh', t: B(7) + 1.35, lead: .3 },
     { k: 'click', t: B(10) + .75 * BAR() / 1.9 }, { k: 'click', t: B(12) - .02 },
     { k: 'whoosh', t: B(11) + .9, lead: .5 }, { k: 'whoosh', t: B(12) + .3, lead: .25 },
+    // live
+    { k: 'typing', t: B(13) + .4 / liveTypeSpeed, n: 44, cps: 44 / ((ev(L, 'type_end') - lType) / liveTypeSpeed) },
+    { k: 'stamp', t: B(13) + .2 }, { k: 'key', t: B(15) },
+    { k: 'whoosh', t: B(15) + .45, lead: .3 }, { k: 'whoosh', t: B(16), lead: .3, amp: .15 }, { k: 'whoosh', t: B(18), lead: .3, amp: .15 },
+    { k: 'whoosh', t: B(19), lead: .3, amp: .15 }, { k: 'whoosh', t: B(21) + .9, lead: .3 }, { k: 'whoosh', t: B(22), lead: .3, amp: .15 },
+    { k: 'stamp', t: B(23) }, { k: 'stamp', t: B(25) + .1 }, { k: 'click', t: B(25) + .9 / 1.5 * BAR() },
+    // Relate
+    { k: 'whoosh', t: B(29), lead: .3 }, { k: 'whoosh', t: B(31), lead: .3 }, { k: 'whoosh', t: B(33), lead: .3 }, { k: 'whoosh', t: B(35), lead: .3 },
+    { k: 'stamp', t: B(36) - .2 },
+    // break and proof
+    { k: 'whoosh', t: B(37) + .6, lead: .6, amp: .3 }, { k: 'stamp', t: B(37) + .25 },
+    { k: 'whoosh', t: B(39), lead: 1.2, amp: .3 }, { k: 'whoosh', t: B(40), lead: .25 }, { k: 'whoosh', t: B(40) + BEAT() * 2, lead: .2 },
+    { k: 'whoosh', t: B(43) + .4, lead: .3 }, { k: 'stamp', t: B(45) + .1 }, { k: 'whoosh', t: B(47) + .4, lead: .3 }, { k: 'whoosh', t: B(49) + .4, lead: .3 },
+    // recap and the last hit
+    { k: 'whoosh', t: B(51), lead: .3 }, { k: 'whoosh', t: B(61), lead: 2.5, amp: .3 }, { k: 'stamp', t: B(61) },
   ];
   DUR = Math.min(SHOTS[SHOTS.length - 1].b, window.CUT_END || 1e9);
   window.DUR = DUR; window.MIX.end = Math.min(window.MIX.end, DUR);
@@ -213,6 +382,15 @@ function build() {
 // ---------- render ----------
 async function render(t) {
   const sh = shotAt(t);
+  if (sh.extra) await Promise.all(sh.extra(t).map(([k, x]) => getFrame(frameUrl(k, x))));
+  if (sh.draw) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = C.paper; ctx.fillRect(0, 0, W, H);
+    const z = 1 + .012 * punch(t); ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2);
+    sh.draw(ctx, t); ctx.restore();
+    if (sh.fx) sh.fx(ctx, t);
+    return;
+  }
   const K = subframes(sh, t);
   const times = Array.from({ length: K }, (_, i) => t - .5 * (i / K) / FPS);
   const urls = times.map((ti) => frameUrl(sh.take, sh.src(ti)));
@@ -234,6 +412,14 @@ window.render = render;
 window.ready = (async () => {
   await Promise.all([F.disp(100), F.sans(40), F.mono(20)].map((f) => document.fonts.load(f)));
   try { const g = await (await fetch('music/grid.json')).json(); BPM = g.bpm; DOWN = g.downbeat; } catch { /* plan grid */ }
-  await Promise.all(['fish', 'fly'].map(loadTake));
+  await Promise.all(['fish', 'fly', 'live', 'dc', 'proof'].map(loadTake));
+  const term1 = await (await fetch('/docs/video/src/cards/term.json')).json();
+  window.TERMLINES = [['$ ' + term1.cmd1, '#ff8ac4'], ...term1.out1.map((l) => [l, /Swanson:/.test(l) ? '#c7b3ff' : '#e9e4f5'])];
+  window.MCP = await (await fetch('/docs/video/motion/mcp-capture.json')).json();
+  const r = MCP.read_cypher;
+  window.MCPLINES = [['> unlinked: get_schema', '#ff8ac4'], [`:Work ${MCP.get_schema.Work.count.toLocaleString('en-US')}  (MENTIONS -> :Term)    :Term ${MCP.get_schema.Term.count.toLocaleString('en-US')}  (CO_OCCURS -> :Term)`],
+    ['> unlinked: read_cypher  queries/closed-discovery.cypher  ' + JSON.stringify(r.parameters), '#ff8ac4'],
+    [`${r.rows_returned} rows in ${r.elapsed_ms.toFixed(1)} ms; top 10:`],
+    ...r.top10.map((x, i) => [`${String(i + 1).padStart(3)}. ${x.name.padEnd(24)} n_ab ${String(x.n_ab).padStart(3)}  n_bc ${String(x.n_bc).padStart(2)}`, /Blood Viscosity|Platelet Aggregation/.test(x.name) ? '#c7b3ff' : '#e9e4f5'])];
   build();
 })();
