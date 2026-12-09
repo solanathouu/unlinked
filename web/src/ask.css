@@ -174,7 +174,6 @@ body.ask::after {
 /* ---------- critic's desk and answer ---------- */
 .answer { position: absolute; right: 0; top: 36px; bottom: 0; width: 410px; z-index: 4; overflow-y: auto; padding: 8px 22px 16px 14px; background: linear-gradient(90deg, rgb(243 238 226 / 0), rgb(243 238 226 / .86) 14px); }
 .answer h2 { font-family: var(--display); font-weight: 900; font-size: 24px; text-transform: uppercase; color: var(--violet); display: flex; flex-direction: column; margin-bottom: 8px; }
-.answer .wait { font-family: var(--mono); font-stretch: 80%; font-size: 11.5px; line-height: 1.45; color: var(--ink-2); padding: 10px 12px; border: 1.5px dashed oklch(0.66 0.13 235 / .7); }
 .answer h2 span { font-family: var(--mono); font-stretch: 80%; font-weight: 400; font-size: 10.5px; color: var(--ink-2); text-transform: none; }
 .answer ol { list-style: none; display: grid; gap: 14px; }
 .stamp { font-family: var(--mono); font-stretch: 80%; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; padding: 1px 6px; background: var(--violet); color: #fff; }

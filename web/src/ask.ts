@@ -304,12 +304,6 @@ function handle(e: AgentEvent) {
       tag.className = FIXTURE ? "tag fixture" : "tag";
       tag.textContent = FIXTURE ? "Development fixture, not real data" : replaying || e.mode === "replay" ? `Recorded run, replayed${e.model ? ` (${e.model})` : ""}` : `Live run${e.model ? `, ${e.model}` : ""}`;
       $("empty").classList.add("gone"); $("empty").classList.remove("boot");
-      // on a wide screen the answer column is there from the start, so the graph does not jump when it fills
-      if (desktop.matches && !answered && $("answer").hidden) {
-        $("answer").hidden = false;
-        $("answer").innerHTML = `<h2>Answer</h2><p class="wait">The writer drafts the leads from the paths the analyst lights; the critic replays each sentence in the graph before it is shown here.</p>`;
-        insets();
-      }
       break;
     }
     case "agent:start": agentState(e.agent, "start"); break;

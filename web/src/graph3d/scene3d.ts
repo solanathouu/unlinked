@@ -72,7 +72,7 @@ void main() {
     }
     else on = on && mod(floor(idx / 6.0), 2.0) < 0.5;
     // the head of a path being drawn
-    s *= 1.0 + 1.4 * (1.0 - smoothstep(0.0, 0.05, prog - order)) * step(order, prog) * (1.0 - step(1.0, prog));
+    s *= 1.0 + 0.5 * (1.0 - smoothstep(0.0, 0.05, prog - order)) * step(order, prog) * (1.0 - step(1.0, prog));
   } else if (kind < 1.5) {
     on = on && prog >= 1.0 && mod(idx, 2.0) < 0.5 && st < 1.5; // kept once verified, dropped when struck
   } else {
@@ -246,7 +246,7 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
   function plates() {
     model.labels.forEach((_, i) => {
       const c = model.layout.clusterMid(i), pts: number[] = [];
-      for (let k = 0; k < 160; k++) if (k % 4 < 2) { const a = (k / 160) * Math.PI * 2; pts.push(c[0] + Math.cos(a) * 3.3, c[1] - 2.3, c[2] + Math.sin(a) * 3.3); }
+      for (let k = 0; k < 160; k++) if (k % 4 < 2) { const a = (k / 160) * Math.PI * 2; pts.push(c[0] + Math.cos(a) * 2.8, c[1] - 2.1, c[2] + Math.sin(a) * 2.8); }
       mark(pts, inkOf(i), 0.42, 0.55);
     });
   }
@@ -272,7 +272,7 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
     const e = Math.max(model.layout.extent(), 10);
     // step back when an overlay covers part of the canvas (the graph then centres in the rest)
     // and on a narrow canvas (a phone), where the ring would not fit across
-    const k = Math.min(1.35, Math.sqrt(W / Math.max(1, W - insetR))) * Math.max(1, 1.4 / Math.max(0.5, (W - insetR) / Math.max(1, H - insetT)));
+    const k = Math.min(1.8, W / Math.max(1, W - insetR)) * Math.max(1, 1.4 / Math.max(0.5, (W - insetR) / Math.max(1, H - insetT)));
     return { target, dist: e * 1.95 * k, height: e * 1.15 * k, ang };
   };
   let camFrom: Cam = overview(), camGoal: Cam = overview(), camAt = -10, camDur = 1.6;
@@ -289,7 +289,7 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
   const flyTo = (c: Cam, dur = 1.6) => { camFrom = camNow(); camFrom.ang += spin; spin = 0; camGoal = c; camAt = now(); camDur = dur; };
   const curAng = () => camNow().ang + spin;
   /** How far in the camera has come: 0 with no works, toward 1 as the clusters fill. */
-  const zoomGoal = () => (focused ? 1 : 1.15 - 0.2 * (1 - Math.exp(-model.works.size / (Math.max(1, model.labels.length) * 350))));
+  const zoomGoal = () => (focused ? 1 : 1.3 - 0.3 * (1 - Math.exp(-model.works.size / (Math.max(1, model.labels.length) * 350))));
   /** The side of a path, seen from outside the ring. */
   const broadside = (g: PathGeo) => {
     const c = mean([g.start, g.bridge, g.end]);
@@ -448,7 +448,7 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
       const t = now();
       lits.forEach((l, i) => labels.lit(i, l.label, l.why, model.layout.anchor(i), t + i * 0.2));
       // a crane move: the camera starts low and close to the plates, then rises to the overview as the works arrive
-      spin = 0; orbPh = 0; zoom = 1.15; camGoal = overview();
+      spin = 0; orbPh = 0; zoom = 1.3; camGoal = overview();
       camFrom = still ? camGoal : { ...camGoal, dist: camGoal.dist * 0.62, height: camGoal.height * 0.18, ang: camGoal.ang - 0.5 };
       camAt = t; camDur = 3.4;
     },
