@@ -104,7 +104,7 @@ export function makeFlat(canvas: HTMLCanvasElement, overlay: HTMLElement): Graph
     gap(from, to, n, text) {
       gaps.push({ from, to, n });
       const a = model.layout.clusterMid(from), b = model.layout.clusterMid(to);
-      labels.gap(`${from}-${to}`, text, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 1.2, (a[2] + b[2]) / 2], 0, n > 0);
+      labels.gap(`${from}-${to}`, text, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], 0, n > 0);
       redraw();
     },
     setInsets(r, b, top = 0) { insetR = r; insetB = b; insetT = top; redraw(); },

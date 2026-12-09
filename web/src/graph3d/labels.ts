@@ -104,6 +104,8 @@ export class Labels {
    *  (a few per frame while animating; many for a still drawing so it converges at once). */
   place(project: (at: V3) => [number, number] | null, now: number, fade = true, iters = 6) {
     const all = [...this.lits.filter(Boolean), ...this.gaps.values(), ...this.bridges.values()];
+    // a still drawing (many steps at once) starts from the anchors: no offsets carried from another view
+    if (iters >= 60) for (const L of all) { L.ox = 0; L.oy = 0; }
     // measure first (reads), then write: no layout thrash. Sizes are re-read now and then (web fonts).
     if (this.frames++ % 90 === 0) for (const L of all) L.w = 0;
     for (const L of all) if (!L.w) { L.w = L.el.offsetWidth; L.h = L.el.offsetHeight; }
@@ -139,7 +141,8 @@ export class Labels {
       // top, such as the legend, still counts as in view: its label moves below the box)
       const B = this.bounds;
       for (const m of items) {
-        if (m.x < B.left - 40 || m.x > B.right + 40 || m.y < Math.min(0, B.top) - 40 || m.y > B.bottom + 40) continue;
+        // (literature names and gap captions always stay inside: they name what is on screen)
+        if (!m.L.lit && (m.x < B.left - 40 || m.x > B.right + 40 || m.y < Math.min(0, B.top) - 40 || m.y > B.bottom + 40)) continue;
         const cx = Math.max(B.left + m.w / 2, Math.min(B.right - m.w / 2, m.x + m.L.ox + m.cx));
         const cy = Math.max(B.top + m.h / 2, Math.min(B.bottom - m.h / 2, m.y + m.L.oy));
         if (cx !== m.x + m.L.ox + m.cx || cy !== m.y + m.L.oy) { m.L.ox = cx - m.x - m.cx; m.L.oy = cy - m.y; moved = true; }

@@ -584,6 +584,13 @@ async function capture(t: number) {
   view.settle();
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   view.pin();
+  // for the video recorder: the paths drawn now, and a frame-by-frame camera flight along one of them
+  const w = window as unknown as Record<string, unknown>;
+  w.__paths = () => [...paths.values()].map((p) => ({ id: p.pathId, start: p.a.name, bridge: p.bridge.name, end: p.c.name }));
+  w.__fly = (id: string, p: number) => {
+    for (const o of $("answer").querySelectorAll<HTMLElement>(".lead")) o.classList.toggle("sel", o.dataset.path === id);
+    return view.fly ? view.fly(id, p) : Promise.reject(new Error("the 2D view has no camera"));
+  };
 }
 
 const pending = sessionStorage.getItem(PENDING);

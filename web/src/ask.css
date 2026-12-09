@@ -101,7 +101,7 @@ body.ask::after {
 .lbl.brg.islead { background: var(--violet); color: #fff; }
 .lbl.brg { pointer-events: auto; cursor: pointer; }
 /* the gap between two literatures: graphite when no work names both, violet when some do */
-.lbl.gap { font-family: var(--mono); font-stretch: 80%; font-size: 11px; letter-spacing: .02em; padding: 2px 7px; color: var(--graphite); background: oklch(0.985 0.01 90 / .82); border: 1px dashed currentColor; }
+.lbl.gap { font-family: var(--mono); font-stretch: 80%; font-size: 12px; font-weight: 500; letter-spacing: .02em; padding: 2px 7px; color: var(--graphite); background: oklch(0.985 0.01 90 / .82); border: 1px dashed currentColor; }
 .lbl.gap.met { color: var(--violet); border-style: solid; }
 .lbl.brg.hov:not(.islead) { box-shadow: 0 0 0 2px oklch(0.40 0.16 300), 3px 3px 0 2px oklch(0.68 0.235 355 / .8); }
 .lbl.brg.islead small { color: oklch(0.9 0.03 300); }
@@ -151,7 +151,8 @@ body.ask::after {
 .log { position: absolute; left: 16px; bottom: 16px; z-index: 4; width: min(600px, calc(100% - 460px)); background: oklch(0.985 0.01 90 / .93); border-top: 2px dashed oklch(0.66 0.13 235 / .7); padding: 8px 12px 6px; }
 .log h2 { font-family: var(--display); font-weight: 800; font-size: 16px; text-transform: uppercase; display: flex; justify-content: space-between; align-items: baseline; }
 .log h2 span { font-family: var(--mono); font-stretch: 80%; font-weight: 400; font-size: 10.5px; color: var(--ink-2); text-transform: none; }
-.log ol { list-style: none; max-height: 150px; overflow-y: auto; margin-top: 4px; }
+.log ol { list-style: none; max-height: 150px; overflow-y: auto; margin-top: 4px; padding-right: 10px; }
+.log li.last .cy { border-left: 2px solid var(--violet); padding-left: 8px; margin-top: 4px; }
 .log li { padding: 5px 0; border-top: 1px solid var(--rule); }
 .log li:first-child { border-top: 0; }
 .qh { display: flex; align-items: baseline; gap: 8px; font-family: var(--mono); font-stretch: 80%; font-size: 10.5px; }

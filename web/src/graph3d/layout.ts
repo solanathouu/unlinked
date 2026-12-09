@@ -94,8 +94,8 @@ export class Layout {
     // each time, instead of stacking on one vertical (their labels would cover each other)
     const dx = to[0] - from[0], dz = to[2] - from[2], len = Math.max(1e-6, Math.hypot(dx, dz));
     const side = k === 0 ? 0 : (k % 2 ? 1 : -1) * Math.ceil(k / 2);
-    const along = side * 2.6, across = side * 1.6;
-    const lift = 2.6 + Math.min(4, dist(from, to) * 0.1) + k * 1.3;
+    const along = side * 2.2, across = side * 1.4;
+    const lift = 2.6 + Math.min(4, dist(from, to) * 0.1) + k * 2.4;
     return add(m, [(dx / len) * along - (dz / len) * across + gauss(r) * 0.6, lift + gauss(r) * 0.6, (dz / len) * along + (dx / len) * across + gauss(r) * 0.6]);
   }
 
@@ -104,4 +104,4 @@ export class Layout {
 }
 
 /** Sizes of a dot, in shader units, from its id (so a replay is identical). */
-export const dotSize = (id: string) => 0.32 + (hash(id + "s") % 1000) / 1000 * 0.35;
+export const dotSize = (id: string) => 0.38 + (hash(id + "s") % 1000) / 1000 * 0.12; // a slight spread, so a work cited by a lit path (printed larger) stands out

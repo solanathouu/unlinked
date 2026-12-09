@@ -100,6 +100,9 @@ export interface GraphView {
   /** Ends every running animation (capture mode). */
   settle(): void;
   clear(): void;
+  /** Capture mode, 3D only (the video's opening shot): focus a path and place the camera at progress p in
+   *  [0, 1] of a flight along it, render one frame now (no wall clock), resolve once it is on the canvas. */
+  fly?(pathId: string, p: number): Promise<void>;
   /** Capture mode: render once and pin the frame as an image (headless Chrome does not composite WebGL). */
   pin(): void;
   readonly model: GraphModel;

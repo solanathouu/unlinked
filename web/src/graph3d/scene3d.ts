@@ -246,7 +246,7 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
   function plates() {
     model.labels.forEach((_, i) => {
       const c = model.layout.clusterMid(i), pts: number[] = [];
-      for (let k = 0; k < 160; k++) if (k % 4 < 2) { const a = (k / 160) * Math.PI * 2; pts.push(c[0] + Math.cos(a) * 4.4, c[1] - 2.8, c[2] + Math.sin(a) * 4.4); }
+      for (let k = 0; k < 160; k++) if (k % 4 < 2) { const a = (k / 160) * Math.PI * 2; pts.push(c[0] + Math.cos(a) * 3.3, c[1] - 2.3, c[2] + Math.sin(a) * 3.3); }
       mark(pts, inkOf(i), 0.42, 0.55);
     });
   }
@@ -272,11 +272,11 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
     const e = Math.max(model.layout.extent(), 10);
     // step back when an overlay covers part of the canvas (the graph then centres in the rest)
     // and on a narrow canvas (a phone), where the ring would not fit across
-    const k = Math.min(1.8, W / Math.max(1, W - insetR)) * Math.max(1, 1.4 / Math.max(0.5, (W - insetR) / Math.max(1, H - insetT)));
+    const k = Math.min(1.8, W / Math.max(1, W - insetR)) * Math.max(1, 1.25 / Math.max(0.5, (W - insetR) / Math.max(1, H - insetT)));
     return { target, dist: e * 1.95 * k, height: e * 1.15 * k, ang };
   };
   let camFrom: Cam = overview(), camGoal: Cam = overview(), camAt = -10, camDur = 1.6;
-  let spin = 0, lastDrag = -10, elev = 1;
+  let spin = 0, lastDrag = -10, elev = 1, orbPh = 0;
   let idle = 0, free = 1, swayPh = 0, zoom = 1;
   let focused: string | null = null, hovered: string | null = null;
   const camNow = (): Cam => {
@@ -294,6 +294,9 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
   const broadside = (g: PathGeo) => {
     const c = mean([g.start, g.bridge, g.end]);
     const a = Math.atan2(g.end[2] - g.start[2], g.end[0] - g.start[0]) + Math.PI / 2;
+    // two literatures: the side the camera is already on (the clusters never swap sides on a click);
+    // more: the side outside the ring, so no other cluster stands in front
+    if (model.labels.length <= 2) return Math.abs(wrap(a - curAng())) <= Math.abs(wrap(a + Math.PI - curAng())) ? a : a + Math.PI;
     return Math.cos(a) * c[0] + Math.sin(a) * c[2] < 0 ? a + Math.PI : a;
   };
   /** Near a heading, the angle that shows the lit paths broadside while keeping the clusters apart on
@@ -339,24 +342,30 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
 
   const v = new THREE.Vector3();
   let last = now();
+  /** Capture mode only (the video's frame-by-frame camera flight): a fixed camera and a fixed clock. */
+  let camOverride: { pos: V3; look: V3 } | null = null, timeOverride: number | null = null, flyT0: number | null = null;
+  let pinned: HTMLImageElement | null = null;
   function frame() {
-    const t = now();
+    const t = timeOverride ?? now();
     const dt = Math.min(0.1, t - last); last = t;
     // idle resumes 3 s after the last drag, easing in; orbit in the overview, sway around a path in focus
     const ease1 = (x: number, goal: number, tau: number) => x + (goal - x) * (1 - Math.exp(-dt / tau));
     idle = ease1(idle, !still && !drag && t - lastDrag > 3 ? 1 : 0, 1.2);
     free = ease1(free, focused ? 0 : 1, 0.8);
     zoom = ease1(zoom, zoomGoal(), 1.6);
-    spin += dt * 0.12 * idle * free;
+    // the idle motion swings to and fro instead of turning round, so each literature keeps its side of the screen
+    orbPh += dt * 0.24 * idle * free;
     swayPh += dt * 0.38;
     uTime.value = t;
     const c = camNow();
-    const a = c.ang + spin + 0.2 * idle * (1 - free) * Math.sin(swayPh);
+    const a = c.ang + spin + 0.5 * Math.sin(orbPh) + 0.2 * idle * (1 - free) * Math.sin(swayPh);
     const z = zoom, rise = 1 + 0.08 * idle * Math.sin(t * 0.27);
-    camera.position.set(c.target[0] + Math.cos(a) * c.dist * z, c.target[1] + c.height * elev * z * rise, c.target[2] + Math.sin(a) * c.dist * z);
-    camera.lookAt(c.target[0], c.target[1], c.target[2]);
+    const look = camOverride?.look ?? c.target;
+    if (camOverride) camera.position.set(...camOverride.pos);
+    else camera.position.set(c.target[0] + Math.cos(a) * c.dist * z, c.target[1] + c.height * elev * z * rise, c.target[2] + Math.sin(a) * c.dist * z);
+    camera.lookAt(look[0], look[1], look[2]);
     // fog band: from just in front of the graph to just behind it
-    const e = Math.max(model.layout.extent(), 10), cd = camera.position.distanceTo(v.set(c.target[0], c.target[1], c.target[2]));
+    const e = Math.max(model.layout.extent(), 10), cd = camera.position.distanceTo(v.set(look[0], look[1], look[2]));
     uFogNear.value = cd - e * 0.4; uFogFar.value = cd + e * 1.0;
     renderer.render(scene, camera);
     labels.place((at) => {
@@ -439,7 +448,7 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
       const t = now();
       lits.forEach((l, i) => labels.lit(i, l.label, l.why, model.layout.anchor(i), t + i * 0.2));
       // a crane move: the camera starts low and close to the plates, then rises to the overview as the works arrive
-      spin = 0; zoom = 1.3; camGoal = overview();
+      spin = 0; orbPh = 0; zoom = 1.3; camGoal = overview();
       camFrom = still ? camGoal : { ...camGoal, dist: camGoal.dist * 0.62, height: camGoal.height * 0.18, ang: camGoal.ang - 0.5 };
       camAt = t; camDur = 3.4;
     },
@@ -515,7 +524,7 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
       for (let k = 0; k <= steps; k++) if (n > 0 || k % 10 < 5) pts.push(...lerp3(a, b, k / steps));
       mark(pts, n > 0 ? VIOLET : [0.45, 0.43, 0.41], 0.2, 0.8);
       const m = lerp3(a, b, 0.5);
-      labels.gap(`${from}-${to}`, text, [m[0], m[1] - 1.2, m[2]], now(), n > 0);
+      labels.gap(`${from}-${to}`, text, m, now(), n > 0);
     },
     setInsets(r, b, top = 0) {
       const changed = r !== insetR;
@@ -542,6 +551,35 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
       img.src = canvas.toDataURL();
       img.className = "pinned";
       canvas.after(img);
+      pinned = img;
+    },
+    fly(pathId, p) {
+      const g = model.paths.get(pathId);
+      if (!g) return Promise.reject(new Error(`no path ${pathId}`));
+      if (focused !== pathId) view.focus(pathId);
+      // where a click on the lead would end: the framing of the whole path
+      const goal = camGoal;
+      const endPos: V3 = [goal.target[0] + Math.cos(goal.ang) * goal.dist, goal.target[1] + goal.height, goal.target[2] + Math.sin(goal.ang) * goal.dist];
+      const P = (x: V3) => new THREE.Vector3(x[0], x[1], x[2]);
+      const curve = new THREE.CatmullRomCurve3([P(g.start), P(g.bridge), P(g.end)]);
+      // the camera rides beside the path, on the side the framing camera is on, a little above, looking ahead
+      const dir = P(g.end).sub(P(g.start)).setY(0).normalize();
+      let side = new THREE.Vector3(-dir.z, 0, dir.x);
+      if (side.dot(P(endPos).sub(P(goal.target)).setY(0)) < 0) side.negate();
+      const follow = (s: number) => {
+        const q = curve.getPoint(s), tan = curve.getTangent(s), ahead = curve.getPoint(Math.min(1, s + 0.22));
+        const pos = q.clone().addScaledVector(tan, -2.2).addScaledVector(side, 3.2).add(new THREE.Vector3(0, 1.6, 0));
+        return { pos: [pos.x, pos.y, pos.z] as V3, look: [ahead.x, ahead.y, ahead.z] as V3 };
+      };
+      const smooth = (x: number) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
+      const q = Math.min(1, Math.max(0, p));
+      if (q <= 0.7) camOverride = follow(0.05 + 0.75 * smooth(q / 0.7));
+      else { const f = smooth((q - 0.7) / 0.3), a0 = follow(0.8); camOverride = { pos: lerp3(a0.pos, endPos, f), look: lerp3(a0.look, goal.target, f) }; }
+      flyT0 ??= now();
+      timeOverride = flyT0 + q * 4; // the ink keeps flowing along the verified paths, in step with p
+      frame();
+      if (pinned) pinned.src = canvas.toDataURL();
+      return Promise.resolve();
     },
   };
   return view;
