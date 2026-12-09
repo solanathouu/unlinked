@@ -60,11 +60,11 @@ export async function mountProof(el: HTMLElement): Promise<void> {
       <h3>Run it yourself</h3>
       <p>Relate runs in this tab, compiled to WebAssembly. The named Cypher queries in <a href="${REPO}/tree/main/queries">queries/</a> answer the same way in the terminal and through a read-only MCP server.</p>
       <pre class="pf-cmd"><span class="c"># replay the Swanson cases (Node 22.18 or later)</span>
-npx -y github:solanathouu/unlinked swanson
+npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz swanson
 
 <span class="c"># the same graph for your assistant, read-only</span>
-npx -y github:solanathouu/unlinked mcp ${esc(D.case)}</pre>
-      <table class="pf-times">${D.run_times.map((r) => `<tr><td><code>${esc(r.command.replace("npx -y github:solanathouu/unlinked ", ""))}</code></td><td>${esc(r.measured)}</td></tr>`).join("")}</table>
+npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz mcp ${esc(D.case)}</pre>
+      <table class="pf-times">${D.run_times.filter((r) => r.command.startsWith("npx ")).map((r) => `<tr><td><code>${esc(r.command.replace(/^npx -y \S+ /, ""))}</code></td><td>${esc(r.measured)}</td></tr>`).join("")}</table>
       <p class="pf-links"><a href="${REPO}">Source on GitHub</a> <a href="${REPO}/blob/main/docs/run-times.md">How the times were measured</a></p>
     </article>
   </div>`;

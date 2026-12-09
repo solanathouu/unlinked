@@ -66,7 +66,7 @@ through `read_cypher` are both refused.
 The same query from the command line, with its Cypher printed:
 
 ```bash
-npx -y github:solanathouu/unlinked query raynaud-fish-oil closed-discovery a=mesh:D011928 c=mesh:D005395 year=1985
+npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz query raynaud-fish-oil closed-discovery a=mesh:D011928 c=mesh:D005395 year=1985
 ```
 
 ## Vector and hybrid search
@@ -87,5 +87,5 @@ devDependency: a clone after `npm install`; the model, about 23 MB, is downloade
 `npx` it says so and runs the full-text arm only.
 
 ```bash
-npx -y github:solanathouu/unlinked search raynaud-fish-oil "fish oil blood viscosity"
+npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz search raynaud-fish-oil "fish oil blood viscosity"
 ```

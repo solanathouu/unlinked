@@ -1129,14 +1129,15 @@ async function renderCode() {
   };
   let html = `<h1>Code</h1><p>Everything this page computes runs in Relate 1.6.0 compiled to WebAssembly, in a worker of this tab. The same named queries run on your machine:</p>
   <div class="codeblk"><div class="ch"><span>terminal, Node 22.18 or later, nothing to install first</span></div><pre><span class="c"># replay the three Swanson cases</span>
-npx -y github:solanathouu/unlinked swanson
+npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz swanson
 
 <span class="c"># one named query, its Cypher printed</span>
-npx -y github:solanathouu/unlinked query ${esc(m.id)} closed-discovery a=${esc(m.a.id)} c=${esc(m.c!.id)} year=${S.year}
+npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz \\
+  query ${esc(m.id)} closed-discovery a=${esc(m.a.id)} c=${esc(m.c!.id)} year=${S.year}
 
 <span class="c"># the same graph for your assistant, read-only: builds the store and prints</span>
 <span class="c"># the exact "claude mcp add" line with the store's absolute path</span>
-npx -y github:solanathouu/unlinked mcp ${esc(m.id)}
+npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz mcp ${esc(m.id)}
 
 <span class="c"># from a clone instead: build the stores, then add the server</span>
 node pipeline/cli.ts store

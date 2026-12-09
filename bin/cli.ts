@@ -1,4 +1,4 @@
-// Unlinked command line, the entry of `npx github:solanathouu/unlinked` (through bin/unlinked.js).
+// Unlinked command line, the entry of `npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz` (through bin/unlinked.js).
 //   swanson [case ...]                  replay Swanson's closed discoveries from the stores
 //   query <case> <name> key=value ...   run a named query from queries/ and print its Cypher
 //   search <case> "text" [year=Y]       hybrid search over works: vector + full-text, fused by rank
@@ -92,7 +92,7 @@ function swanson(c: CaseDef) {
   const cc = r.cypher_check;
   console.log(`Named Cypher queries vs TypeScript: closed ${cc.closed.equal ? "equal" : "DIFFERENT"} (${cc.closed.compared} rows), open ${cc.open.equal ? "equal" : "DIFFERENT"} (${cc.open.compared} rows).`);
   if (m.reveal_label) console.log(`What happened next: ${m.reveal_label}`);
-  console.log(`Show the Cypher: npx -y github:solanathouu/unlinked query ${c.id} closed-discovery a=${c.a.id} c=${c.c.id} year=${year}`);
+  console.log(`Show the Cypher: npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz query ${c.id} closed-discovery a=${c.a.id} c=${c.c.id} year=${year}`);
   conn.close();
   db.close();
 }

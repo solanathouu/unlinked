@@ -401,15 +401,15 @@ function fillStatic() {
 
   $("cmds").innerHTML = [
     `<span class="c"># replay the three Swanson cases (Node 22.18 or later)</span>`,
-    `npx -y github:solanathouu/unlinked swanson`,
+    `npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz swanson`,
     ``,
     `<span class="c"># one named query, its Cypher printed</span>`,
-    `npx -y github:solanathouu/unlinked query ${esc(D.case)} \\`,
+    `npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz query ${esc(D.case)} \\`,
     `  closed-discovery a=${esc(D.a.id)} c=${esc(D.c.id)} year=${D.cutoff}`,
     ``,
     `<span class="c"># the same graph for your assistant, read-only: this builds the store</span>`,
     `<span class="c"># and prints the exact "claude mcp add" line with its absolute path</span>`,
-    `npx -y github:solanathouu/unlinked mcp ${esc(D.case)}`,
+    `npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz mcp ${esc(D.case)}`,
     ``,
     `<span class="c"># from a clone instead: build the stores, then add the server</span>`,
     `node pipeline/cli.ts store`,

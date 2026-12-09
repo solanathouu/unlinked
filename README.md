@@ -4,7 +4,7 @@
 
 **The proof is in medicine. Given two topics, it finds Swanson's bridges on its own, and on a frozen 2015 benchmark it beats the standard baselines.**
 
-**Live demo, no install, no key for the examples: https://solanathouu.github.io/unlinked/** · [demo video](docs/video/unlinked.mp4) · [full evaluation report](eval/results/REPORT.md)
+**Live demo, no install, no key for the examples: https://solanathouu.github.io/unlinked/** · [demo video](https://solanathouu.github.io/unlinked/video/unlinked.mp4) · [full evaluation report](eval/results/REPORT.md)
 
 [![The home page after an example question: the five agents in the left column, the 3D graph of the fetched works with the bridges the analyst found, the Cypher log, and the answer with its leads](docs/img/ask-answer.jpg)](https://solanathouu.github.io/unlinked/)
 
@@ -19,10 +19,10 @@
 
 ## Try it
 
-1. **Open https://solanathouu.github.io/unlinked/ and click "As of 1985, could fish oil help people with Raynaud's syndrome?"** The agents read the two literatures only as they stood at the end of 1985, when no paper had yet linked them. Without a key this replays a recorded run; every Cypher query is executed again on the replayed store and every sentence is replayed again, so the numbers on screen come from the graph in your tab. Measured on the deployed site: first works on the graph 2.9 s after the click, the answer at 12.2 s ([docs/run-times.md](docs/run-times.md)).
+1. **Open https://solanathouu.github.io/unlinked/ and click "As of 1985, could fish oil help people with Raynaud's syndrome?"** The agents read the two literatures only as they stood at the end of 1985, when no paper had yet linked them. Without a key this replays a recorded run; every Cypher query is executed again on the replayed store and every sentence is replayed again, so the numbers on screen come from the graph in your tab. Measured on the deployed site in a fresh browser profile: first works on the graph 3.4 s after the click, the answer at 16.0 s on a first visit, 12.3 s on a repeat visit ([docs/run-times.md](docs/run-times.md)).
 2. **Ask your own question**: press **Your key**, paste an Anthropic API key, type any question and press Ask. The agents run live from your tab. Without a key, type two topics joined by "and" (for example "as of 1985, fish oil and Raynaud"): no planner, the analyst keeps the top-ranked bridges and the sentences come from a template, still replayed.
-3. **One command** (Node >= 22.18, no build step, no key): `npx -y github:solanathouu/unlinked swanson raynaud-fish-oil` replays Swanson's case on the committed snapshot (14.7 s measured with an empty npm cache).
-4. **MCP in Claude Code** (needs the [Relate CLI 1.6.0](https://github.com/relatedb/relate/releases/tag/v1.6.0)): `npx -y github:solanathouu/unlinked mcp raynaud-fish-oil` builds the store and prints the exact `claude mcp add unlinked -- relate serve --mcp stdio --database "<path>" --read-only` line. Guide: [docs/mcp.md](docs/mcp.md); skill: [.claude/skills/unlinked/SKILL.md](.claude/skills/unlinked/SKILL.md).
+3. **One command** (Node >= 22.18, no build step, no key): `npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz swanson raynaud-fish-oil` replays Swanson's case on the committed snapshot (13.0 s measured with an empty npm cache, 1.8 s the next time). The archive URL makes npm download one tarball; the shorter `github:solanathouu/unlinked` also works but makes npm clone the repository with git, about 60 s.
+4. **MCP in Claude Code** (needs the [Relate CLI 1.6.0](https://github.com/relatedb/relate/releases/tag/v1.6.0)): `npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz mcp raynaud-fish-oil` builds the store and prints the exact `claude mcp add unlinked -- relate serve --mcp stdio --database "<path>" --read-only` line. Guide: [docs/mcp.md](docs/mcp.md); skill: [.claude/skills/unlinked/SKILL.md](.claude/skills/unlinked/SKILL.md).
 
 ### Keys: what needs what
 

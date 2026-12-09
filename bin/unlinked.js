@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Entry point of `npx github:solanathouu/unlinked <command>`.
+// Entry point of `npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz <command>`.
 // Node runs .ts files natively, except under node_modules (ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING),
 // which is where npx installs a git dependency. This hook strips the types of this package's own
 // .ts files with Node's own stripper (module.stripTypeScriptTypes, the same transform Node applies
