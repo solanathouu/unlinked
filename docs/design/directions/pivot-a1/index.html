@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unlinked, point A1 : deux pistes</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font: 16px/1.5 -apple-system, system-ui, sans-serif; background: #e9e6df; color: #1d1d22; padding: 28px 32px 60px; }
+header { max-width: 1400px; margin: 0 auto 24px; }
+h1 { font-size: 26px; }
+header p { color: #555; margin-top: 4px; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; max-width: 1400px; margin: 0 auto; }
+.col h2 { font-size: 22px; margin-bottom: 2px; }
+.col .fic { color: #444; margin-bottom: 14px; min-height: 48px; }
+.frame { position: relative; width: 100%; aspect-ratio: 16 / 10; border-radius: 10px; overflow: hidden; background: #000; }
+.frame iframe { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; border: 0; transform-origin: 0 0; }
+.cap { font-size: 13px; color: #666; margin: 6px 0 16px; }
+.imgs img { width: 100%; display: block; border-radius: 8px; margin-bottom: 10px; cursor: zoom-in; }
+.imgs .cap { margin-top: -4px; }
+.open { font-size: 13px; color: #333; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Point A1 : deux pistes visuelles</h1>
+  <p>À gauche « Riso en volume », à droite « Observatoire ». En haut, la maquette animée du graphe 3D qui grandit (données simulées, boucle de 17 s). En dessous, les deux images de chaque piste : la scène d'accueil, puis les cinq agents.</p>
+</header>
+<div class="cols">
+  <section class="col">
+    <h2>Riso en volume</h2>
+    <p class="fic">Un petit atelier d'imprimerie : chaque littérature est une encre, et le lien entre deux littératures est le violet là où les encres se recouvrent. Les agents sont cinq imprimeurs.</p>
+    <div class="frame"><iframe src="track.html?s=riso" title="Maquette Riso"></iframe></div>
+    <p class="cap">Plein écran : <a class="open" href="track.html?s=riso" target="_blank">ouvrir la maquette Riso</a></p>
+    <div class="imgs">
+      <img src="img/11-r-scene.jpg" alt="Scène d'accueil Riso"><p class="cap">Scène d'accueil : les cinq imprimeurs tendent les fils entre le nuage rose et le nuage bleu.</p>
+      <img src="img/10-r-agents.jpg" alt="Les cinq agents Riso"><p class="cap">Les agents : le planificateur découpe la question, le chercheur ramène les articles, l'analyste tend les fils, le critique barre, l'écrivain compose.</p>
+    </div>
+  </section>
+  <section class="col">
+    <h2>Observatoire</h2>
+    <p class="fic">Un observatoire du XIXe siècle dessiné au pastel : chaque littérature est une nébuleuse, un lien est un fil de lumière entre deux nébuleuses. Les agents sont cinq instruments.</p>
+    <div class="frame"><iframe src="track.html?s=obs" title="Maquette Observatoire"></iframe></div>
+    <p class="cap">Plein écran : <a class="open" href="track.html?s=obs" target="_blank">ouvrir la maquette Observatoire</a></p>
+    <div class="imgs">
+      <img src="img/12-o-scene.jpg" alt="Scène d'accueil Observatoire"><p class="cap">Scène d'accueil : la coupole ouverte, deux nébuleuses et le fil d'or qui les relie.</p>
+      <img src="img/13-o-agents.jpg" alt="Les cinq agents Observatoire"><p class="cap">Les agents : la sphère armillaire découpe le ciel, la lunette ramène la lumière, le spectroscope sépare les chemins, la loupe vérifie, le bras traceur écrit.</p>
+    </div>
+  </section>
+</div>
+<script>
+// scale the 1440x900 mockups to the column width
+const fit = () => document.querySelectorAll(".frame").forEach((f) => {
+  f.querySelector("iframe").style.transform = `scale(${f.clientWidth / 1440})`;
+});
+addEventListener("resize", fit); fit();
+document.querySelectorAll(".imgs img").forEach((img) => img.addEventListener("click", () => open(img.src, "_blank")));
+</script>
+</body>
+</html>

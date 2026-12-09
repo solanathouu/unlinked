@@ -11,3 +11,7 @@ Spent so far: 0.25 USD (5 images, rows below). The rows are the source of truth.
 | 2026-12-08 21:24 | 01-a-spines-v1.png (success) | gpt-image-2-5-sunburst-text-to-image | 2K | 10.0 | 0.050 USD |
 | 2026-12-08 21:24 | 03-a-window-v1.png (success) | gpt-image-2-5-sunburst-text-to-image | 2K | 10.0 | 0.050 USD |
 | 2026-12-08 21:24 | 04-b-master-v1.png (success) | gpt-image-2-5-sunburst-text-to-image | 2K | 10.0 | 0.050 USD |
+| 2026-12-09 09:22 | 12-o-scene-v1.png (success) | gpt-image-2-5-sunburst-text-to-image | 2K | 10.0 | 0.050 USD |
+| 2026-12-09 09:22 | 11-r-scene-v1.png (success) | gpt-image-2-5-sunburst-image-to-image | 2K | 10.0 | 0.050 USD |
+| 2026-12-09 09:22 | 10-r-agents-v1.png (success) | gpt-image-2-5-sunburst-image-to-image | 2K | 10.0 | 0.050 USD |
+| 2026-12-09 09:22 | 13-o-agents-v1.png (success) | gpt-image-2-5-sunburst-image-to-image | 2K | 10.0 | 0.050 USD |

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unlinked, A1 track mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Hanken+Grotesk:wght@400;600;700&family=Martian+Mono:wdth,wght@75..112.5,400..500&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=Azeret+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script type="importmap">{ "imports": { "three": "/node_modules/three/build/three.module.js" } }</script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body { display: grid; grid-template-rows: 64px 1fr; }
+.top { display: flex; align-items: center; gap: 28px; padding: 0 24px; position: relative; z-index: 3; }
+.ask { flex: 1; max-width: 760px; display: flex; align-items: center; gap: 12px; padding: 10px 16px; }
+.ask span { flex: 1; }
+.main { display: grid; grid-template-columns: 300px 1fr; min-height: 0; }
+.agents { padding: 18px 16px; display: flex; flex-direction: column; gap: 10px; z-index: 2; }
+.ag { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: center; padding: 8px; transition: opacity .4s, transform .4s; opacity: .38; }
+.ag.on { opacity: 1; }
+.ag.now { transform: translateX(6px); }
+.av { width: 64px; height: 64px; background-repeat: no-repeat; }
+.ag b { display: block; }
+.ag small { display: block; margin-top: 3px; line-height: 1.3; }
+.stage { position: relative; min-width: 0; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.ov { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.lbl { position: absolute; left: 0; top: 0; white-space: nowrap; translate: -50% -50%; transition: opacity .2s; }
+.lbl.struck { text-decoration: line-through; text-decoration-thickness: 2px; }
+.tag { position: absolute; right: 16px; top: 14px; z-index: 2; }
+.lead { position: absolute; right: 20px; bottom: 20px; width: 360px; padding: 16px 18px; z-index: 2; opacity: 0; transform: translateY(12px); transition: opacity .6s, transform .6s; }
+.lead.in { opacity: 1; transform: none; }
+.lead .path { margin: 8px 0 10px; line-height: 1.5; }
+.lead .cy { display: inline-block; margin-top: 6px; }
+
+/* ---------- Riso en volume ---------- */
+body.riso { background: oklch(0.955 0.018 88); color: oklch(0.22 0.03 280); font-family: "Hanken Grotesk", sans-serif; }
+.riso::after { content: ""; position: fixed; inset: 0; pointer-events: none; mix-blend-mode: multiply; opacity: .35;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .5 0 0 0 0 .45 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.riso .wm { font-family: "Big Shoulders Display"; font-weight: 900; font-size: 30px; text-transform: uppercase; text-shadow: 2px 1px 0 oklch(0.68 0.235 355); }
+.riso .ask { background: oklch(0.985 0.01 90); box-shadow: -3px -2px 0 oklch(0.68 0.235 355 / .85), 4px 3px 0 oklch(0.66 0.13 235 / .9); font-weight: 600; font-size: 17px; }
+.riso .ask i { font-style: normal; font-family: "Martian Mono"; font-size: 11px; font-stretch: 80%; background: oklch(0.40 0.16 300); color: oklch(0.98 0.01 90); padding: 6px 10px; }
+.riso .agents { border-right: 2px dashed oklch(0.66 0.13 235 / .5); }
+.riso .ag b { font-family: "Big Shoulders Display"; font-weight: 800; font-size: 21px; text-transform: uppercase; letter-spacing: .01em; }
+.riso .ag small { font-size: 13px; color: oklch(0.44 0.02 262); }
+.riso .ag.now { background: oklch(0.985 0.01 90); box-shadow: 3px 3px 0 oklch(0.68 0.235 355 / .8); }
+.riso .ag.now small { color: oklch(0.22 0.03 280); }
+.riso .av { background-image: url(img/10-r-agents.jpg); background-size: 420px auto; border-radius: 50%; background-color: oklch(0.95 0.02 88); }
+.riso .lbl { font-family: "Big Shoulders Display"; font-weight: 800; text-transform: uppercase; font-size: 17px; padding: 2px 6px; background: oklch(0.985 0.01 90 / .85); }
+.riso .lbl.dom0 { color: oklch(0.56 0.22 355); } .riso .lbl.dom1 { color: oklch(0.50 0.13 245); }
+.riso .lbl.dom2 { color: oklch(0.58 0.13 85); } .riso .lbl.dom3 { color: oklch(0.52 0.10 185); }
+.riso .lbl[class*="brg"] { font-family: "Hanken Grotesk"; font-weight: 700; text-transform: none; font-size: 14px; color: oklch(0.36 0.16 300); }
+.riso .lbl.islead { background: oklch(0.40 0.16 300); color: #fff; }
+.riso .tag { font-family: "Martian Mono"; font-size: 11px; font-stretch: 80%; color: oklch(0.44 0.02 262); }
+.riso .lead { background: oklch(0.985 0.01 90); box-shadow: -4px -3px 0 oklch(0.68 0.235 355 / .85), 5px 4px 0 oklch(0.66 0.13 235 / .9); }
+.riso .lead h3 { font-family: "Big Shoulders Display"; font-weight: 900; font-size: 30px; text-transform: uppercase; color: oklch(0.40 0.16 300); }
+.riso .lead .k { font-family: "Martian Mono"; font-size: 11px; font-stretch: 80%; color: oklch(0.44 0.02 262); }
+.riso .lead .path { font-weight: 600; }
+.riso .lead .cy { font-family: "Martian Mono"; font-size: 11px; font-stretch: 80%; border-bottom: 2px solid oklch(0.68 0.235 355); }
+
+/* ---------- Observatoire ---------- */
+body.obs { background: #14205e; color: #efe9dc; font-family: "Instrument Sans", sans-serif; }
+.obs::after { content: ""; position: fixed; inset: 0; pointer-events: none; mix-blend-mode: soft-light; opacity: .5;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.obs .top { border-bottom: 1px solid #c9a55a66; }
+.obs .wm { font-family: "IM Fell English SC"; font-size: 28px; letter-spacing: .06em; color: #f1d58f; }
+.obs .ask { border: 1px solid #c9a55a; font-family: "IM Fell English"; font-style: italic; font-size: 20px; }
+.obs .ask i { font-style: normal; font-family: "Azeret Mono"; font-size: 11px; color: #14205e; background: #f1d58f; padding: 6px 10px; }
+.obs .agents { border-right: 1px solid #c9a55a44; }
+.obs .ag b { font-family: "IM Fell English SC"; font-size: 20px; letter-spacing: .04em; color: #f1d58f; font-weight: 400; }
+.obs .ag small { font-size: 13px; color: #b9bfd9; }
+.obs .ag.now { outline: 1px solid #c9a55a; outline-offset: -1px; }
+.obs .ag.now small { color: #efe9dc; }
+.obs .av { background-image: url(img/13-o-agents.jpg); background-size: 420px auto; border-radius: 50%; border: 1px solid #c9a55a88; }
+.obs .lbl { font-family: "IM Fell English"; font-style: italic; font-size: 17px; color: #efe9dc; text-shadow: 0 0 8px #14205e, 0 0 3px #14205e; }
+.obs .lbl.dom0 { color: #ffb2a4; } .obs .lbl.dom1 { color: #9ff0d6; } .obs .lbl.dom2 { color: #d9cdff; } .obs .lbl.dom3 { color: #b6d6ff; }
+.obs .lbl[class*="brg"] { font-family: "Azeret Mono"; font-style: normal; font-size: 12px; color: #f1d58f; }
+.obs .lbl.struck { color: #ff8f86; }
+.obs .lbl.islead { border-bottom: 1px solid #f1d58f; }
+.obs .tag { font-family: "Azeret Mono"; font-size: 11px; color: #b9bfd9; }
+.obs .lead { background: #101a4fee; border: 1px solid #c9a55a; }
+.obs .lead h3 { font-family: "IM Fell English"; font-weight: 400; font-size: 28px; color: #f1d58f; }
+.obs .lead .k { font-family: "Azeret Mono"; font-size: 11px; color: #b9bfd9; }
+.obs .lead .path { font-family: "IM Fell English"; font-style: italic; font-size: 17px; }
+.obs .lead .cy { font-family: "Azeret Mono"; font-size: 11px; color: #f1d58f; border-bottom: 1px solid #f1d58f; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wm">Unlinked</div>
+  <div class="ask"><span>How can waste heat from data centers be reused?</span><i>ASK</i></div>
+</header>
+<div class="main">
+  <aside class="agents" id="agents"></aside>
+  <section class="stage">
+    <canvas id="c"></canvas>
+    <div class="ov" id="ov"></div>
+    <div class="tag">Mockup. Simulated data, not a real run.</div>
+    <div class="lead" id="lead">
+      <div class="k">LEAD 1 OF 4</div>
+      <h3>Heat pumps</h3>
+      <div class="path">Data centers &rarr; Heat pumps &rarr; District heating</div>
+      <div class="k">source sentence, paper count and interval appear here</div>
+      <span class="cy">Show the Cypher</span>
+    </div>
+  </section>
+</div>
+<script type="module">
+import { makeGraph, LOG, T } from "./graph.js";
+const q = new URLSearchParams(location.search);
+const style = q.get("s") === "obs" ? "obs" : "riso";
+document.body.classList.add(style);
+// avatar crops: x offset of each character in the 290px-wide cast image
+const F = style === "riso" ? [[0.17, 0.47], [0.39, 0.47], [0.55, 0.40], [0.73, 0.50], [0.89, 0.55]] : [[0.09, 0.55], [0.27, 0.42], [0.44, 0.50], [0.60, 0.62], [0.83, 0.70]];
+const CROP = F.map(([fx, fy]) => [-(fx * 420 - 32), -(fy * 280 - 32)]);
+const agents = document.getElementById("agents");
+const rows = LOG.map(([, name, text], i) => {
+  const el = document.createElement("div"); el.className = "ag";
+  el.innerHTML = `<div class="av" style="background-position:${CROP[i][0]}px ${CROP[i][1]}px"></div><div><b>${name}</b><small>${text}</small></div>`;
+  agents.appendChild(el); return el;
+});
+const canvas = document.getElementById("c");
+const g = makeGraph(canvas, document.getElementById("ov"), style);
+const lead = document.getElementById("lead");
+const fixed = q.has("t") ? parseFloat(q.get("t")) : null;
+addEventListener("resize", g.resize); g.resize();
+const t0 = performance.now();
+function frame() {
+  const t = fixed ?? ((performance.now() - t0) / 1000) % T.end;
+  g.render(t);
+  let cur = -1; LOG.forEach(([at], i) => { if (t >= at) cur = i; });
+  rows.forEach((el, i) => { el.classList.toggle("on", i <= cur); el.classList.toggle("now", i === cur); });
+  lead.classList.toggle("in", t > T.fly + 1.2);
+  if (fixed === null) requestAnimationFrame(frame);
+}
+frame();
+if (fixed !== null) {
+  // headless Chrome does not composite WebGL: pin the rendered frame as an image for screenshots
+  const img = new Image(); img.src = canvas.toDataURL();
+  img.style.cssText = "position:absolute;inset:0;width:100%;height:100%"; canvas.after(img);
+}
+</script>
+</body>
+</html>
