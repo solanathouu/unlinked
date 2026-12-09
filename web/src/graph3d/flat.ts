@@ -14,6 +14,7 @@ export function makeFlat(canvas: HTMLCanvasElement, overlay: HTMLElement): Graph
   const model = new GraphModel();
   const labels = new Labels(overlay);
   let insetR = 0, insetB = 0, insetT = 0, W = 1, H = 1, focused: string | null = null, queued = 0;
+  const gaps: { from: number; to: number; n: number }[] = [];
   const A = 0.6;
 
   const proj = (p: V3): [number, number] => {
@@ -45,6 +46,11 @@ export function makeFlat(canvas: HTMLCanvasElement, overlay: HTMLElement): Graph
         ctx.fillStyle = css(inkOf(l), 0.92);
         ctx.beginPath(); ctx.arc(x, y, Math.max(1.2, r), 0, Math.PI * 2); ctx.fill();
       }
+    }
+    for (const g of gaps) {
+      const [ax, ay] = proj(model.layout.clusterMid(g.from)), [bx, by] = proj(model.layout.clusterMid(g.to));
+      ctx.strokeStyle = g.n > 0 ? VIOLET : GREY; ctx.lineWidth = 1.6; ctx.setLineDash(g.n > 0 ? [] : [6, 6]);
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); ctx.setLineDash([]);
     }
     for (const g of model.paths.values()) {
       const [sx, sy] = proj(g.start), [bx, by] = proj(g.bridge), [ex, ey] = proj(g.end);
@@ -94,10 +100,17 @@ export function makeFlat(canvas: HTMLCanvasElement, overlay: HTMLElement): Graph
       redraw();
     },
     focus(pathId) { focused = pathId; labels.lead(pathId); redraw(); },
+    hover(pathId) { labels.hover(pathId); },
+    gap(from, to, n, text) {
+      gaps.push({ from, to, n });
+      const a = model.layout.clusterMid(from), b = model.layout.clusterMid(to);
+      labels.gap(`${from}-${to}`, text, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 1.2, (a[2] + b[2]) / 2], 0, n > 0);
+      redraw();
+    },
     setInsets(r, b, top = 0) { insetR = r; insetB = b; insetT = top; redraw(); },
     resize: redraw,
     settle() {},
-    clear() { model.clear(); labels.clear(); focused = null; redraw(); },
+    clear() { model.clear(); labels.clear(); focused = null; gaps.length = 0; redraw(); },
     pin() { draw(); },
   };
   return view;

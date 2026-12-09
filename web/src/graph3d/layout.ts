@@ -69,7 +69,7 @@ export class Layout {
   clusterMid(i: number): V3 { return mean(this.subs[i] ?? [this.centre(i)]); }
 
   /** Where the literature's label sits: above its cluster. */
-  anchor(i: number): V3 { const m = mean(this.subs[i] ?? [[0, 0, 0]]); return [m[0], (this.tops[i] ?? 0) + 3.2, m[2]]; }
+  anchor(i: number): V3 { const m = mean(this.subs[i] ?? [[0, 0, 0]]); return [m[0], (this.tops[i] ?? 0) + 2.4, m[2]]; }
 
   /** A work inside one literature's cluster. */
   workPos(id: string, lit: number): V3 {
@@ -90,8 +90,13 @@ export class Layout {
   bridgePos(id: string, from: V3, to: V3, k = 0): V3 {
     const r = rng(hash(id));
     const m = mid(from, to);
-    const lift = 2.6 + Math.min(4, dist(from, to) * 0.1) + k * 3;
-    return add(m, [gauss(r) * 1.2, lift + gauss(r) * 1.0, gauss(r) * 1.2]);
+    // several bridges between the same two literatures fan out along the gap and in depth, a little higher
+    // each time, instead of stacking on one vertical (their labels would cover each other)
+    const dx = to[0] - from[0], dz = to[2] - from[2], len = Math.max(1e-6, Math.hypot(dx, dz));
+    const side = k === 0 ? 0 : (k % 2 ? 1 : -1) * Math.ceil(k / 2);
+    const along = side * 2.6, across = side * 1.6;
+    const lift = 2.6 + Math.min(4, dist(from, to) * 0.1) + k * 1.3;
+    return add(m, [(dx / len) * along - (dz / len) * across + gauss(r) * 0.6, lift + gauss(r) * 0.6, (dz / len) * along + (dx / len) * across + gauss(r) * 0.6]);
   }
 
   /** Every point the scene can show, for framing. */

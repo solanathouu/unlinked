@@ -9,6 +9,7 @@ const BASE = import.meta.env.BASE_URL;
 const REPO = "https://github.com/solanathouu/unlinked";
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 const pct = (x: number) => `${Math.round(x * 100)}%`;
+const RELATE = "1.6.0"; // pinned in package.json (@relate/relate, @relate/relate-wasm)
 
 type Landing = {
   case: string; cutoff: number; reveal_year: number; reveal_label: string;
@@ -39,7 +40,7 @@ export async function mountProof(el: HTMLElement): Promise<void> {
   </header>
 
   <div class="pf-grid">
-    <article class="pf-card">
+    <article class="pf-card pf-tall">
       <h3>Swanson, replayed as of ${D.cutoff}</h3>
       <p>In 1986 Don Swanson proposed fish oil for Raynaud's syndrome by reading two literatures that never cited each other. Unlinked reads them as they stood at the end of ${D.cutoff}, nothing after.</p>
       <ol class="pf-ranks">${ranked.map((b) => `<li><b>#${b.rank}</b> ${esc(b.term)} <span>${b.n_ab} papers with ${esc(D.a.name)}, ${b.n_bc} with ${esc(D.c.name)}</span></li>`).join("")}</ol>
@@ -56,7 +57,7 @@ export async function mountProof(el: HTMLElement): Promise<void> {
       <details class="pf-more"><summary>Every claim, with its path in the results file</summary>${claimList(D.scoreboard.claims)}</details>
     </article>
 
-    <article class="pf-card">
+    <article class="pf-card pf-run">
       <h3>Run it yourself</h3>
       <p>Relate runs in this tab, compiled to WebAssembly. The named Cypher queries in <a href="${REPO}/tree/main/queries">queries/</a> answer the same way in the terminal and through a read-only MCP server.</p>
       <pre class="pf-cmd"><span class="c"># replay Swanson's fish oil case (Node 22.18 or later)</span>
@@ -67,5 +68,16 @@ npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz mcp ${esc(D.c
       <table class="pf-times">${D.run_times.filter((r) => r.command.startsWith("npx -y https:")).map((r) => `<tr><td><code>${esc(r.command.replace(/^npx -y \S+ /, ""))}</code></td><td>${esc(r.measured)}</td></tr>`).join("")}</table>
       <p class="pf-links"><a href="${REPO}">Source on GitHub</a> <a href="${REPO}/blob/main/docs/run-times.md">How the times were measured</a></p>
     </article>
-  </div>`;
+  </div>
+
+  <footer class="pf-foot">
+    <p class="pf-mark" aria-hidden="true">Unlinked</p>
+    <ul>
+      <li>Graph engine: <a href="https://relatedb.ai">Relate by Neo4j</a> ${esc(RELATE)}, compiled to WebAssembly, in this tab</li>
+      <li>Works: <a href="https://openalex.org">OpenAlex</a> (CC0); terms: NLM MeSH</li>
+      <li>3D: <a href="https://threejs.org">three.js</a> (MIT); type: Big Shoulders, Hanken Grotesk, Martian Mono (OFL)</li>
+      <li>Swanson DR, Perspect Biol Med 1986; DiGiacomo, Kremer and Shah, Am J Med 1989</li>
+      <li><a href="${REPO}">Source</a>, MIT license; <a href="${REPO}#readme">README</a></li>
+    </ul>
+  </footer>`;
 }

@@ -81,6 +81,9 @@ let litWorks: number[] = [], litTotal: (number | null)[] = [];
 let store: { works: number; terms: number; co_occurs: number } | null = null;
 let concepts: { lit: number; id: string; name: string }[] = [];
 const queries = new Map<string, HTMLElement>();
+/** path-replay queries by id (their rows carry n_ac, the works naming both literatures), and the pairs already drawn. */
+const replays = new Map<string, { a: string; c: string }>();
+const gapsDrawn = new Set<string>();
 type RankedRow = { b: string; name: string };
 const ranked = new Map<string, { a: string; c: string; rows: RankedRow[] }>(); // analyst closed-discovery query id -> its rows
 /** Swanson's published bridges per case (pipeline/cases.ts, through swanson-bridges.json), to mark them where they are ranked. */
@@ -96,7 +99,7 @@ let replaying = false;
 
 function reset() {
   lits = []; year = null; litWorks = []; litTotal = []; store = null; concepts = [];
-  queries.clear(); ranked.clear(); paths.clear(); verified.clear(); struck.clear(); claims = []; answered = false;
+  queries.clear(); replays.clear(); gapsDrawn.clear(); ranked.clear(); paths.clear(); verified.clear(); struck.clear(); claims = []; answered = false;
   for (const r of rows.values()) { r.el.className = "ag"; r.em.textContent = ""; r.em.title = ""; r.plan.hidden = true; r.plan.innerHTML = ""; }
   $("loglist").innerHTML = ""; $("logcount").textContent = "";
   $("log").hidden = true; $("answer").hidden = true; $("answer").innerHTML = "";
@@ -119,7 +122,22 @@ function legend() {
   // the dots are the works the researcher fetched (a sample); the store keeps only some of them, as evidence
   el.innerHTML = (total ? `<p class="on-graph"><b>${fmt(view.model.works.size)}</b> works fetched from OpenAlex${replaying ? " when this run was recorded" : ""}${year ? `, as of ${year}` : ""}</p>` : "")
     + (store ? `<p>Relate store: ${fmt(store.terms)} terms, ${fmt(store.co_occurs)} co-occurrence edges, ${fmt(store.works)} of those works kept as evidence</p>` : "")
-    + (concepts.length ? `<p>Terms: ${concepts.map((c) => `<span class="ink${c.lit}">${esc(c.name)}</span>`).join(", ")}</p>` : "");
+    + (concepts.length ? `<p>Terms: ${concepts.map((c) => `<span class="ink${c.lit}">${esc(c.name)}</span>`).join(", ")}</p>` : "")
+    // how to read the picture, once there is something to read
+    + (total ? `<p class="key"><span><i class="k-dot"></i>one work, coloured by literature${view.kind === "webgl" ? " (larger: cited by a lit path)" : ""}</span><span><i class="k-node"></i>a bridge concept on a lit path</span></p>` : "");
+}
+
+/** The line between the two literatures of a pair, captioned with n_ac from the path-replay rows (works in this
+ *  sample that name both, up to the cutoff): the gap the question is about, drawn from a query the log shows. */
+function gapLine(id: string, rows: Record<string, unknown>[]) {
+  const q = replays.get(id), n = Number(rows[0]?.n_ac);
+  if (!q || !Number.isFinite(n)) return;
+  const lit = (t: string) => concepts.find((k) => k.id === t)?.lit;
+  const from = lit(q.a), to = lit(q.c);
+  if (from === undefined || to === undefined || gapsDrawn.has(`${from}-${to}`)) return;
+  gapsDrawn.add(`${from}-${to}`);
+  const works = `${fmt(n)} ${n === 1 ? "work" : "works"}`;
+  view.gap(from, to, n, `${n === 0 ? "No work" : works} in this sample ${n === 1 || n === 0 ? "names" : "name"} both${year ? `, up to ${year}` : ""}`);
 }
 
 const compact = (cy: string) => cy.split("\n").filter((l) => !l.trim().startsWith("//")).join(" ").replace(/\s+/g, " ").trim();
@@ -127,7 +145,10 @@ const compact = (cy: string) => cy.split("\n").filter((l) => !l.trim().startsWit
 function logQuery(e: Extract<AgentEvent, { type: "query:start" }>) {
   const li = document.createElement("li");
   li.className = "running";
+  for (const o of $("loglist").children) o.classList.remove("last");
+  li.classList.add("last");
   li.innerHTML = `<div class="qh"><i class="who">${esc(e.agent)}</i><b>${esc(e.name)}</b><span class="pr">${esc(JSON.stringify(e.params))}</span><span class="st">running</span></div><button class="cy" type="button" aria-expanded="false" title="Show the whole query">${esc(compact(e.cypher))}</button>`;
+  li.querySelector(".qh")!.addEventListener("click", () => li.querySelector<HTMLElement>("button")!.click());
   li.querySelector("button")!.addEventListener("click", (ev) => {
     const b = ev.currentTarget as HTMLElement;
     const open = b.getAttribute("aria-expanded") !== "true";
@@ -218,6 +239,8 @@ function renderAnswer(e: Extract<AgentEvent, { type: "answer" }>) {
       + ps.map(pathLine).join("")
       + (ps.length ? `<button class="cybtn" type="button" aria-expanded="false">Show the Cypher</button><pre class="cypher" hidden></pre>` : "");
     li.addEventListener("click", () => select(li, true));
+    li.addEventListener("pointerenter", () => hoverPath(li.dataset.path || null));
+    li.addEventListener("pointerleave", () => hoverPath(null));
     li.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && ev.target === li) select(li, true); });
     li.querySelector(".cybtn")?.addEventListener("click", async (ev) => {
       ev.stopPropagation();
@@ -252,6 +275,21 @@ function select(li: HTMLElement | null, byUser = false) {
 document.addEventListener("keydown", (ev) => {
   if (ev.key === "Escape" && $("answer").querySelector(".lead.sel")) select(null);
 });
+/** The lead card of a path, once the answer is on screen. */
+const leadOf = (pathId: string | null) => (pathId ? [...$("answer").querySelectorAll<HTMLElement>(".lead")].find((li) => li.dataset.path === pathId) ?? null : null);
+/** Pointer on a lead or on its bridge label: both light up, and the path in the graph. */
+function hoverPath(pathId: string | null) {
+  view.hover(pathId);
+  for (const li of $("answer").querySelectorAll<HTMLElement>(".lead")) li.classList.toggle("hov", !!pathId && li.dataset.path === pathId);
+}
+// a click on a bridge label in the graph selects its lead (and scrolls the answer to it)
+$("ov").addEventListener("pick", (ev) => {
+  const li = leadOf((ev as CustomEvent<string>).detail);
+  if (!li) return;
+  if (!li.classList.contains("sel")) select(li, false);
+  li.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+});
+$("ov").addEventListener("hoverpath", (ev) => { const id = (ev as CustomEvent<string | null>).detail; hoverPath(id && leadOf(id) ? id : null); });
 
 // ---------------------------------------------------------------------------------------------------------
 // Events
@@ -263,7 +301,7 @@ function handle(e: AgentEvent) {
       tag.hidden = false;
       tag.className = FIXTURE ? "tag fixture" : "tag";
       tag.textContent = FIXTURE ? "Development fixture, not real data" : replaying || e.mode === "replay" ? `Recorded run, replayed${e.model ? ` (${e.model})` : ""}` : `Live run${e.model ? `, ${e.model}` : ""}`;
-      $("empty").classList.add("gone");
+      $("empty").classList.add("gone"); $("empty").classList.remove("boot");
       break;
     }
     case "agent:start": agentState(e.agent, "start"); break;
@@ -296,13 +334,15 @@ function handle(e: AgentEvent) {
     case "query:start":
       logQuery(e);
       if (e.agent === "analyst" && e.name === "closed-discovery") ranked.set(e.id, { a: String(e.params.a), c: String(e.params.c), rows: [] });
+      if (e.name === "path-replay") replays.set(e.id, { a: String(e.params.a), c: String(e.params.c) });
       break;
     case "query:rows": {
       const rk = ranked.get(e.id);
       if (rk) rk.rows = e.rows.map((r) => ({ b: String(r.b), name: String(r.name) }));
+      gapLine(e.id, e.rows);
       const li = queries.get(e.id);
       if (!li) break;
-      li.className = "ran";
+      li.classList.replace("running", "ran");
       li.querySelector(".st")!.textContent = `${fmt(e.rows.length)} ${e.rows.length === 1 ? "row" : "rows"}, ${fmt(Math.round(e.ms))} ms`;
       break;
     }
@@ -437,7 +477,10 @@ async function ask(question: string) {
   const signal = ctl.signal;
   bus.reset();
   reset();
-  $("empty").classList.add("gone");
+  // until the first event: the stage says what is loading (the recorded run, the engine), instead of a blank sheet
+  const known = !FIXTURE && (await listRecorded()).some((r) => norm(r.question) === norm(question));
+  $("boot").textContent = known ? "Loading the recorded run and starting Relate (WebAssembly) in this tab" : "Starting Relate (WebAssembly) in this tab";
+  $("empty").classList.remove("gone"); $("empty").classList.add("boot");
   try {
     if (FIXTURE) {
       const { fixtureTrace } = await import("./ask-fixture.ts");
@@ -467,7 +510,9 @@ async function ask(question: string) {
       if (!answered) /^The planner declined/.test(msg) ? notice(msg, "guide") : notice(`The run stopped: ${msg}`);
     }
   }
-  if (signal.aborted || FIXTURE) return;
+  if (signal.aborted) return;
+  $("empty").classList.add("gone"); $("empty").classList.remove("boot");
+  if (FIXTURE) return;
   await examplesAgain(question);
   // on a narrow screen the message sits below the agents and the graph: bring it into view
   if (!answered && !desktop.matches) $("answer").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
@@ -490,6 +535,18 @@ function exampleButton(ex: Recorded) {
   return wrap;
 }
 void listRecorded().then((list) => { for (const ex of list) $("examples").appendChild(exampleButton(ex)); });
+
+// Warm-up: the agents' code and the WebAssembly engine load while the visitor reads the page (or as soon as
+// they point at an example or the question bar), so a click starts the run at once. Skipped on Save-Data.
+let warmed = false;
+function warm() {
+  if (warmed || CAPTURE_T !== null || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
+  warmed = true;
+  void loadOrchestrator().then(() => import("./client.ts")).then((c) => c.warmUp()).catch(() => { warmed = false; });
+}
+$("examples").addEventListener("pointerenter", warm, { once: true });
+$("q").addEventListener("focus", warm, { once: true });
+addEventListener("load", () => setTimeout(() => ("requestIdleCallback" in window ? requestIdleCallback(() => warm()) : warm()), 1200));
 
 // ---------------------------------------------------------------------------------------------------------
 // Capture hook for headless screenshots: ?t=<seconds> applies every event recorded before t at once,

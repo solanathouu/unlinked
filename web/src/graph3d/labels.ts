@@ -23,6 +23,7 @@ const STAMP = 64;
 export class Labels {
   private lits: Label[] = [];
   private bridges = new Map<string, Label>();
+  private gaps = new Map<string, Label>();
   private svg!: SVGSVGElement;
   private frames = 0;
   /** The part of the overlay labels may use (overlays such as the answer panel cover the rest), in px. */
@@ -35,6 +36,7 @@ export class Labels {
     this.overlay.replaceChildren(this.svg);
     this.lits = [];
     this.bridges.clear();
+    this.gaps.clear();
   }
 
   lit(i: number, text: string, why: string, at: V3, now: number) {
@@ -46,12 +48,32 @@ export class Labels {
     this.lits[i] = { el, at, born: now, lit: true, ox: 0, oy: 0, w: 0, h: 0 };
   }
 
+  /** The caption of the line between two literatures. */
+  gap(key: string, text: string, at: V3, now: number, met: boolean) {
+    let L = this.gaps.get(key);
+    if (!L) {
+      const el = document.createElement("div");
+      this.overlay.appendChild(el);
+      L = { el, at, born: now, lit: true, ox: 0, oy: 0, w: 0, h: 0 };
+      this.gaps.set(key, L);
+    }
+    L.at = at; L.w = 0;
+    L.el.className = `lbl gap${met ? " met" : ""}`;
+    L.el.textContent = text;
+  }
+
   /** counts: the two sides of the path, in order (a narrow screen stacks them). */
   bridge(pathId: string, name: string, counts: string[], at: V3, now: number) {
     let L = this.bridges.get(pathId);
     if (!L) {
       const el = document.createElement("div");
       el.className = "lbl brg";
+      el.dataset.path = pathId;
+      // a bridge label is a handle on its lead: the page listens for these on the overlay
+      const tell = (type: string, detail: string | null) => this.overlay.dispatchEvent(new CustomEvent(type, { detail }));
+      el.addEventListener("click", () => tell("pick", pathId));
+      el.addEventListener("pointerenter", () => tell("hoverpath", pathId));
+      el.addEventListener("pointerleave", () => tell("hoverpath", null));
       this.overlay.appendChild(el);
       const line = document.createElementNS(SVG, "line");
       this.svg.appendChild(line);
@@ -70,6 +92,10 @@ export class Labels {
     L.el.classList.toggle("verified", s === "verified");
   }
 
+  hover(pathId: string | null) {
+    for (const [id, L] of this.bridges) L.el.classList.toggle("hov", id === pathId);
+  }
+
   lead(pathId: string | null) {
     for (const [id, L] of this.bridges) L.el.classList.toggle("islead", id === pathId);
   }
@@ -77,12 +103,13 @@ export class Labels {
   /** project(at) returns screen px, or null when behind the camera. iters: relaxation steps this call
    *  (a few per frame while animating; many for a still drawing so it converges at once). */
   place(project: (at: V3) => [number, number] | null, now: number, fade = true, iters = 6) {
-    const all = [...this.lits.filter(Boolean), ...this.bridges.values()];
+    const all = [...this.lits.filter(Boolean), ...this.gaps.values(), ...this.bridges.values()];
     // measure first (reads), then write: no layout thrash. Sizes are re-read now and then (web fonts).
     if (this.frames++ % 90 === 0) for (const L of all) L.w = 0;
     for (const L of all) if (!L.w) { L.w = L.el.offsetWidth; L.h = L.el.offsetHeight; }
 
-    type Item = { L: Label; x: number; y: number; cx: number; w: number; h: number; k: number };
+    // a bridge label stands just above its node (the node stays visible under it, a short leader between)
+    type Item = { L: Label; x: number; y: number; ay: number; cx: number; w: number; h: number; k: number };
     const items: Item[] = [];
     for (const L of all) {
       const p = project(L.at);
@@ -92,7 +119,8 @@ export class Labels {
       const k = L.lit ? 0.2 : L.el.classList.contains("islead") ? 0.45 : 1;
       // a spring pulls every label back toward its anchor; the overlap pass below pushes it out again
       L.ox *= 0.9; L.oy *= 0.9;
-      items.push({ L, x: p[0], y: p[1], cx: struck ? STAMP / 2 : 0, w: L.w + (struck ? STAMP : 0) + 10, h: L.h + 8, k });
+      const lift = L.lit ? 0 : L.h / 2 + 16;
+      items.push({ L, x: p[0], y: p[1] - lift, ay: p[1], cx: struck ? STAMP / 2 : 0, w: L.w + (struck ? STAMP : 0) + 12, h: L.h + 14, k });
     }
     for (let it = 0; it < iters; it++) {
       let moved = false;
@@ -118,19 +146,19 @@ export class Labels {
       }
       if (!moved) break;
     }
-    for (const { L, x, y } of items) {
+    for (const { L, x, y, ay } of items) {
       const op = fade ? Math.min(1, Math.max(0, (now - L.born) / 0.4)) : 1;
       L.el.style.opacity = String(op);
       const lx = x + L.ox, ly = y + L.oy;
       L.el.style.transform = `translate(${lx.toFixed(1)}px, ${ly.toFixed(1)}px)`;
       if (!L.line) continue;
-      // leader from the bridge node to the nearest edge of its label, once the label has moved off it
-      const off = Math.hypot(L.ox, L.oy);
-      if (off < 10) { L.line.style.opacity = "0"; continue; }
-      const ex = Math.max(lx - L.w / 2, Math.min(x, lx + L.w / 2)), ey = Math.max(ly - L.h / 2, Math.min(y, ly + L.h / 2));
-      L.line.setAttribute("x1", x.toFixed(1)); L.line.setAttribute("y1", y.toFixed(1));
+      // leader from the bridge node to the nearest edge of its label
+      const ex = Math.max(lx - L.w / 2, Math.min(x, lx + L.w / 2)), ey = Math.max(ly - L.h / 2, Math.min(ay, ly + L.h / 2));
+      const off = Math.hypot(ex - x, ey - ay);
+      if (off < 8) { L.line.style.opacity = "0"; continue; }
+      L.line.setAttribute("x1", x.toFixed(1)); L.line.setAttribute("y1", (ay + Math.sign(ey - ay) * 7).toFixed(1));
       L.line.setAttribute("x2", ex.toFixed(1)); L.line.setAttribute("y2", ey.toFixed(1));
-      L.line.style.opacity = String(op * Math.min(1, (off - 10) / 10));
+      L.line.style.opacity = String(op * Math.min(1, (off - 8) / 8));
     }
   }
 }

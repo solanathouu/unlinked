@@ -38,7 +38,7 @@ body.ask::after {
 .keypanel .acts { display: flex; align-items: center; gap: 14px; margin-top: 4px; }
 .btn.small { font-size: 14px; padding: 9px 14px; box-shadow: 3px 3px 0 var(--pink); }
 .linkish { background: none; border: 0; padding: 0; cursor: pointer; font-size: 13px; text-decoration: underline; text-decoration-color: var(--pink); text-underline-offset: 3px; }
-.mode { font-family: var(--mono); font-stretch: 80%; font-size: 11px; color: var(--ink-2); max-width: 300px; line-height: 1.4; }
+.mode { font-family: var(--mono); font-stretch: 80%; font-size: 11px; color: var(--ink); max-width: 400px; line-height: 1.4; }
 
 /* ---------- agents ---------- */
 .main { display: grid; grid-template-columns: 330px 1fr; min-height: 0; }
@@ -67,14 +67,14 @@ body.ask::after {
 .ag small { display: block; margin-top: 4px; font-size: 13px; line-height: 1.3; color: var(--ink-2); }
 .ag:not(.on) small::before { content: "Waiting \00B7  "; }
 .ag.now small { color: var(--ink); }
-.ag em { display: block; font-style: normal; margin-top: 5px; min-height: 1em; font-family: var(--mono); font-stretch: 80%; font-size: 11px; line-height: 1.35; color: var(--violet); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.ag em { display: block; font-style: normal; margin-top: 5px; min-height: 1em; font-family: var(--mono); font-stretch: 80%; font-size: 11px; line-height: 1.35; color: var(--violet); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .ag.err em { color: var(--struck); }
 .ag.stop h2::after { content: "Stopped"; font-family: var(--mono); font-stretch: 80%; font-weight: 500; font-size: 9.5px; letter-spacing: .04em; color: var(--struck); border: 1px solid currentColor; padding: 1px 5px; }
 .ag.stop em { color: var(--ink-2); }
 .plan { margin-top: 8px; }
 .plan ul { list-style: none; display: grid; gap: 2px; }
 .plan li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: 6px; font-size: 12.5px; cursor: help; }
-.plan li b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plan li b { line-height: 1.2; }
 .plan li .cnt { font-family: var(--mono); font-stretch: 80%; font-size: 10px; color: var(--ink-2); text-align: right; white-space: nowrap; }
 .plan p { margin-top: 5px; font-size: 11.5px; line-height: 1.35; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
 .plan p.open { -webkit-line-clamp: unset; }
@@ -99,6 +99,11 @@ body.ask::after {
 .lbl.brg.struck .nm { text-decoration: line-through; text-decoration-thickness: 2px; }
 .lbl.brg.struck::after { content: "STRUCK"; position: absolute; left: calc(100% + 6px); top: 2px; font-family: var(--mono); font-stretch: 80%; font-size: 11px; letter-spacing: .08em; padding: 1px 6px; background: var(--struck); color: #fff; transform: rotate(-4deg); }
 .lbl.brg.islead { background: var(--violet); color: #fff; }
+.lbl.brg { pointer-events: auto; cursor: pointer; }
+/* the gap between two literatures: graphite when no work names both, violet when some do */
+.lbl.gap { font-family: var(--mono); font-stretch: 80%; font-size: 11px; letter-spacing: .02em; padding: 2px 7px; color: var(--graphite); background: oklch(0.985 0.01 90 / .82); border: 1px dashed currentColor; }
+.lbl.gap.met { color: var(--violet); border-style: solid; }
+.lbl.brg.hov:not(.islead) { box-shadow: 0 0 0 2px oklch(0.40 0.16 300), 3px 3px 0 2px oklch(0.68 0.235 355 / .8); }
 .lbl.brg.islead small { color: oklch(0.9 0.03 300); }
 
 .empty { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 24px 40px; background: var(--bg); transition: opacity .6s var(--ease), visibility .6s; }
@@ -115,13 +120,31 @@ body.ask::after {
 .examples .ex + .ex { margin-top: 6px; }
 .examples button { font-weight: 600; font-size: 14.5px; text-align: left; padding: 9px 14px; background: var(--sheet); border: 1.5px solid var(--ink); cursor: pointer; box-shadow: 3px 3px 0 oklch(0.66 0.13 235 / .8); transition: transform .12s var(--ease), box-shadow .15s; }
 .examples button:hover { box-shadow: 4px 4px 0 var(--pink); transform: translate(-1px, -1px); }
+/* the first example is the way in: printed in violet like the Ask button */
+#examples .ex:first-of-type button { background: var(--violet); color: var(--sheet); border-color: var(--violet); font-size: 16px; padding: 11px 18px; box-shadow: 4px 4px 0 var(--pink); }
+#examples .ex:first-of-type button:hover { box-shadow: 6px 6px 0 var(--pink); }
+
+/* between the click and the first event: the scene stays, faded, and says what is loading */
+.empty .boot { display: none; }
+.empty.boot { background: transparent; }
+.empty.boot .pitch { display: none; }
+.empty.boot img { opacity: .3; max-height: 70%; }
+.empty.boot .boot { display: block; order: 3; font-family: var(--mono); font-stretch: 80%; font-size: 12px; color: var(--violet); }
+.empty.boot .boot::after { content: ""; display: inline-block; width: 1.5em; text-align: left; animation: boot-dots 1.2s steps(4) infinite; }
+@keyframes boot-dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+@media (prefers-reduced-motion: no-preference) { .empty.boot img { animation: boot-breathe 1.6s ease-in-out infinite alternate; } }
+@keyframes boot-breathe { from { opacity: .22; } to { opacity: .38; } }
 
 .legend { position: absolute; left: 16px; top: 12px; z-index: 2; max-width: 600px; padding: 6px 10px; background: oklch(0.985 0.01 90 / .72); }
 .legend p { font-family: var(--mono); font-stretch: 80%; font-size: 10.5px; line-height: 1.45; color: var(--ink-2); }
 .legend p.on-graph { color: var(--ink); font-size: 11px; }
 .legend p.on-graph b { font-family: var(--display); font-weight: 900; font-size: 20px; color: var(--violet); }
 .legend p span { font-weight: 500; }
-.tag { position: absolute; right: 16px; top: 14px; z-index: 2; font-family: var(--mono); font-stretch: 80%; font-size: 11px; color: var(--ink-2); }
+.legend p.key { display: flex; gap: 4px 16px; flex-wrap: wrap; margin-top: 3px; }
+.legend p.key span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.legend .k-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: linear-gradient(90deg, oklch(0.68 0.235 355) 50%, oklch(0.55 0.15 250) 50%); }
+.legend .k-node { flex: none; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle, oklch(0.40 0.16 300) 0 3px, transparent 3.5px 4.5px, oklch(0.40 0.16 300) 5px 6px, transparent 6.5px); }
+.tag { position: absolute; right: 16px; top: 14px; z-index: 2; font-family: var(--mono); font-stretch: 80%; font-size: 11.5px; color: var(--ink); }
 .tag.fixture { color: #fff; background: var(--struck); padding: 4px 9px; transform: rotate(-2deg); letter-spacing: .04em; }
 
 /* ---------- Cypher log ---------- */
@@ -137,6 +160,9 @@ body.ask::after {
 .qh .pr { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }
 .qh .st { white-space: nowrap; color: var(--ink); }
 .log li.running .st { color: var(--pink-ink); }
+.log .qh { cursor: pointer; }
+/* the newest query shows its Cypher; earlier ones fold to one line (click to open) */
+.log li:not(.last) .cy[aria-expanded="false"] { display: none; }
 .log .cy { display: block; width: 100%; text-align: left; margin-top: 2px; background: none; border: 0; cursor: pointer; font-family: var(--mono); font-stretch: 78%; font-size: 10.5px; line-height: 1.4; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .log .cy[aria-expanded="true"] { white-space: pre-wrap; overflow: visible; background: var(--bg); padding: 6px 8px; }
 
@@ -154,7 +180,7 @@ body.ask::after {
 .why li { font-family: var(--mono); font-stretch: 80%; font-size: 10.5px; line-height: 1.4; color: var(--struck); padding: 0; background: none; box-shadow: none; }
 .why li::before { content: "\2192  "; }
 .lead { background: var(--sheet); padding: 14px 16px 14px; cursor: pointer; box-shadow: 2px 2px 0 oklch(0.66 0.13 235 / .55); transition: box-shadow .2s, transform .2s var(--ease); }
-.lead:hover { transform: translate(-1px, -1px); }
+.lead:hover, .lead.hov { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 oklch(0.68 0.235 355 / .8); }
 .lead.sel { box-shadow: -4px -3px 0 oklch(0.68 0.235 355 / .85), 5px 4px 0 oklch(0.66 0.13 235 / .9); }
 .lead .k { display: flex; justify-content: space-between; align-items: center; font-family: var(--mono); font-stretch: 80%; font-size: 11px; text-transform: uppercase; color: var(--ink-2); }
 .lead h3 { font-family: var(--display); font-weight: 900; font-size: 28px; line-height: 1; text-transform: uppercase; color: var(--violet); margin: 6px 0 8px; }
@@ -198,6 +224,18 @@ body.ask::after {
   .ag h2 { font-size: 19px; }
   .ag small { font-size: 12px; }
   .ag.now { transform: none; }
+  /* during a run: the five printers in one strip, the active one's line under it, so the graph is on the first screen */
+  .main:has(.empty.gone) .agents { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; padding: 6px 6px 34px; position: relative; }
+  .main:has(.empty.gone) .ag { grid-template-columns: 1fr; justify-items: center; gap: 2px; padding: 4px 2px; text-align: center; }
+  .main:has(.empty.gone) .ag .av { width: 50px; height: 50px; }
+  .main:has(.empty.gone) .ag .tx { padding-top: 0; }
+  .main:has(.empty.gone) .ag h2 { font-size: 12.5px; justify-content: center; }
+  .main:has(.empty.gone) .ag h2::after { content: none; }
+  .main:has(.empty.gone) .ag.done h2 { color: var(--violet); }
+  .main:has(.empty.gone) .ag.done h2::before { content: "\2713"; font-family: var(--mono); font-size: 10px; }
+  .main:has(.empty.gone) .ag small, .main:has(.empty.gone) .ag .plan, .main:has(.empty.gone) .ag em { display: none; }
+  .main:has(.empty.gone) .ag.now em, .main:has(.empty.gone) .ag.err em { display: block; position: absolute; left: 10px; right: 10px; bottom: 6px; margin: 0; text-align: left; -webkit-line-clamp: 2; }
+  .legend p:nth-child(3) { display: none; } /* the terms line: the graph labels and the answer name them */
   .stage { display: flex; flex-direction: column; }
   .viz { position: relative; inset: auto; height: 400px; }
   .empty { position: relative; inset: auto; padding: 22px 16px; height: auto; }
@@ -207,6 +245,8 @@ body.ask::after {
   .legend li b { font-size: 13px; }
   .tag { right: 8px; top: auto; bottom: 8px; }
   .log, .answer { position: static; width: auto; inset: auto; margin: 12px 12px 0; }
+  .answer { order: 2; } .log { order: 3; } /* the answer right under the graph, the queries after it */
+  .lbl.brg:not(.islead) small { display: none; } /* only the selected bridge keeps its counts on a phone */
   .answer { padding: 0; margin-bottom: 24px; overflow: visible; }
   .lbl.dom { font-size: 13px; }
   .lbl.brg .nm { font-size: 12px; }

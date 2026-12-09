@@ -107,6 +107,7 @@ ctx.onmessage = async (ev) => {
     if (msg.op === "load") site = msg.site;
     const value = msg.op === "load" ? await load(msg.caseId, msg.base, msg.builtAt)
       : msg.op === "loadLive" ? await loadLive(msg.nodes, msg.rels, msg.builtAt)
+      : msg.op === "init" ? (await initWasm(), { caseId: "none", source: "network", storage: "memory", nodes: 0, relationships: 0, ms: 0, relateVersion: RELATE_VERSION } as LoadResult)
       : msg.op === "use" ? ((db = msg.which === "live" ? liveDb : caseDb), { caseId: msg.which, source: "network", storage: "memory", nodes: 0, relationships: 0, ms: 0, relateVersion: RELATE_VERSION } as LoadResult)
       : await query(msg.name, msg.cypher, msg.params);
     reply = { id: msg.id, ok: true, value };

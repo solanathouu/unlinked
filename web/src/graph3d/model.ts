@@ -62,7 +62,7 @@ export class GraphModel {
     const side = (lit: number) => [...new Set(p.works)].map((id) => this.works.get(id)).filter((w): w is Work => !!w && w.lits.length === 1 && w.lits[0] === lit).map((w) => w.pos);
     const evFrom = side(p.from), evTo = side(p.to);
     // the path leaves from the middle of the literature's cluster, pulled a little toward its evidence
-    const end_ = (lit: number, ev: V3[]): V3 => { const c = this.layout.clusterMid(lit); return ev.length ? lerp(c, mean(ev), 0.35) : c; };
+    const end_ = (lit: number, ev: V3[]): V3 => { const c = this.layout.clusterMid(lit); return ev.length ? lerp(c, mean(ev), 0.6) : c; };
     const start = end_(p.from, evFrom), end = end_(p.to, evTo);
     const old = this.paths.get(p.pathId);
     // paths between the same two literatures get their bridge nodes stacked apart
@@ -90,6 +90,10 @@ export interface GraphView {
   setPathState(pathId: string, s: PathState): void;
   /** Fly to a path (null: back to the whole graph). */
   focus(pathId: string | null): void;
+  /** The line between two literatures, with what the graph says about it (how many works name both). */
+  gap(from: number, to: number, n: number, text: string): void;
+  /** Lights a path while the pointer is on its lead or its label (null: none). */
+  hover(pathId: string | null): void;
   /** Space covered by overlays on the right, at the bottom and at the top, in CSS px, so the graph centres in the rest. */
   setInsets(right: number, bottom: number, top?: number): void;
   resize(): void;

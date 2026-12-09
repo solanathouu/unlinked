@@ -13,6 +13,8 @@ export type Request =
   | { id: number; op: "loadLive"; nodes: Row[]; rels: Row[]; builtAt: string }
   /** Switch which store the queries run on. */
   | { id: number; op: "use"; which: "case" | "live" }
+  /** Start the WebAssembly engine ahead of the first question (no store is touched). */
+  | { id: number; op: "init" }
   /** Run a named query (from queries.json) or raw Cypher, read-only. */
   | { id: number; op: "query"; name?: string; cypher?: string; params?: Params };
 

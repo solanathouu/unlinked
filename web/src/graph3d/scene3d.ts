@@ -27,7 +27,7 @@ void main() {
   float fog = clamp((-mv.z - uFogNear) / (uFogFar - uFogNear), 0.0, 1.0);
   float s = size * (1.0 + 0.9 * hot) * (1.15 - 0.4 * fog);
   gl_PointSize = age < 0.0 ? 0.0 : min(s * k * pop * uScale * (260.0 / -mv.z), 18.0 * uScale);
-  vFog = 0.78 * fog * (1.0 - hot);
+  vFog = 0.55 * fog * (1.0 - hot);
   vColor = color; vSeed = fract(sin(dot(position.xy, vec2(12.9898, 78.233))) * 43758.5453);
   gl_Position = projectionMatrix * mv;
 }`;
@@ -47,29 +47,88 @@ void main() {
 
 // kind 0: the path curve; 1: thin threads from evidence works; 2: the bridge node.
 // uState 0: found (dotted), 1: verified (solid), 2: struck (grey, dashed).
+// Motion carries the meaning: a found path draws itself in from A to C; when the critic verifies it, a
+// wave of ink runs along it once, then ink keeps flowing A -> bridge -> C; a struck path goes grey and still.
 const PATH_VERT = `
 attribute float order; attribute float idx; attribute float base; attribute float kind;
-uniform float uTime; uniform float uScale; uniform float uStart; uniform float uState; uniform float uStateAt; uniform float uFocus;
+uniform float uTime; uniform float uScale; uniform float uStart; uniform float uState; uniform float uStateAt; uniform float uFocus; uniform float uSeed; uniform float uDim;
 uniform vec3 uCol; uniform vec3 uGrey; uniform float uFogNear; uniform float uFogFar;
-varying vec3 vColor; varying float vSeed; varying float vFog;
+varying vec3 vColor; varying float vSeed; varying float vFog; varying float vKind; varying float vRing;
 void main() {
   float prog = clamp((uTime - uStart) / 1.1, 0.0, 1.0);
   bool on = order <= prog;
   float s = base;
   float st = uTime >= uStateAt ? uState : 0.0;
+  float since = uTime - uStateAt;
+  vRing = 0.0;
   if (kind < 0.5) {
     if (st < 0.5) on = on && mod(idx, 2.0) < 0.5;
-    else if (st < 1.5) s *= 1.05;
+    else if (st < 1.5) {
+      // the critic's wave (once), then a steady flow of ink from A through the bridge to C
+      float wave = 1.0 - smoothstep(0.0, 0.09, abs(order - since * 1.25));
+      float ph = fract(order * 2.0 - uTime * 0.32 + uSeed);
+      float flow = smoothstep(0.86, 0.97, ph) * (1.0 - smoothstep(0.97, 1.0, ph));
+      s *= 1.0 + 1.0 * wave + 0.75 * flow * (0.5 + 0.5 * uFocus);
+    }
     else on = on && mod(floor(idx / 6.0), 2.0) < 0.5;
+    // the head of a path being drawn
+    s *= 1.0 + 1.4 * (1.0 - smoothstep(0.0, 0.05, prog - order)) * step(order, prog) * (1.0 - step(1.0, prog));
   } else if (kind < 1.5) {
-    on = on && prog >= 1.0 && mod(idx, 2.0) < 0.5 && st < 1.5;
+    on = on && prog >= 1.0 && mod(idx, 2.0) < 0.5 && st < 1.5; // kept once verified, dropped when struck
+  } else {
+    // the bridge concept: a ring around a core, breathing until the critic rules, a pop when verified
+    on = prog >= 0.5;
+    float pop = st > 0.5 && st < 1.5 ? 1.0 + 0.9 * exp(-max(0.0, since) * 3.0) * step(0.0, since) : 1.0;
+    s *= (st < 0.5 ? 1.0 + 0.12 * sin(uTime * 3.2 + uSeed * 6.28) : 1.0) * pop * clamp((prog - 0.5) * 6.0, 0.0, 1.0);
+    vRing = st > 1.5 ? 0.5 : 1.0;
   }
-  s *= 1.0 + 0.3 * uFocus;
+  s *= (1.0 + 0.3 * uFocus) * (1.0 - 0.3 * uDim);
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
-  gl_PointSize = on ? min(s * uScale * (260.0 / -mv.z), 30.0 * uScale) : 0.0;
-  vFog = 0.45 * (1.0 - uFocus) * clamp((-mv.z - uFogNear) / (uFogFar - uFogNear), 0.0, 1.0);
-  vColor = st > 1.5 ? uGrey : uCol; vSeed = 0.5;
+  float cap = kind > 1.5 ? 60.0 : 30.0;
+  gl_PointSize = on ? min(s * uScale * (260.0 / -mv.z), cap * uScale) : 0.0;
+  // another path in focus: this one steps back toward the paper
+  vFog = max(0.4 * (1.0 - uFocus) * clamp((-mv.z - uFogNear) / (uFogFar - uFogNear), 0.0, 1.0), 0.62 * uDim);
+  vColor = st > 1.5 ? uGrey : uCol; vSeed = 0.5; vKind = kind;
   gl_Position = projectionMatrix * mv;
+}`;
+
+// the path's ink; the bridge node prints as a solid core inside a ring (a registration mark)
+const PATH_FRAG = `
+varying vec3 vColor; varying float vSeed; varying float vFog; varying float vKind; varying float vRing;
+void main() {
+  vec2 p = gl_PointCoord - 0.5; float r = length(p);
+  float grain = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+  float cov;
+  if (vKind > 1.5) {
+    float core = smoothstep(0.25, 0.21, r);
+    float ring = smoothstep(0.035, 0.0, abs(r - 0.42)) * vRing;
+    cov = max(core, ring) * (0.86 + 0.14 * grain);
+  } else {
+    cov = smoothstep(0.47, 0.39, r) * (0.82 + 0.18 * grain);
+  }
+  if (cov < 0.02) discard;
+  vec3 ink = mix(vColor, vec3(1.0), vFog);
+  gl_FragColor = vec4(mix(vec3(1.0), ink, cov), 1.0);
+}`;
+
+// the ground: a faint halftone grid on a plane under the graph; its perspective gives the scene its depth
+const GROUND_VERT = `
+uniform float uScale; uniform float uR; uniform float uSize;
+varying float vA;
+void main() {
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  vA = 1.0 - smoothstep(uR * 0.5, uR, length(position.xz));
+  gl_PointSize = vA <= 0.0 ? 0.0 : min(uSize * uScale * (260.0 / -mv.z), 10.0 * uScale);
+  gl_Position = projectionMatrix * mv;
+}`;
+const GROUND_FRAG = `
+uniform vec3 uInk; uniform float uCov;
+varying float vA;
+void main() {
+  float r = length(gl_PointCoord - 0.5);
+  float cov = smoothstep(0.5, 0.3, r) * vA * uCov;
+  if (cov < 0.01) discard;
+  gl_FragColor = vec4(mix(vec3(1.0), uInk, cov), 1.0);
 }`;
 
 const ease = (x: number) => 1 - Math.pow(1 - Math.min(Math.max(x, 0), 1), 3);
@@ -84,6 +143,7 @@ class Dots {
   points: any;
   private a: Record<string, Float32Array> = {};
   private idx = new Map<string, number[]>();
+  private lit: number[] = [];
   private static SIZES: Record<string, number> = { position: 3, from: 3, moveAt: 1, color: 3, birth: 1, size: 1, hot: 1 };
 
   constructor(mat: any) {
@@ -102,7 +162,7 @@ class Dots {
     this.cap = cap;
   }
 
-  push(id: string, pos: V3, ink: V3, birth: number) {
+  push(id: string, lit: number, pos: V3, ink: V3, birth: number) {
     if (this.count >= this.cap) this.grow(this.cap * 2);
     const i = this.count++;
     this.a.position.set(pos, i * 3);
@@ -112,6 +172,7 @@ class Dots {
     this.a.birth[i] = birth;
     this.a.size[i] = dotSize(id);
     this.a.hot[i] = 0;
+    this.lit[i] = lit;
     const l = this.idx.get(id);
     if (l) l.push(i); else this.idx.set(id, [i]);
   }
@@ -124,9 +185,16 @@ class Dots {
     }
   }
 
-  hot(ids: Set<string>) {
+  /** A literature with few works prints its dots larger, so a small field reads as clearly as a large one
+   *  (dot size carries no data: it comes from a hash of the id). */
+  boost(perLit: number[]) {
+    const k = perLit.map((n) => 1 + 0.75 * (1 - Math.min(1, n / 900)));
+    for (const [id, l] of this.idx) for (const i of l) this.a.size[i] = dotSize(id) * (k[this.lit[i]] ?? 1);
+  }
+
+  hot(heat: Map<string, number>) {
     this.a.hot.fill(0);
-    for (const id of ids) for (const i of this.idx.get(id) ?? []) this.a.hot[i] = 1;
+    for (const [id, h] of heat) for (const i of this.idx.get(id) ?? []) this.a.hot[i] = h;
   }
 
   flush() {
@@ -134,7 +202,7 @@ class Dots {
     this.geo.setDrawRange(0, this.count);
   }
 
-  clear() { this.count = 0; this.idx.clear(); this.geo.setDrawRange(0, 0); }
+  clear() { this.count = 0; this.idx.clear(); this.lit = []; this.geo.setDrawRange(0, 0); }
 }
 
 export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts: { capture: boolean }): GraphView {
@@ -150,7 +218,40 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
   const uTime = { value: 0 }, uScale = { value: 1 }, uFogNear = { value: 10 }, uFogFar = { value: 40 };
   const dotMat = new THREE.ShaderMaterial({ uniforms: { uTime, uScale, uFogNear, uFogFar }, vertexShader: DOT_VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, depthTest: false, ...multiply });
   const dots = new Dots(dotMat);
-  scene.add(dots.points);
+  const GROUND = -7.5;
+  const uR = { value: 30 };
+  const gridGeo = new THREE.BufferGeometry();
+  const grid = new THREE.Points(gridGeo, new THREE.ShaderMaterial({ uniforms: { uScale, uR, uSize: { value: 0.23 }, uInk: { value: new THREE.Vector3(0.42, 0.45, 0.6) }, uCov: { value: 0.5 } }, vertexShader: GROUND_VERT, fragmentShader: GROUND_FRAG, transparent: true, depthWrite: false, depthTest: false, ...multiply }));
+  grid.frustumCulled = false;
+  /** The halftone grid under the graph, sized to the layout. */
+  const buildGrid = () => {
+    const R = Math.max(model.layout.extent(), 10) * 1.6, step = 0.9, pos: number[] = [];
+    for (let x = -R; x <= R; x += step) for (let z = -R; z <= R; z += step) if (Math.hypot(x, z) < R) pos.push(x, GROUND, z);
+    gridGeo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    uR.value = R;
+  };
+  /** Dotted marks: each literature's plate (a ring just under its cluster, drawn as soon as the planner names
+   *  the literature, so the space is laid out before the works arrive) and the gap line between two literatures. */
+  const marks: any[] = [];
+  function mark(pts: number[], ink: V3, size: number, cov: number) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+    const o = new THREE.Points(geo, new THREE.ShaderMaterial({ uniforms: { uScale, uR, uSize: { value: size }, uInk: { value: new THREE.Vector3(...ink) }, uCov: { value: cov } }, vertexShader: GROUND_VERT, fragmentShader: GROUND_FRAG, transparent: true, depthWrite: false, depthTest: false, ...multiply }));
+    o.frustumCulled = false;
+    o.renderOrder = 1;
+    scene.add(o);
+    marks.push(o);
+    return o;
+  }
+  function plates() {
+    model.labels.forEach((_, i) => {
+      const c = model.layout.clusterMid(i), pts: number[] = [];
+      for (let k = 0; k < 160; k++) if (k % 4 < 2) { const a = (k / 160) * Math.PI * 2; pts.push(c[0] + Math.cos(a) * 4.4, c[1] - 3.4, c[2] + Math.sin(a) * 4.4); }
+      mark(pts, inkOf(i), 0.42, 0.55);
+    });
+  }
+  grid.renderOrder = 0; dots.points.renderOrder = 2;
+  scene.add(grid, dots.points);
   const pathObjs = new Map<string, { obj: any; u: Record<string, { value: any }> }>();
 
   // clock: seconds since start, plus a skew that settle() uses to jump past every animation
@@ -170,13 +271,14 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
   const overview = (ang = 0.4 + Math.PI / Math.max(model.labels.length, 1), target: V3 = CENTRE): Cam => {
     const e = Math.max(model.layout.extent(), 10);
     // step back when an overlay covers part of the canvas (the graph then centres in the rest)
-    const k = Math.min(1.8, W / Math.max(1, W - insetR));
+    // and on a narrow canvas (a phone), where the ring would not fit across
+    const k = Math.min(1.8, W / Math.max(1, W - insetR)) * Math.max(1, 1.4 / Math.max(0.5, (W - insetR) / Math.max(1, H - insetT)));
     return { target, dist: e * 1.95 * k, height: e * 1.15 * k, ang };
   };
   let camFrom: Cam = overview(), camGoal: Cam = overview(), camAt = -10, camDur = 1.6;
   let spin = 0, lastDrag = -10, elev = 1;
   let idle = 0, free = 1, swayPh = 0, zoom = 1;
-  let focused: string | null = null;
+  let focused: string | null = null, hovered: string | null = null;
   const camNow = (): Cam => {
     const f = ease((now() - camAt) / camDur);
     return {
@@ -284,11 +386,11 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
     // threads from fetched evidence works to the end of the path they support (at most 8 per side)
     const threads = (ev: V3[], to: V3) => ev.slice(0, 8).forEach((w) => {
       const m = Math.max(4, Math.round(dist(w, to) / 0.16));
-      for (let i = 0; i <= m; i++) { const q = lerp3(w, to, i / m); pos.push(...q); order.push(1); idx.push(i); base.push(0.2); kind.push(1); }
+      for (let i = 0; i <= m; i++) { const q = lerp3(w, to, i / m); pos.push(...q); order.push(1); idx.push(i); base.push(0.3); kind.push(1); }
     });
     threads(g.evFrom, g.start);
     threads(g.evTo, g.end);
-    pos.push(...g.bridge); order.push(0.5); idx.push(0); base.push(1.5); kind.push(2);
+    pos.push(...g.bridge); order.push(0.5); idx.push(0); base.push(3.4); kind.push(2);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute("order", new THREE.Float32BufferAttribute(order, 1));
@@ -296,14 +398,33 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
     geo.setAttribute("base", new THREE.Float32BufferAttribute(base, 1));
     geo.setAttribute("kind", new THREE.Float32BufferAttribute(kind, 1));
     const u = {
-      uTime, uScale, uFogNear, uFogFar, uStart: { value: start }, uState: { value: stateNum(g.state) }, uStateAt: { value: start }, uFocus: { value: 0 },
+      uTime, uScale, uFogNear, uFogFar, uStart: { value: start }, uState: { value: stateNum(g.state) }, uStateAt: { value: start }, uFocus: { value: 0 }, uDim: { value: 0 }, uSeed: { value: (g.ord * 0.37) % 1 },
       uCol: { value: new THREE.Vector3(...VIOLET) }, uGrey: { value: new THREE.Vector3(...GREY) },
     };
-    const mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: PATH_VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, depthTest: false, ...multiply });
+    const mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: PATH_VERT, fragmentShader: PATH_FRAG, transparent: true, depthWrite: false, depthTest: false, ...multiply });
     const obj = new THREE.Points(geo, mat);
     obj.frustumCulled = false;
+    obj.renderOrder = 3;
     scene.add(obj);
     pathObjs.set(g.path.pathId, { obj, u });
+    lightPaths();
+  }
+  /** The path in focus (or under the pointer) prints darker and larger; the others step back. */
+  function lightPaths() {
+    const lit = hovered ?? focused;
+    for (const [id, o] of pathObjs) {
+      o.u.uFocus.value = id === focused ? 1 : id === hovered ? 0.8 : 0;
+      o.u.uDim.value = lit && id !== focused && id !== hovered ? 1 : 0;
+    }
+  }
+  /** The works behind the lit paths print larger (the papers a bridge stands on); those of the path in focus most. */
+  function heat() {
+    const m = new Map<string, number>();
+    for (const g of model.paths.values()) if (g.state !== "struck") for (const w of g.path.works) m.set(w, 0.5);
+    const f = focused ? model.paths.get(focused) : null;
+    if (f) for (const w of f.path.works) m.set(w, 1);
+    dots.hot(m);
+    dots.flush();
   }
   const stateNum = (s: PathState) => (s === "verified" ? 1 : s === "struck" ? 2 : 0);
 
@@ -313,6 +434,8 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
     plan(lits) {
       view.clear();
       model.plan(lits);
+      buildGrid();
+      plates();
       const t = now();
       lits.forEach((l, i) => labels.lit(i, l.label, l.why, model.layout.anchor(i), t + i * 0.2));
       spin = 0; zoom = 1.3; camFrom = camGoal = overview(); camAt = t;
@@ -322,7 +445,8 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
       const { added, moved } = model.addWorks(lit, works);
       const t = now();
       for (const w of moved) dots.move(w.id, w.pos, t);
-      added.forEach((d, k) => dots.push(d.id, d.pos, inkOf(d.lit), t + (k / Math.max(1, added.length)) * 0.8));
+      added.forEach((d, k) => dots.push(d.id, d.lit, d.pos, inkOf(d.lit), t + (k / Math.max(1, added.length)) * 0.8));
+      dots.boost(model.perLit);
       dots.flush();
     },
     addPath(p: LeadPath) {
@@ -332,7 +456,8 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
       buildPath(g, t);
       // turn toward the path as it lights, a partial turn so the whole graph stays in view and no
       // cluster swings into the foreground
-      if (fresh && !focused) flyTo(overview(bestAngle(camGoal.ang + spin), lerp3(CENTRE, mean([g.start, g.bridge, g.end]), 0.12)), 2.6);
+      if (fresh && !focused) flyTo(overview(bestAngle(camGoal.ang + spin), lerp3(CENTRE, mean([g.start, g.bridge, g.end]), 0.3)), 2.6);
+      heat();
       labels.bridge(p.pathId, p.bridge.name, [`${p.n_ab} papers with ${p.a.name},`, `${p.n_bc} with ${p.c.name}`], g.bridge, t + 0.5);
       labels.state(p.pathId, g.state);
     },
@@ -342,15 +467,20 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
       g.state = s;
       const o = pathObjs.get(pathId);
       if (o) { o.u.uState.value = stateNum(s); o.u.uStateAt.value = Math.max(now(), o.u.uStart.value + 1.1); }
+      if (s === "struck") heat();
       labels.state(pathId, s);
+    },
+    hover(pathId) {
+      hovered = pathId;
+      labels.hover(pathId);
+      lightPaths();
     },
     focus(pathId) {
       focused = pathId;
-      for (const [id, o] of pathObjs) o.u.uFocus.value = id === pathId ? 1 : 0;
+      lightPaths();
       labels.lead(pathId);
       const g = pathId ? model.paths.get(pathId) : null;
-      dots.hot(new Set(g ? g.path.works : []));
-      dots.flush();
+      heat();
       if (!g) { flyTo(overview(curAng()), 1.8); return; }
       // frame both literature clusters (with their names) and the bridge, seen broadside
       const L = model.layout, lits = [g.path.from, g.path.to];
@@ -375,6 +505,15 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
       swayPh = 0;
       flyTo({ target: centre, dist: D * Math.cos(el), height: D * Math.sin(el), ang: a }, 1.9);
     },
+    gap(from, to, n, text) {
+      // the line the question is about: graphite and broken when no work names both literatures, violet when some do
+      const a = model.layout.clusterMid(from), b = model.layout.clusterMid(to), pts: number[] = [];
+      const len = dist(a, b), steps = Math.round(len / 0.12);
+      for (let k = 0; k <= steps; k++) if (n > 0 || k % 10 < 5) pts.push(...lerp3(a, b, k / steps));
+      mark(pts, n > 0 ? VIOLET : [0.45, 0.43, 0.41], 0.2, 0.8);
+      const m = lerp3(a, b, 0.5);
+      labels.gap(`${from}-${to}`, text, [m[0], m[1] - 1.2, m[2]], now(), n > 0);
+    },
     setInsets(r, b, top = 0) {
       const changed = r !== insetR;
       insetR = r; insetB = b; insetT = top; resize();
@@ -388,7 +527,10 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
       dots.clear();
       for (const o of pathObjs.values()) { scene.remove(o.obj); o.obj.geometry.dispose(); }
       pathObjs.clear();
-      focused = null;
+      focused = null; hovered = null;
+      for (const o of marks) { scene.remove(o); o.geometry.dispose(); }
+      marks.length = 0;
+      gridGeo.setAttribute("position", new THREE.Float32BufferAttribute([], 3));
     },
     pin() {
       cancelAnimationFrame(raf);

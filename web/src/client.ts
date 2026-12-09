@@ -44,6 +44,11 @@ function call<T>(req: Body<Request>): Promise<T> {
   });
 }
 
+/** Starts the worker and its WebAssembly engine early, so the first question does not wait for them. */
+export function warmUp(): Promise<LoadResult> {
+  return call<LoadResult>({ op: "init" });
+}
+
 export const onPhase = (f: (text: string) => void) => phaseListeners.add(f);
 
 /** Loads a case snapshot into the worker's store (OPFS cache when available). */
