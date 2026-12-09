@@ -51,7 +51,7 @@ Note vault à créer en fin de chantier (`/obsi`), sous `projets/_actifs/`.
 | Stress | `eval/results/agents-stress.json`: 12 questions, 10 answered, 2 declined, 60 of 60 replayed |
 | Pipeline / Eval | Unchanged: 4 Swanson cases, G1 v2 fails on held-out (0.182 vs 0.091, bar 0.25); T=2015 benchmark AUC 0.946 vs 0.886 PA; keyless `npm run eval -- verify` in CI |
 | Web | Home = agents demo + proof; `/story/` old scroll; `/app/` case app; deployed at `1cd7d47` |
-| Docs | README and `docs/devpost.md` rewritten (check:numbers OK); video `docs/video/unlinked.mp4` 2:03 with the 1985 example |
+| Docs | README and `docs/devpost.md` rewritten (check:numbers OK); video `docs/video/unlinked.mp4` 1:57 (rules: up to 2 minutes) with the 1985 example |
 | Independent jury | 78/100 before the fixes of `fb7502a` |
 | Spend | Claude about 0.40 USD in all (0.2 brief lane + about 0.2 pivot); kie.ai 0.60 USD of 5; OpenAlex within the keys' daily budgets |
 

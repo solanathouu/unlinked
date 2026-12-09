@@ -35,46 +35,46 @@ Reading only what was printed by the end of 1985, the agents propose the link Sw
 Platelet Aggregation is one of the bridges Swanson named. Click it and the camera flies to its path.
 
 10
-00:00:50,400 --> 00:00:59,300
+00:00:50,400 --> 00:00:56,900
 Show the Cypher gives the named query that replays this path as of 1985, with its parameters, so anyone can rerun it.
 
 11
-00:00:59,300 --> 00:01:03,500
+00:00:56,900 --> 00:01:01,100
 Under the demo, the proof. Medicine first: it is the domain we measured.
 
 12
-00:01:03,500 --> 00:01:09,410
+00:01:01,100 --> 00:01:07,010
 Swanson's case, read only up to 1985: 2 of his 3 bridges rank in Unlinked's top 10. A trial followed in 1989.
 
 13
-00:01:09,410 --> 00:01:15,910
+00:01:07,010 --> 00:01:13,510
 On a frozen 2015 benchmark it beats the standard baselines: ROC AUC 0.946 against 0.886 for preferential attachment.
 
 14
-00:01:15,910 --> 00:01:25,000
+00:01:13,510 --> 00:01:19,600
 On the hard set, where popularity is matched, plain vector similarity wins: 0.794 against our 0.737.
 
 15
-00:01:25,000 --> 00:01:29,500
+00:01:19,600 --> 00:01:24,100
 The same method, outside medicine: reusing waste heat from data centers. This domain is not measured.
 
 16
-00:01:29,500 --> 00:01:35,000
+00:01:24,100 --> 00:01:29,600
 Same agents and the same named Cypher. Here the terms are OpenAlex keywords instead of MeSH headings.
 
 17
-00:01:35,000 --> 00:01:42,000
+00:01:29,600 --> 00:01:35,600
 No benchmark covers this domain: read these leads as suggestions to check, not as measured results.
 
 18
-00:01:42,000 --> 00:01:51,100
+00:01:35,600 --> 00:01:44,700
 The same named Cypher queries run in your terminal with one npx command. No key needed.
 
 19
-00:01:51,100 --> 00:01:58,400
+00:01:44,700 --> 00:01:52,000
 And over a read-only MCP server: write_cypher is absent, so an assistant like Claude Code can only read the graph.
 
 20
-00:01:58,400 --> 00:02:03,400
+00:01:52,000 --> 00:01:57,000
 solanathouu.github.io/unlinked. No install. No key for the examples, or two topics joined by and. Your own Anthropic key to ask anything. Code, data, evaluation: github.com/solanathouu/unlinked. Built with Relate 1.6.0.
 

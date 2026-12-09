@@ -1,6 +1,6 @@
 # Demo video
 
-`unlinked.mp4`: 2:03.4, 1920x1080, H.264, 30 fps, no audio, captions burned in (also in `captions.srt`). Recorded on 2026-12-09 from the local dev server (http://localhost:5191/unlinked/, commit fb7502a, the code about to be deployed to https://solanathouu.github.io/unlinked/; the screencast shows no URL bar) in a headed Google Chrome with its own profile, driven over the Chrome DevTools Protocol. `contact-sheet.jpg`: 16 frames of the final file, one every 7.7 s.
+`unlinked.mp4`: 1:57.0 (the rules allow up to 2 minutes), 1920x1080, H.264, 30 fps, no audio, captions burned in (also in `captions.srt`). Recorded on 2026-12-09 from the local dev server (http://localhost:5191/unlinked/, commit fb7502a, the code about to be deployed to https://solanathouu.github.io/unlinked/; the screencast shows no URL bar) in a headed Google Chrome with its own profile, driven over the Chrome DevTools Protocol. `contact-sheet.jpg`: 16 frames of the final file, one every 7.3 s.
 
 ## What is on screen
 
@@ -10,10 +10,10 @@
 | 0:06 | Home | The home page, then a click on "As of 1985, could fish oil help people with Raynaud's syndrome?" |
 | 0:12 | The replay, in real time | Planner (2 literatures: Fish oil, Raynaud's syndrome; graph as of 1985), researcher (the 3D graph grows, one dot per work, one ink per literature), analyst (Cypher on Relate log, bridges light up), writer, critic ("6 of 6 sentences hold in the graph; 0 struck"), answer with 3 leads (Epoprostenol, Prostaglandins, Platelet Aggregation), each badged Replayed. No cut, no speed change |
 | 0:42 | Follow a lead | Click on lead 3, Platelet Aggregation (one of Swanson's bridges): the camera flies to its path; then Show the Cypher on that lead |
-| 0:59 | The proof | Scroll to the proof section; Swanson replayed as of 1985 (ranks #2 and #10), the benchmark dumbbell (main benchmark row, then the hard set row) |
-| 1:25 | Outside medicine | Fresh load, click on "How can waste heat from data centers be reused?", a cut of 4.5 s while the works download, then the graph growing, the analyst and the answer (2 literatures; leads Heat pumps, Energy storage, Renewable energy integration; 6 of 6) |
-| 1:42 | Take it home | `src/cards/term.html` replays, line by line, the captured output of `npx -y github:solanathouu/unlinked swanson raynaud-fish-oil`, then of `... mcp raynaud-fish-oil` |
-| 1:58 | End card | `src/cards/end.html`: the demo URL, "No install. No key for the examples, or two topics joined by and. Your own Anthropic key to ask anything.", the repository, Built with Relate 1.6.0 |
+| 0:57 | The proof | Scroll to the proof section; Swanson replayed as of 1985 (ranks #2 and #10), the benchmark dumbbell (main benchmark row, then the hard set row) |
+| 1:20 | Outside medicine | Fresh load, click on "How can waste heat from data centers be reused?", a cut of 4.5 s while the works download, then the graph growing, the analyst and the answer (2 literatures; leads Heat pumps, Energy storage, Renewable energy integration; 6 of 6) |
+| 1:36 | Take it home | `src/cards/term.html` replays, line by line, the captured output of `npx -y github:solanathouu/unlinked swanson raynaud-fish-oil`, then of `... mcp raynaud-fish-oil` |
+| 1:52 | End card | `src/cards/end.html`: the demo URL, "No install. No key for the examples, or two topics joined by and. Your own Anthropic key to ask anything.", the repository, Built with Relate 1.6.0 |
 
 Both examples are recorded runs, replayed (the page says "Recorded run, replayed (claude-haiku-5-5)"): every Cypher query is executed again on the replayed Relate store and every sentence replayed in the graph (counts, years, citations, concepts), in the tab, at recording time.
 
@@ -34,6 +34,8 @@ Recording artefacts, not part of the app: the violet ring that shows where the s
 3. Clips: `python3 src/seg.py <frames_dir> <clip.mp4>` resamples each take to constant 30 fps (latest frame at or before each tick; the screencast only sends a frame when the page changes).
 4. Cards and captions: `node src/render.mjs <png_dir>` screenshots `title.html`, `end.html` (1920x1080) and one `caption.html` PNG per entry of `cards/captions.json` (1920x120) in the same Chrome, with the cards served on port 8792. Site tokens: Big Shoulders Display, Hanken Grotesk, Martian Mono, paper and pink/blue/violet inks.
 5. Assembly: `build.py` cuts the clips into `SHOTS` (clip time ranges, optional pan or zoom), pads them to 1920x1080, adds the cards, concatenates, overlays the caption PNGs in the bottom band (caption times are in clip time and mapped through `SHOTS`), encodes (libx264, CRF 21, preset slow, limited-range BT.709, `+faststart`) and writes `captions.srt` from the same timeline.
+
+6. Fit under 2 minutes: the 2:03.4 output of `build.py` was brought to 1:57.0 by speeding up three reading holds, never a cut inside a pan: output 50.4 to 59.3 s (Show the Cypher) to 6.5 s, 75.91 to 85.0 s (hard set) to 6.09 s, 95.0 to 102.0 s (data centers, not measured) to 6.0 s, with ffmpeg `trim` and `setpts` per segment, then `concat` (libx264, CRF 18); `captions.srt` was shifted by the same map. Every caption stays on screen at least 4.2 s; ffmpeg `freezedetect` finds no frozen stretch over 2 s.
 
 Rebuild from the clips and rendered PNGs (not committed: the raw takes are about 2 GB of JPEG):
 
