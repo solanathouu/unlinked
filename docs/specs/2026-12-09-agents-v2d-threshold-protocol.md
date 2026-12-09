@@ -1,6 +1,6 @@
 # Protocol: generic-bridge filter (v2d) in the agents, and a minimum-evidence rule for weak pairs (2026-12-09)
 
-Written and committed before any of the runs it governs. It follows the audit's context-free jury (`docs/audits/2026-12-09-audit.md`), which asked for (1) a floor against generic bridges (Blood Pressure, Temperature, Oxidative Stress) and (2) a rule that declines weak pairs (blockchain and quantum gravity answered with "information" and "landscape").
+Written and committed before any of the runs it governs. It follows a context-free jury of the 2026-12-09 audit (a fresh agent scoring the repository with the official rubric), which asked for (1) a floor against generic bridges (Blood Pressure, Temperature, Oxidative Stress) and (2) a rule that declines weak pairs (blockchain and quantum gravity answered with "information" and "landscape").
 
 ## What is already known, and what is new
 
