@@ -458,13 +458,17 @@ function notice(text: string, kind: "error" | "guide" = "error") {
 
 /** The recorded examples again, at the end of the answer panel, once a run has ended (or did not start). */
 async function examplesAgain(current: string) {
-  const list = (await listRecorded()).filter((r) => norm(r.question) !== norm(current));
+  // a recorded run on the same topics first (e.g. "fish oil and Raynaud" when OpenAlex refused a keyless live run)
+  const words = (q: string) => new Set(norm(q).replace(/[^a-z0-9 ]/g, " ").split(" ").filter((w) => w.length > 3 && !/^(could|help|people|with|from|been|reused|1985|1987)$/.test(w)));
+  const mine = words(current), overlap = (r: Recorded) => [...words(r.question)].filter((w) => mine.has(w) || mine.has(w.replace(/s$/, ""))).length;
+  const list = (await listRecorded()).filter((r) => norm(r.question) !== norm(current)).sort((a, b) => overlap(b) - overlap(a));
   if (!list.length) return;
+  const same = !answered && overlap(list[0]) >= 2;
   const el = $("answer");
   el.hidden = false;
   const box = document.createElement("div");
   box.className = "examples again";
-  box.innerHTML = `<span>${answered ? "Try another example" : "Try an example, no key needed"}</span>`;
+  box.innerHTML = `<span>${answered ? "Try another example" : same ? "The same topics, recorded: replay it, no key needed" : "Try an example, no key needed"}</span>`;
   for (const ex of list) box.appendChild(exampleButton(ex));
   el.appendChild(box);
   insets();
@@ -507,7 +511,8 @@ async function ask(question: string) {
     } else {
       stopAgents();
       // the planner declining a question is an answer, not a failure
-      if (!answered) /^The planner declined/.test(msg) ? notice(msg, "guide") : notice(`The run stopped: ${msg}`);
+      // the planner declining, or OpenAlex's keyless allowance spent, is guidance, not a failure
+      if (!answered) /^The planner declined|^OpenAlex limits/.test(msg) ? notice(msg, "guide") : notice(`The run stopped: ${msg}`);
     }
   }
   if (signal.aborted) return;
