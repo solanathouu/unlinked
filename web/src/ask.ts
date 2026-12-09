@@ -20,8 +20,8 @@ const AGENTS: { id: AgentName; name: string; role: string }[] = [
   { id: "planner", name: "Planner", role: "Splits the question into literatures and OpenAlex searches" },
   { id: "researcher", name: "Researcher", role: "Fetches the works from OpenAlex and builds the Relate store" },
   { id: "analyst", name: "Analyst", role: "Runs named Cypher queries on the graph" },
-  { id: "critic", name: "Critic", role: "Replays every claim in the graph" },
   { id: "writer", name: "Writer", role: "Writes the leads, each sentence citing a path" },
+  { id: "critic", name: "Critic", role: "Replays every claim in the graph" },
 ];
 
 // ---------------------------------------------------------------------------------------------------------
@@ -98,7 +98,7 @@ function legend() {
   const total = litWorks.reduce((s, n) => s + n, 0);
   el.hidden = total === 0;
   el.innerHTML = (total ? `<p class="on-graph"><b>${fmt(view.model.works.size)}</b> works on the graph${year ? `, as of ${year}` : ""}</p>` : "")
-    + (store ? `<p>Relate store: ${fmt(store.works)} works, ${fmt(store.terms)} terms, ${fmt(store.co_occurs)} co-occurrence edges</p>` : "")
+    + (store ? `<p>Relate store: ${fmt(store.works)} evidence works, ${fmt(store.terms)} terms, ${fmt(store.co_occurs)} co-occurrence edges</p>` : "")
     + (concepts.length ? `<p>Terms: ${concepts.map((c) => `<span class="ink${c.lit}">${esc(c.name)}</span>`).join(", ")}</p>` : "");
 }
 
@@ -117,7 +117,7 @@ function logQuery(e: Extract<AgentEvent, { type: "query:start" }>) {
   $("loglist").appendChild(li);
   queries.set(e.id, li);
   $("log").hidden = false;
-  $("logcount").textContent = `${queries.size} ${queries.size === 1 ? "query" : "queries"}`;
+  $("logcount").textContent = `${queries.size} ${queries.size === 1 ? "query" : "queries"}, analyst and critic`;
   const list = $("loglist");
   list.scrollTop = list.scrollHeight;
   insets();
@@ -151,7 +151,7 @@ function renderAnswer(e: Extract<AgentEvent, { type: "answer" }>) {
   const n = groups.length, total = e.sentences.length, ok = e.sentences.filter((sn) => sn.status === "verified").length;
   const el = $("answer");
   el.hidden = false;
-  el.innerHTML = `<h2>Answer <span>${n} ${n === 1 ? "lead" : "leads"}, ${ok} of ${total} sentences verified in the graph</span></h2>`
+  el.innerHTML = `<h2>Answer <span>${n} ${n === 1 ? "lead" : "leads"}, ${ok} of ${total} sentences replayed in the graph (counts, years, citations, concepts)</span></h2>`
     + (e.notice ? `<p class="notice">${esc(e.notice)}</p>` : "")
     + `<ol class="leads"></ol>`
     + (e.costUsd > 0 ? `<p class="cost">LLM cost of this run: ${e.costUsd.toFixed(4)} USD</p>` : "");
@@ -165,7 +165,7 @@ function renderAnswer(e: Extract<AgentEvent, { type: "answer" }>) {
     li.className = `lead ${status}`;
     li.tabIndex = 0;
     li.dataset.path = ps[0]?.pathId ?? "";
-    li.innerHTML = `<div class="k">Lead ${i + 1} of ${n}<span class="stamp">${status === "verified" ? "Verified" : status === "struck" ? "Struck" : `${bad} struck`}</span></div>`
+    li.innerHTML = `<div class="k">Lead ${i + 1} of ${n}<span class="stamp" title="The critic replayed each sentence in the graph: its path exists, every number and year matches, each cited paper is evidence of the path, and every concept it names is on the path or in a cited paper. It does not judge whether the idea is right.">${status === "verified" ? "Replayed" : status === "struck" ? "Struck" : `${bad} struck`}</span></div>`
       + `<h3>${esc(ps[0]?.bridge.name ?? ids.join(", "))}</h3>`
       + g.sentences.map((sn) => `<p class="s ${sn.status}">${esc(sn.text)}</p>`
         + (sn.reasons.length ? `<ul class="why">${sn.reasons.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>` : "")).join("")
@@ -289,7 +289,7 @@ bus.on(handle);
 const getKey = () => localStorage.getItem(KEY) || null;
 function modeLine() {
   const k = getKey();
-  $("mode").textContent = FIXTURE ? "Development fixture, not real data." : k ? "Your key is set: questions run live, from this tab." : "Recorded run, replayed. Add your key to run it live.";
+  $("mode").textContent = FIXTURE ? "Development fixture, not real data." : k ? "Your key is set: questions run live, from this tab." : "No key: the examples replay recorded runs; two topics joined by \"and\" run live. Your key: ask anything.";
   $("keybtn").textContent = k ? "Key set" : "Your key";
   $("keybtn").classList.toggle("set", !!k);
   $("keyforget").hidden = !k && !localStorage.getItem(OA_KEY);
@@ -345,7 +345,7 @@ let recorded: Promise<Recorded[]> | null = null;
 /** The examples in the order the page shows them: the measured domain (medicine) first, then the same method
  *  outside it; any other recorded run after those. */
 const EXAMPLES: Record<string, string> = {
-  "fish-oil-raynaud": "Medicine, the domain the evaluation measures",
+  "fish-oil-raynaud-1985": "Medicine, as of 1985: the two literatures had never met; Swanson linked them in 1986",
   "data-center-heat": "The same method, outside medicine (not measured)",
 };
 const rank = (slug: string) => { const i = Object.keys(EXAMPLES).indexOf(slug); return i < 0 ? 99 : i; };
@@ -378,12 +378,12 @@ async function ask(question: string) {
     }
     const key = getKey();
     const rec = (await listRecorded()).find((r) => norm(r.question) === norm(question));
-    if (key && !rec) {
+    if (!rec) {
+      // with a key: the five agents, live; without one: two typed topics ("fish oil and Raynaud"), no planner
       await (await loadOrchestrator()).runQuestion({ question, apiKey: key, bus, signal });
       return;
     }
-    replaying = !!rec;
-    if (!rec) return notice("There is no recorded run for this question. Pick an example, or add your key to run it live.");
+    replaying = true;
     await (await loadOrchestrator()).replayRecorded(rec.slug, bus, { speed: SPEED, signal });
   } catch (err) {
     if (!signal.aborted && !answered) notice(`The run stopped: ${err instanceof Error ? err.message : String(err)}`);

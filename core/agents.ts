@@ -43,7 +43,7 @@ export type AgentDeps = {
 export type Emit = (e: AgentEvent) => void;
 
 const DEFAULT_MODEL = BRIEF_MODELS.haiku;
-const LEADS = { min: 3, max: 5, perPairCandidates: 10, maxTurns: 6 };
+const LEADS = { min: 3, max: 5, perPair: 3, perPairCandidates: 10, maxTurns: 6 }; // perPair: the writer has 6 sentences, 2 per lead
 
 // ---------------------------------------------------------------- analyst helpers
 
@@ -63,11 +63,14 @@ export function nearSame(x: string, y: string): boolean {
 // ---------------------------------------------------------------- planner
 
 export const PLAN_SYSTEM = `You are the planner of Unlinked, a literature-based discovery engine (Swanson's ABC model) that runs on OpenAlex.
-Given a user question, choose the 2 to 4 scientific literatures whose hidden connections would answer it. Unlinked fetches each literature by searching titles and abstracts, then looks for bridge concepts B that co-occur with two literatures that rarely cite each other.
+Given a user question, choose the scientific literatures it is about. Unlinked fetches each literature by searching titles and abstracts; then the analyst, not you, looks for bridge concepts B that co-occur with two literatures that rarely cite each other.
 Rules:
-- Each topic is a short search phrase of 1 to 3 words as it would appear in titles and abstracts (for example "waste heat", "district heating", "fish oil"). No boolean operators, no quotes.
-- Literatures must be distinct fields, not synonyms of each other; the first one is the subject of the question.
-- term_source: "mesh" only if every literature is biomedical (PubMed-indexed); otherwise "keywords".
+- The literatures are the fields the question names or clearly implies: its subject and its target. If the question asks whether X can help, affect, cause or relate to Y, plan exactly two literatures, X and Y. Plan 3 or 4 only when the question itself names several fields.
+- Never add a literature for a mechanism, pathway, molecule, biomarker, process or any intermediate concept that could connect them: finding those bridges is the analyst's job, and naming one here would give the answer away.
+- Each topic is a short search phrase of 1 to 3 words as it would appear in titles and abstracts (for example "fish oil", "Raynaud", "district heating"). No boolean operators, no quotes. Literatures are distinct fields, not synonyms; the first one is the subject.
+- year: if the question asks what was knowable as of a past year ("as of 1985", "in 1985"), that year; otherwise null.
+- term_source: "mesh" if every literature is biomedical (PubMed-indexed) or if year is set; otherwise "keywords".
+- refuse: if the scientific literature cannot answer the question (opinion, philosophy, trivia, personal advice), one short sentence saying why, and literatures empty; otherwise null.
 - label: 1 to 3 words for display. why: one short sentence.
 - rationale: one sentence on how these literatures together can answer the question.`;
 
@@ -82,13 +85,15 @@ const PLAN_SCHEMA = {
         required: ["topic", "label", "why"], additionalProperties: false,
       },
     },
+    year: { anyOf: [{ type: "integer" }, { type: "null" }] },
     term_source: { type: "string", enum: ["keywords", "mesh"] },
+    refuse: { anyOf: [{ type: "string" }, { type: "null" }] },
     rationale: { type: "string" },
   },
-  required: ["literatures", "term_source", "rationale"], additionalProperties: false,
+  required: ["literatures", "year", "term_source", "refuse", "rationale"], additionalProperties: false,
 };
 
-export type Plan = { literatures: Literature[]; termSource: "keywords" | "mesh"; rationale: string };
+export type Plan = { literatures: Literature[]; termSource: "keywords" | "mesh"; rationale: string; year: number | null; refuse: string | null };
 
 function usageCost(res: { model: string; usage: any }): number {
   const u = res.usage;
@@ -99,8 +104,11 @@ function textOf(res: { content: any[] }): string {
   return res.content.flatMap((b: any) => (b.type === "text" ? [b.text] : [])).join("");
 }
 
-export function parsePlan(text: string): Plan {
+export function parsePlan(text: string, currentYear = new Date().getFullYear()): Plan {
   const j = JSON.parse(text);
+  if (typeof j.refuse === "string" && j.refuse.trim()) return { literatures: [], termSource: "keywords", rationale: String(j.rationale ?? ""), year: null, refuse: j.refuse.trim() };
+  // a past year means a dated graph: only MeSH (dated descriptors) is allowed there, never present-day keywords
+  const year = Number.isInteger(j.year) && j.year >= 1950 && j.year < currentYear ? j.year : null;
   const seen = new Set<string>();
   const lits = (j.literatures ?? [])
     .map((l: any) => ({ topic: String(l.topic ?? "").replace(/["()]/g, " ").replace(/\s+/g, " ").trim(), label: String(l.label ?? "").trim(), why: String(l.why ?? "").trim() }))
@@ -108,7 +116,7 @@ export function parsePlan(text: string): Plan {
     .slice(0, MULTI.maxLits)
     .map((l: any, index: number) => ({ index, ...l, label: l.label || l.topic }));
   if (lits.length < MULTI.minLits) throw new Error(`the planner proposed ${lits.length} literature(s); at least ${MULTI.minLits} are needed`);
-  return { literatures: lits, termSource: j.term_source === "mesh" ? "mesh" : "keywords", rationale: String(j.rationale ?? "") };
+  return { literatures: lits, termSource: year !== null || j.term_source === "mesh" ? "mesh" : "keywords", rationale: String(j.rationale ?? ""), year, refuse: null };
 }
 
 // ---------------------------------------------------------------- writer
@@ -139,12 +147,30 @@ async function draftAnswer(llm: Anthropic, model: string, pack: BriefPack): Prom
   try { return { brief: parseBrief(textOf(res)).brief, cost, model: res.model }; } catch { return { brief: null, cost, model: res.model }; }
 }
 
+/** The plan without an LLM: two topics joined by "and" (or "vs", "with"), an optional "as of <year>". */
+export function keylessPlan(question: string, currentYear: number): Plan {
+  let q = question.trim().replace(/[?.!]+$/, "");
+  let year: number | null = null;
+  const y = q.match(/\b(?:as of|in|before)\s+(1[89]\d\d|20\d\d)\b,?/i);
+  if (y && Number(y[1]) >= 1950 && Number(y[1]) < currentYear) { year = Number(y[1]); q = q.replace(y[0], " ").trim(); }
+  const m = q.match(/^(.+?)\s+(?:and|vs\.?|versus|with|&)\s+(.+)$/i);
+  if (!m) throw new Error('Without a key there is no planner: type two topics joined by "and" (for example "fish oil and Raynaud", or "as of 1985, fish oil and Raynaud"), replay an example, or add your key under Your key.');
+  const clean = (t: string) => t.replace(/[,;:]+/g, " ").replace(/\s+/g, " ").trim().split(" ").slice(0, 4).join(" ");
+  const [a, c] = [clean(m[1]), clean(m[2])];
+  if (!a || !c || a.toLowerCase() === c.toLowerCase()) throw new Error("Type two different topics, for example \"fish oil and Raynaud\".");
+  return {
+    literatures: [{ index: 0, topic: a, label: a, why: "typed by you" }, { index: 1, topic: c, label: c, why: "typed by you" }],
+    termSource: year !== null ? "mesh" : "keywords", year, refuse: null,
+    rationale: "No key: the two topics you typed, as they are (no planner).",
+  };
+}
+
 // ---------------------------------------------------------------- the run
 
 export async function runAgents(question: string, deps: AgentDeps, emit: Emit): Promise<void> {
   const model = deps.model ?? DEFAULT_MODEL;
   let spent = 0;
-  const year = deps.currentYear;
+  let year = deps.currentYear;
   const start = (agent: AgentName) => emit({ type: "agent:start", agent });
   const status = (agent: AgentName, text: string) => emit({ type: "agent:status", agent, text });
   const done = (agent: AgentName, text: string) => emit({ type: "agent:done", agent, text });
@@ -153,7 +179,11 @@ export async function runAgents(question: string, deps: AgentDeps, emit: Emit): 
 
   // 1. Planner
   start("planner");
-  if (!deps.llm) throw new Error("The planner needs an Anthropic key to read a new question. Without a key, replay one of the recorded runs.");
+  let plan: Plan;
+  if (!deps.llm) {
+    // No key, no planner: the visitor names the two literatures ("fish oil and Raynaud", optionally "as of 1985").
+    plan = keylessPlan(question, deps.currentYear);
+  } else {
   status("planner", "Reading the question");
   const pres = await deps.llm.messages.create({
     model, max_tokens: 2000, system: PLAN_SYSTEM,
@@ -162,7 +192,10 @@ export async function runAgents(question: string, deps: AgentDeps, emit: Emit): 
   } as any) as any;
   spent += usageCost(pres);
   if (pres.stop_reason === "refusal") throw new Error("The planner declined this question.");
-  const plan = parsePlan(textOf(pres));
+  plan = parsePlan(textOf(pres), deps.currentYear);
+  if (plan.refuse) throw new Error(`The planner declined: ${plan.refuse}`);
+  }
+  if (plan.year !== null) year = plan.year;
   emit({ type: "plan", literatures: plan.literatures, year, termSource: plan.termSource, rationale: plan.rationale });
   done("planner", `${plan.literatures.length} literatures: ${plan.literatures.map((l) => l.label).join(", ")}`);
   check();
@@ -231,7 +264,8 @@ export async function runAgents(question: string, deps: AgentDeps, emit: Emit): 
     status("analyst", `Bridges between ${lits[a.lit].label} and ${lits[c.lit].label}`);
     const all = await aq("closed-discovery", { a: a.id, c: c.id, year });
     // A bridge that only restates one end ("thermal runaway propagation" for "thermal runaway") links nothing new.
-    const rows = all.filter((r) => !nearSame(String(r.name), a.name) && !nearSame(String(r.name), c.name));
+    const ends = new Set(concepts.map((k) => k.id)); // a bridge that is itself one of the literatures is not a bridge
+    const rows = all.filter((r) => !ends.has(String(r.b)) && !nearSame(String(r.name), a.name) && !nearSame(String(r.name), c.name));
     if (rows.length < all.length) status("analyst", `${all.length - rows.length} bridge(s) set aside as restating ${a.name} or ${c.name}`);
     pairs.push({ k: pairs.length, from: a.lit, to: c.lit, a: { id: a.id, name: a.name }, c: { id: c.id, name: c.name }, rows });
     check();
@@ -247,7 +281,7 @@ export async function runAgents(question: string, deps: AgentDeps, emit: Emit): 
   }
   if (!picks) {
     // Deterministic analyst: the best-scored bridges, alternating between pairs.
-    const queues = pairs.map((p) => p.rows.slice(0, 2).map((row) => ({ pair: p.k, b: String(row.b), why: "top score for this pair" })));
+    const queues = pairs.map((p) => p.rows.slice(0, pairs.length === 1 ? LEADS.perPair : 2).map((row) => ({ pair: p.k, b: String(row.b), why: "top score for this pair" })));
     picks = [];
     for (let round = 0; picks.length < 4 && queues.some((q) => q.length); round++) for (const q of queues) if (q.length && picks.length < 4) picks.push(q.shift()!);
   }
@@ -320,7 +354,7 @@ async function pickLeads(llm: Anthropic, model: string, question: string, year: 
     { name: "edge_evidence", description: "Titles and years of the works that co-mention two concepts (ids) in the graph.", input_schema: { type: "object", properties: { from: { type: "string" }, to: { type: "string" } }, required: ["from", "to"] } },
     { name: "select_leads", description: `Select ${LEADS.min} to ${LEADS.max} bridges, by pair number and bridge id, that best answer the question. Only bridges listed for that pair are accepted.`, input_schema: { type: "object", properties: { leads: { type: "array", items: { type: "object", properties: { pair: { type: "integer" }, bridge_id: { type: "string" }, why: { type: "string" } }, required: ["pair", "bridge_id", "why"] } } }, required: ["leads"] } },
   ];
-  const system = `You are the graph analyst of Unlinked. The question: "${question}". For each pair of literatures, the closed-discovery query returned the bridge concepts B ranked by score (B co-occurs with both literatures). Pick the bridges that best answer the question: prefer specific mechanisms, methods or materials over generic words; prefer pairs that include the first literature (the subject of the question); 3 or 4 leads are best. You may read evidence titles with edge_evidence (at most 4 calls), then call select_leads once.`;
+  const system = `You are the graph analyst of Unlinked. The question: "${question}". For each pair of literatures, the closed-discovery query returned the bridge concepts B ranked by score (B co-occurs with both literatures). Pick the bridges that best answer the question. The rank is the measured closed-discovery score: follow it, skipping only bridges that are generic words, measurements or settings (temperature, pressure, time, cooling) rather than specific mechanisms, methods or materials. Prefer pairs that include the first literature (the subject of the question). At most ${LEADS.perPair} leads per pair; 3 or 4 leads in all are best. You may read evidence titles with edge_evidence (at most 4 calls), then call select_leads once.`;
   const messages: any[] = [{ role: "user", content: table }];
   let cost = 0;
   for (let turn = 0; turn < LEADS.maxTurns; turn++) {
@@ -340,10 +374,12 @@ async function pickLeads(llm: Anthropic, model: string, question: string, year: 
         for (const l of u.input.leads ?? []) {
           const p = pairs[l.pair];
           if (!p || !p.rows.some((r) => r.b === l.bridge_id)) { errors.push(`pair ${l.pair} has no bridge ${l.bridge_id}`); continue; }
+          if (picks.filter((x) => x.pair === l.pair).length >= LEADS.perPair) continue;
           if (!picks.some((x) => x.pair === l.pair && x.b === l.bridge_id)) picks.push({ pair: l.pair, b: l.bridge_id, why: String(l.why ?? "") });
         }
-        if (picks.length >= LEADS.min && !errors.length) return { picks: picks.slice(0, LEADS.max), cost };
-        results.push({ type: "tool_result", tool_use_id: u.id, is_error: true, content: errors.length ? errors.join("; ") : `select at least ${LEADS.min} leads` });
+        const need = Math.min(LEADS.min, pairs.reduce((n, p) => n + Math.min(LEADS.perPair, p.rows.length), 0));
+        if (picks.length >= need && !errors.length) return { picks: picks.slice(0, LEADS.max), cost };
+        results.push({ type: "tool_result", tool_use_id: u.id, is_error: true, content: errors.length ? errors.join("; ") : `select at least ${need} leads, at most ${LEADS.perPair} per pair` });
       }
     }
     messages.push({ role: "user", content: results });

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { nearSame, parsePlan, replayAgents } from "./agents.ts";
+import { keylessPlan, nearSame, parsePlan, replayAgents } from "./agents.ts";
 import type { AgentEvent, Trace } from "./agent-events.ts";
 import { writeStore } from "../pipeline/graph.ts";
 import { runQuery } from "../pipeline/discovery.ts";
@@ -17,6 +17,22 @@ test("parsePlan keeps 2 to 4 distinct literatures and refuses fewer", () => {
   ] }));
   assert.deepEqual(p.literatures.map((l) => [l.index, l.topic, l.label]), [[0, "data center", "Data centers"], [1, "district heating", "district heating"], [2, "a", "a"], [3, "b", "b"]]);
   assert.throws(() => parsePlan(JSON.stringify({ term_source: "mesh", rationale: "", literatures: [{ topic: "x", label: "x", why: "" }] })), /at least 2/);
+});
+
+test("parsePlan: a past year forces MeSH; a refusal has no literatures", () => {
+  const p = parsePlan(JSON.stringify({ term_source: "keywords", rationale: "r", year: 1985, refuse: null, literatures: [{ topic: "fish oil", label: "Fish oil", why: "" }, { topic: "Raynaud", label: "Raynaud", why: "" }] }), 2026);
+  assert.equal(p.year, 1985); assert.equal(p.termSource, "mesh");
+  assert.equal(parsePlan(JSON.stringify({ term_source: "keywords", rationale: "", year: 2031, refuse: null, literatures: [{ topic: "a", label: "a", why: "" }, { topic: "b", label: "b", why: "" }] }), 2026).year, null);
+  const r = parsePlan(JSON.stringify({ term_source: "keywords", rationale: "", year: null, refuse: "Not a scientific question.", literatures: [] }));
+  assert.equal(r.refuse, "Not a scientific question."); assert.equal(r.literatures.length, 0);
+});
+
+test("keylessPlan reads two topics and an optional past year", () => {
+  const p = keylessPlan("As of 1985, fish oil and Raynaud?", 2026);
+  assert.deepEqual(p.literatures.map((l) => l.topic), ["fish oil", "Raynaud"]); assert.equal(p.year, 1985); assert.equal(p.termSource, "mesh");
+  const q = keylessPlan("data center vs district heating", 2026);
+  assert.deepEqual(q.literatures.map((l) => l.topic), ["data center", "district heating"]); assert.equal(q.year, null); assert.equal(q.termSource, "keywords");
+  assert.throws(() => keylessPlan("How can waste heat be reused?", 2026), /two topics joined by "and"/);
 });
 
 test("nearSame sets aside bridges that restate an end, keeps real bridges", () => {
