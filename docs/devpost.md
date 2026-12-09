@@ -15,7 +15,7 @@ Ask a question and watch five agents find the hidden bridges between scientific 
 - Live demo (no install, no key for the examples): https://solanathouu.github.io/unlinked/
 - Code: https://github.com/solanathouu/unlinked
 - Demo video: https://solanathouu.github.io/unlinked/video/unlinked.mp4
-- One command (Node 22.18 or later): `npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz swanson`
+- One command (Node 22.18 or later): `npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz swanson raynaud-fish-oil` (13.0 s with an empty npm cache)
 
 ## Inspiration
 

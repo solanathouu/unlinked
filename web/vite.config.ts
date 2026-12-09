@@ -15,6 +15,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
+import { CASES } from "../pipeline/cases.ts";
 
 const web = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(web, "..");
@@ -168,6 +169,7 @@ function unlinkedData(): Plugin {
     "queries.json": queriesIndex(),
     "landing.json": landingData(),
     "traces.json": tracesIndex(),
+    "swanson-bridges.json": CASES.map((c) => ({ a: c.a.id, c: c.c.id, bridges: c.bridges.map((b) => ({ label: b.label, mesh: b.mesh })) })),
     "swanson-summary.json": existsSync(swansonSummary) ? readJson(swansonSummary) : { cases: [] },
   });
   return {

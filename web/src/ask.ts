@@ -4,6 +4,7 @@
 // Nothing on screen is typed by hand: every count comes from an event.
 import { Bus, type AgentEvent, type AgentName, type LeadPath, type Literature, type Trace } from "./agent/events.ts";
 import { makeView, type GraphView, type PathState } from "./graph3d/index.ts";
+import { nearSame } from "../../core/near-same.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const BASE = import.meta.env.BASE_URL;
@@ -78,9 +79,13 @@ let lits: Literature[] = [];
 let year: number | null = null;
 let litWorks: number[] = [], litTotal: (number | null)[] = [];
 let store: { works: number; terms: number; co_occurs: number } | null = null;
-let concepts: { lit: number; name: string }[] = [];
+let concepts: { lit: number; id: string; name: string }[] = [];
 const queries = new Map<string, HTMLElement>();
-const ranked = new Map<string, { b: string; name: string }[]>(); // closed-discovery query id -> its top rows
+type RankedRow = { b: string; name: string };
+const ranked = new Map<string, { a: string; c: string; rows: RankedRow[] }>(); // analyst closed-discovery query id -> its rows
+/** Swanson's published bridges per case (pipeline/cases.ts, through swanson-bridges.json), to mark them where they are ranked. */
+let swanson: { a: string; c: string; bridges: { label: string; mesh: string[] }[] }[] = [];
+fetch(`${BASE}swanson-bridges.json`).then((r) => (r.ok ? r.json() : [])).then((x) => { swanson = x; }).catch(() => {});
 const paths = new Map<string, LeadPath>();
 const verified = new Set<string>(), struck = new Set<string>();
 let claims: { index: number; text: string; status: "verified" | "struck"; reasons: string[]; pathIds: string[] }[] = [];
@@ -160,8 +165,17 @@ function renderClaims() {
 /** What the query ranked first, next to what the analyst picked: the reader sees the choice (an LLM's, with a key). */
 function rankedLine(picked: LeadPath[]) {
   const ids = new Set(picked.map((p) => p.bridge.id));
-  return [...ranked.values()].filter((rows) => rows.length).map((rows) =>
-    `<p class="ranked">Ranked first by <code>closed-discovery</code>: ${rows.map((r, i) => ids.has(r.b) ? `<b>${i + 1}. ${esc(r.name)}</b>` : `${i + 1}. ${esc(r.name)}`).join(", ")}. In bold, the bridges the analyst picked.</p>`).join("");
+  const ends = new Map(concepts.map((k) => [k.id, k.name]));
+  return [...ranked.values()].map(({ a, c, rows }) => {
+    // the analyst's own filter: a bridge that is an end, or restates one, is set aside
+    const top = rows.filter((r) => !ends.has(r.b) && !nearSame(r.name, ends.get(a) ?? "") && !nearSame(r.name, ends.get(c) ?? "")).slice(0, 5);
+    if (!top.length) return "";
+    const known = swanson.find((k) => (k.a === a && k.c === c) || (k.a === c && k.c === a));
+    const isSwanson = (r: RankedRow) => !!known?.bridges.some((bc) => bc.mesh.includes(r.name.toLowerCase()));
+    const item = (r: RankedRow, i: number) => { const t = `${i + 1}. ${esc(r.name)}${isSwanson(r) ? " (Swanson)" : ""}`; return ids.has(r.b) ? `<b>${t}</b>` : t; };
+    const anyPicked = top.some((r) => ids.has(r.b));
+    return `<p class="ranked">Ranked first by <code>closed-discovery</code> in this sample: ${top.map(item).join(", ")}.${anyPicked ? " In bold, the bridges the analyst picked." : " The analyst picked none of these five."}${known ? " (Swanson) marks a bridge Swanson published." : ""} Counts come from the works fetched for this run, so they are lower than in the full literatures of the proof below.</p>`;
+  }).join("");
 }
 
 function pathLine(p: LeadPath) {
@@ -281,10 +295,11 @@ function handle(e: AgentEvent) {
       break;
     case "query:start":
       logQuery(e);
-      if (e.agent === "analyst" && e.name === "closed-discovery") ranked.set(e.id, []);
+      if (e.agent === "analyst" && e.name === "closed-discovery") ranked.set(e.id, { a: String(e.params.a), c: String(e.params.c), rows: [] });
       break;
     case "query:rows": {
-      if (ranked.has(e.id)) ranked.set(e.id, e.rows.slice(0, 5).map((r) => ({ b: String(r.b), name: String(r.name) })));
+      const rk = ranked.get(e.id);
+      if (rk) rk.rows = e.rows.map((r) => ({ b: String(r.b), name: String(r.name) }));
       const li = queries.get(e.id);
       if (!li) break;
       li.className = "ran";

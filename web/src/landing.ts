@@ -400,8 +400,8 @@ function fillStatic() {
   $("bench-cmd").innerHTML = `Reproduce: <code>${esc(D.scoreboard.command)}</code> rebuilds the file from the frozen results in <a href="${REPO}/tree/main/eval/results">eval/results/</a>. Protocol written before the results: <a href="${REPO}/blob/main/${esc(D.scoreboard.protocol)}">${esc(D.scoreboard.protocol)}</a>. Full report: <a href="${REPO}/blob/main/eval/results/REPORT.md">REPORT.md</a>.`;
 
   $("cmds").innerHTML = [
-    `<span class="c"># replay the three Swanson cases (Node 22.18 or later)</span>`,
-    `npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz swanson`,
+    `<span class="c"># replay Swanson's fish oil case (Node 22.18 or later)</span>`,
+    `npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz swanson raynaud-fish-oil`,
     ``,
     `<span class="c"># one named query, its Cypher printed</span>`,
     `npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz query ${esc(D.case)} \\`,
