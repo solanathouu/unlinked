@@ -18,7 +18,8 @@ const ROW_CAP = 500;
 
 // Named queries: queries.json maps name -> URL of the .cypher file (repository queries/ first,
 // fixture copies only for names the repository does not have yet).
-let site = "";
+// Site root; a case load passes it explicitly, the live store (agents) relies on this default.
+let site = new URL(import.meta.env.BASE_URL, self.location.href).href;
 let queryIndex: Promise<Record<string, string>> | undefined;
 const queryText = new Map<string, Promise<string>>();
 function namedQuery(name: string): Promise<string> {
