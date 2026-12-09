@@ -14,7 +14,7 @@ import { tokenize } from "./terms.ts";
 export function graphFromStore(conn: any): GraphData {
   const terms = new Map<string, TermRec>();
   for (const r of conn.query(
-    "MATCH (t:Term) RETURN t.id AS id, t.name AS name, t.kind AS kind, t.df AS df, t.first_year AS first_year, t.years AS years, t.open_years AS open_years, t.bg_df AS bg_df, t.idf AS idf, t.hub AS hub, t.mech AS mech",
+    "MATCH (t:Term) RETURN t.id AS id, t.name AS name, t.kind AS kind, t.df AS df, t.first_year AS first_year, t.years AS years, t.open_years AS open_years, t.bg_df AS bg_df, t.idf AS idf, t.hub AS hub, t.mech AS mech, t.generic AS generic",
   ).rows) terms.set(r.id, r);
   const edges: EdgeRec[] = conn.query(
     "MATCH (a:Term)-[r:CO_OCCURS]->(b:Term) RETURN a.id AS from, b.id AS to, r.n AS n, r.first_year AS first_year, r.years AS years, r.open_years AS open_years",
@@ -77,11 +77,11 @@ function openTargets(c: CaseDef, g: GraphData, open: OpenRow[], year: number, se
     });
 }
 
-function variant(c: CaseDef, g: GraphData, year: number, semantic: boolean) {
+function variant(c: CaseDef, g: GraphData, year: number, semantic: boolean, generic = false) {
   const all = c.bridges;
-  const closedBy = (scoring: Scoring) => closedDiscovery(g, c.a.id, c.c.id, year, { scoring, semantic });
+  const closedBy = (scoring: Scoring) => closedDiscovery(g, c.a.id, c.c.id, year, { scoring, semantic, generic });
   const method = closedBy("wl-idf");
-  const open = openDiscovery(g, c.a.id, year, { semantic });
+  const open = openDiscovery(g, c.a.id, year, { semantic, generic });
   const top10 = (rows: ClosedRow[]) => rows.slice(0, 10).map((r, i) => ({
     rank: i + 1, b: r.b, name: r.name, score: r.score, n_ab: r.n_ab, n_bc: r.n_bc,
     bridge: bridgeLabel({ id: r.b, name: r.name }, all), secondary: bridgeLabel({ id: r.b, name: r.name }, c.secondary_bridges),
@@ -92,6 +92,7 @@ function variant(c: CaseDef, g: GraphData, year: number, semantic: boolean) {
   }));
   return {
     semantic,
+    generic_filter: generic,
     closed: {
       candidates: method.length,
       top10: top10(method),
@@ -114,12 +115,17 @@ export function replayCase(c: CaseDef, conn: any, g: GraphData) {
   const year = c.cutoff_year;
   const v2 = variant(c, g, year, false);
   const v2c = variant(c, g, year, true);
+  // v2d (protocol amendment, post hoc wrt v2c): v2c + generic terms never bridges.
+  const v2d = variant(c, g, year, true, true);
 
   // Cypher vs TypeScript on the frozen method.
   const closed = closedDiscovery(g, c.a.id, c.c.id, year);
   const open = openDiscovery(g, c.a.id, year);
   const closedCy = runQuery(conn, "closed-discovery", { a: c.a.id, c: c.c.id, year });
   const openCy = runQuery(conn, "open-discovery", { a: c.a.id, year });
+  const closedD = closedDiscovery(g, c.a.id, c.c.id, year, { generic: true });
+  const closedDCy = runQuery(conn, "closed-discovery-v2d", { a: c.a.id, c: c.c.id, year });
+  const closedDCheck = compareRankings(closedD.slice(0, CLOSED_LIMIT).map((r) => ({ id: r.b, score: r.score })), closedDCy.map((r: any) => ({ id: r.b, score: r.score })));
   const closedCheck = compareRankings(closed.slice(0, CLOSED_LIMIT).map((r) => ({ id: r.b, score: r.score })), closedCy.map((r: any) => ({ id: r.b, score: r.score })));
   const openCheck = compareRankings(open.slice(0, OPEN_LIMIT).map((r) => ({ id: r.c, score: r.score })), openCy.map((r: any) => ({ id: r.c, score: r.score })));
   const pathCheck = open.length > 0 && openCy.length > 0
@@ -143,9 +149,10 @@ export function replayCase(c: CaseDef, conn: any, g: GraphData) {
     a: { id: c.a.id, name: c.a.name },
     c: { id: c.c.id, name: c.c.name },
     swanson_bridge_concepts: c.bridges.length,
-    variants: { v2, v2c },
+    variants: { v2, v2c, v2d },
     cypher_check: {
       method: FROZEN.semantic ? "v2c" : "v2",
+      closed_v2d: { equal: closedDCheck.equal, compared: closedDCheck.compared },
       closed: { equal: closedCheck.equal, compared: closedCheck.compared, mismatches: closedCheck.mismatches.slice(0, 3) },
       open: { equal: openCheck.equal, compared: openCheck.compared, mismatches: openCheck.mismatches.slice(0, 3) },
       open_top_paths: { equal: pathCheck.equal, compared: pathCheck.compared },
@@ -172,6 +179,6 @@ export function printReplay(r: Replay, out: (s: string) => void = console.log) {
     out(`  open top 5: ${v.open.top10.slice(0, 5).map((t) => t.name).join("; ")}`);
   }
   const cc = r.cypher_check;
-  out(`Cypher vs TypeScript (${cc.method}): closed ${cc.closed.equal ? "equal" : "DIFFERENT"} (${cc.closed.compared} rows), open ${cc.open.equal ? "equal" : "DIFFERENT"} (${cc.open.compared} rows), top paths ${cc.open_top_paths.equal ? "equal" : "DIFFERENT"}, edge evidence ${cc.edge_evidence?.equal ? "equal" : "DIFFERENT"} (${cc.edge_evidence?.works} works)`);
+  out(`Cypher vs TypeScript (${cc.method}): closed ${cc.closed.equal ? "equal" : "DIFFERENT"} (${cc.closed.compared} rows), closed v2d ${cc.closed_v2d.equal ? "equal" : "DIFFERENT"} (${cc.closed_v2d.compared} rows), open ${cc.open.equal ? "equal" : "DIFFERENT"} (${cc.open.compared} rows), top paths ${cc.open_top_paths.equal ? "equal" : "DIFFERENT"}, edge evidence ${cc.edge_evidence?.equal ? "equal" : "DIFFERENT"} (${cc.edge_evidence?.works} works)`);
   for (const m of [...cc.closed.mismatches, ...cc.open.mismatches]) out(`  mismatch ${m}`);
 }

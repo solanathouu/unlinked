@@ -196,6 +196,8 @@ export function buildLiveSnapshot(input: {
   categories: Record<string, string>;
   extra?: { works: OAWork[]; lit: "b" | "reveal"; maxYear: number }[];
   plan?: LivePlan;
+  /** v2d generic-bridge filter (protocol): generic terms (top 1% background df) are never bridges. Default off. */
+  genericFilter?: boolean;
 }): LiveSnapshot {
   const { year, termSource } = input;
   const side = (s: LiveSide, label: string) => {
@@ -226,7 +228,7 @@ export function buildLiveSnapshot(input: {
     if (cats) trees[t.slice(5)] = cats.split(",");
   }
   const g = buildGraphData(corpus, [A, C], trees);
-  const closed = closedDiscovery(g, A, C, year).slice(0, CLOSED_LIMIT);
+  const closed = closedDiscovery(g, A, C, year, { generic: input.genericFilter ?? false }).slice(0, CLOSED_LIMIT);
 
   const edges = closedEdges(g, A, C);
   const evidenceEdges = new Set<string>();
@@ -254,6 +256,8 @@ export function buildLiveSnapshot(input: {
     query: input.plan?.filters ?? null,
     source: "OpenAlex",
     term_source: termSource,
+    method: input.genericFilter ? "v2d (v2c + generic-bridge filter)" : "v2c",
+    generic_filter: input.genericFilter ?? false,
     sampled,
     evidence: rows.stats,
     notes: [

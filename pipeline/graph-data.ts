@@ -11,6 +11,16 @@ import { RANKING } from "./cases.ts";
 import { idf } from "./stats.ts";
 import { isMechanism } from "./mech.ts";
 
+/**
+ * v2d: the bg_df at rank ceil(genericTopShare x V) of the background vocabulary (V = terms with
+ * bg_df >= 1, sorted by bg_df descending); terms at or above it are generic (ties included).
+ */
+export function genericDfThreshold(df: Map<string, number>): number {
+  const vals = [...df.values()].filter((v) => v >= 1).sort((a, b) => b - a);
+  if (vals.length === 0) return Infinity;
+  return vals[Math.max(0, Math.ceil(RANKING.genericTopShare * vals.length) - 1)];
+}
+
 /** Descriptor UI -> tree categories (3-character prefixes, or letters). */
 export type TreeMap = Record<string, string[]>;
 
@@ -27,6 +37,8 @@ export type TermRec = {
   idf: number;
   /** bg_df > RANKING.hubShare * bgN: never used as B or C */
   hub: boolean;
+  /** v2d: bg_df in the top RANKING.genericTopShare of the background vocabulary (never a bridge in v2d) */
+  generic: boolean;
   /**
    * MeSH-backed term in a mechanism-like tree category (protocol v2 item 4); with the keyword
    * term source (live mode, present-day cutoff), every keyword term (generic terms are removed by
@@ -67,7 +79,7 @@ export function buildGraphData(corpus: Corpus, seeds: string[], trees: TreeMap =
       if (!rec) {
         rec = {
           id: t, name: corpus.names.get(t) ?? t, kind: corpus.kinds.get(t) ?? "mesh", df: 0, first_year: w.year,
-          years: [], open_years: [], bg_df: corpus.background.df.get(t) ?? 0, idf: 0, hub: false,
+          years: [], open_years: [], bg_df: corpus.background.df.get(t) ?? 0, idf: 0, hub: false, generic: false,
           mech: (t.startsWith("mesh:") && isMechanism(trees[t.slice(5)])) || corpus.kinds.get(t) === "keyword",
         };
         terms.set(t, rec);
@@ -95,11 +107,13 @@ export function buildGraphData(corpus: Corpus, seeds: string[], trees: TreeMap =
   }
   const num = (a: number, b: number) => a - b;
   const bgN = corpus.background.n;
+  const genericThreshold = genericDfThreshold(corpus.background.df);
   for (const t of terms.values()) {
     t.years.sort(num);
     t.open_years.sort(num);
     t.idf = idf(bgN, t.bg_df);
     t.hub = t.bg_df > RANKING.hubShare * bgN;
+    t.generic = t.bg_df >= 1 && t.bg_df >= genericThreshold;
   }
   const keep = new Set(seeds);
   const edges = [...pairs.values()].filter((e) => e.n >= 2 || keep.has(e.from) || keep.has(e.to));

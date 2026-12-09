@@ -218,6 +218,8 @@ export const RETRIEVAL = {
 export const RANKING = {
   /** A term in more than this share of background works is a hub and is never a B or C. */
   hubShare: 0.02,
+  /** v2d (protocol amendment): a term in the top 1% of the background vocabulary by df is generic. */
+  genericTopShare: 0.01,
   /** B terms considered when choosing which literatures to expand (n_ab >= this). */
   expandMinAB: 2,
   /** Years ranked: cutoff - yearsBack .. cutoff. */

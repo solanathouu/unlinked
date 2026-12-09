@@ -119,7 +119,7 @@ export function snapshotRows(args: {
     sentences.set(w.id, { sentence: best.sentence, sentence_terms: encodeSpans(best.spans), both: es.some(([x, y]) => found.has(x) && found.has(y)) });
   }
 
-  const termRow = (t: TermRec) => ({ label: "Term", id: t.id, name: t.name, kind: t.kind, df: t.df, first_year: t.first_year, years: t.years, open_years: t.open_years, bg_df: t.bg_df, idf: round(t.idf, 12), hub: t.hub, mech: t.mech });
+  const termRow = (t: TermRec) => ({ label: "Term", id: t.id, name: t.name, kind: t.kind, df: t.df, first_year: t.first_year, years: t.years, open_years: t.open_years, bg_df: t.bg_df, idf: round(t.idf, 12), hub: t.hub, mech: t.mech, generic: t.generic });
   const workRow = (w: CorpusWork, withSentence: boolean) => {
     const sn = withSentence ? sentences.get(w.id) : undefined;
     return { label: "Work", id: w.id, title: w.title, year: w.year, doi: w.doi, lits: w.lits, open: w.lits.some((l) => l !== "c"), sentence: sn?.sentence ?? null, sentence_terms: sn?.sentence_terms ?? null };

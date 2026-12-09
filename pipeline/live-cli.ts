@@ -19,10 +19,11 @@ export async function liveCommand(argv: string[]) {
   const opt = (f: string) => { const i = args.indexOf(f); if (i < 0) return null; const v = args[i + 1]; args.splice(i, 2); return v; };
   const keywords = flag("--keywords");
   const noKey = flag("--no-key");
+  const generic = flag("--generic");
   const cap = Number(opt("--cap") ?? LIVE.cap);
   const [topicA, topicC, yearArg] = args;
   if (!topicA || !topicC || !yearArg) {
-    console.error('usage: node pipeline/cli.ts live "<topic A>" "<topic C>" <year> [--keywords] [--no-key] [--cap N]');
+    console.error('usage: node pipeline/cli.ts live "<topic A>" "<topic C>" <year> [--keywords] [--generic] [--no-key] [--cap N]');
     process.exit(2);
   }
   const year = Number(yearArg);
@@ -44,7 +45,7 @@ export async function liveCommand(argv: string[]) {
   }
   const categories = JSON.parse(readFileSync(`${ROOT}data/mesh-categories.json`, "utf8"));
   const snap = buildLiveSnapshot({
-    year, termSource: plan.termSource, categories, background: got.background, plan,
+    year, termSource: plan.termSource, categories, background: got.background, plan, genericFilter: generic,
     a: { topic: topicA, works: got.a, total: total.a },
     c: { topic: topicC, works: got.c, total: total.c },
   });
@@ -63,9 +64,9 @@ export async function liveCommand(argv: string[]) {
     terms: nodes.filter((n) => n.label === "Term"), works: nodes.filter((n) => n.label === "Work"),
     mentions: rels.filter((r) => r.type === "MENTIONS"), edges: rels.filter((r) => r.type === "CO_OCCURS"),
   });
-  const cy = runQuery(conn, "closed-discovery", { a: snap.a.id, c: snap.c.id, year });
+  const cy = runQuery(conn, generic ? "closed-discovery-v2d" : "closed-discovery", { a: snap.a.id, c: snap.c.id, year });
   const cmp = compareRankings(snap.closed.slice(0, 30).map((r) => ({ id: r.b, score: r.score })), cy.map((r: any) => ({ id: r.b, score: r.score })));
-  console.log(`Cypher (closed-discovery.cypher on the live rows in Relate) vs TypeScript: ${cmp.equal ? "equal" : "DIFFERENT"} (${cmp.compared} rows)`);
+  console.log(`Cypher (${generic ? "closed-discovery-v2d" : "closed-discovery"}.cypher on the live rows in Relate) vs TypeScript: ${cmp.equal ? "equal" : "DIFFERENT"} (${cmp.compared} rows)`);
   conn.close();
   db.close();
   console.log(`OpenAlex: ${client.stats.calls} calls, ${client.stats.cacheHits} cache hits, cost $${client.stats.costUsd.toFixed(4)}${apiKey ? "" : " (no key: cost not billed to a key)"}`);

@@ -91,8 +91,8 @@ test("meshNameToQuery inverts comma names", () => {
 test("edge-evidence returns the evidence sentence and its term offsets", () => {
   const { db, conn } = writeStore(":memory:", {
     terms: [
-      { id: "mesh:A", name: "A", kind: "mesh", df: 1, first_year: 1984, years: [1984], open_years: [1984], bg_df: 0, idf: 1, hub: false, mech: true },
-      { id: "mesh:B", name: "B", kind: "mesh", df: 1, first_year: 1984, years: [1984], open_years: [1984], bg_df: 0, idf: 1, hub: false, mech: true },
+      { id: "mesh:A", name: "A", kind: "mesh", df: 1, first_year: 1984, years: [1984], open_years: [1984], bg_df: 0, idf: 1, hub: false, mech: true, generic: false },
+      { id: "mesh:B", name: "B", kind: "mesh", df: 1, first_year: 1984, years: [1984], open_years: [1984], bg_df: 0, idf: 1, hub: false, mech: true, generic: false },
     ],
     works: [{ id: "W1", title: "t", year: 1984, doi: null, lits: ["a"], sentence: "A raises B.", sentence_terms: ["0:1:mesh:A", "9:10:mesh:B"] }],
     mentions: [{ from: "W1", to: "mesh:A" }, { from: "W1", to: "mesh:B" }],

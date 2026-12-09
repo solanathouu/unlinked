@@ -65,7 +65,7 @@ if (cmd === "swanson") {
       recall_at_10: v.closed.recall_at_10, recall_at_20: v.closed.recall_at_20, mrr: v.closed.mrr,
       count_recall_at_10: v.closed.baselines.count.recall_at_10, plain_recall_at_10: v.closed.baselines.plain.recall_at_10,
       random_recall_at_10: v.closed.random_recall_at_10 ?? null,
-      other_variant: Object.fromEntries(Object.entries(r.variants).filter(([k]) => k !== r.frozen.name).map(([k, x]: [string, any]) => [k, { recall_at_10: x.closed.recall_at_10, recall_at_20: x.closed.recall_at_20, mrr: x.closed.mrr, count_recall_at_10: x.closed.baselines.count.recall_at_10 }])),
+      other_variant: Object.fromEntries(Object.entries(r.variants).filter(([k]) => k !== r.frozen.name).map(([k, x]: [string, any]) => [k, { recall_at_10: x.closed.recall_at_10, recall_at_20: x.closed.recall_at_20, mrr: x.closed.mrr, count_recall_at_10: x.closed.baselines.count.recall_at_10, plain_recall_at_10: x.closed.baselines.plain.recall_at_10, random_recall_at_10: x.closed.random_recall_at_10, top5: x.closed.top10.slice(0, 5).map((t: any) => t.name) }])),
       open_c: target.excluded_by_semantic_restriction ? "excluded by the semantic restriction" : target.linked_to_a_before_cutoff ? `already linked (${target.works_with_a_by_cutoff} works)` : target.rank === null ? `not a candidate (${target.open_corpus_works_by_cutoff} works)` : `rank ${target.rank} of ${v.open.candidates}`,
     });
   }

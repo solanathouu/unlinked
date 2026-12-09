@@ -42,7 +42,7 @@ export function writeStore(path: string, input: StoreInput): any {
   const conn = db.connect();
   for (const s of SCHEMA) conn.query(s);
   batched(conn,
-    "UNWIND $rows AS r CREATE (:Term {id: r.id, name: r.name, kind: r.kind, df: r.df, first_year: r.first_year, years: r.years, open_years: r.open_years, bg_df: r.bg_df, idf: r.idf, hub: r.hub, mech: r.mech})",
+    "UNWIND $rows AS r CREATE (:Term {id: r.id, name: r.name, kind: r.kind, df: r.df, first_year: r.first_year, years: r.years, open_years: r.open_years, bg_df: r.bg_df, idf: r.idf, hub: r.hub, mech: r.mech, generic: r.generic})",
     input.terms);
   batched(conn,
     "UNWIND $rows AS r CREATE (:Work {id: r.id, title: r.title, year: r.year, doi: r.doi, lits: r.lits, open: r.open, sentence: r.sentence, sentence_terms: r.sentence_terms})",
