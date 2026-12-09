@@ -12,7 +12,9 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      # onnxruntime-node (used only by npm run build:embeddings) downloads extra CUDA binaries on Linux
+      # from a URL that started answering 301 on 2026-12-09; nothing here needs them.
+      - run: npm ci --onnxruntime-node-install=skip
       - run: npx tsc --noEmit -p .
       - run: npm test
       - run: npm run check:numbers
