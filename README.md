@@ -186,7 +186,7 @@ npm run swanson && npm run mcp:smoke
 npm run eval -- verify
 ```
 
-`npm ci` also installs the dev dependencies (the CLI's vector search pulls a large ONNX runtime; `npx` skips them). `npm run eval` reruns everything from the OpenAlex cache (about 9 min) and `npm run build:data` refetches from OpenAlex with `OPENALEX_API_KEY` in `.env`, printing its cost estimate and stopping at its caps. Everything else needs no key. CI ([ci.yml](.github/workflows/ci.yml)) runs the tests, the typecheck, this number check, the stores, the replay, the MCP smoke test and `eval -- verify` on every push.
+`npm ci` also installs the dev dependencies (the CLI's vector search pulls a large ONNX runtime; `npx` skips them). `npm run eval` reruns everything from the OpenAlex cache (about 9 min) and `npm run build:data` refetches from OpenAlex with `OPENALEX_API_KEY` in `.env`, printing its cost estimate and stopping at its caps. `npm run eval -- verify` recomputes every benchmark metric, interval and claim from the frozen test inputs in `eval/frozen/` with no key (482 s here). Everything else needs no key. CI ([ci.yml](.github/workflows/ci.yml)) runs the tests, the typecheck, this number check, the stores, the replay, the MCP smoke test and `eval -- verify` on every push.
 
 **Costs, as recorded.** OpenAlex, complete bridge literatures: 0.091 USD (fish oil), 0.085 (migraine), 0.326 (somatomedin, inflated by retries counted as billed), 0.0321 (estrogen) (`replay.json`, `b_step_cost_usd`); the benchmark corpora are read from a cache (0 paid calls recorded in the results). Claude, final gate G4 measurement: 0.0305 USD for 10 briefs. Art direction images: 5 at 0.050 USD on kie.ai (`docs/design/kie-ledger.md`).
 
