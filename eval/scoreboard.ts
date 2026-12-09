@@ -110,7 +110,7 @@ function swansonSetting(sw: { summary: R; candidates: Record<string, number>; pr
       recall_at_10: c.recall_at_10,
       count_recall_at_10: c.count_recall_at_10,
       plain_recall_at_10: c.plain_recall_at_10,
-      random_recall_at_10: randomRecallAt10(sw.candidates[c.case], ...(sw.present[c.case] ?? [1, 1])),
+      random_recall_at_10: c.random_recall_at_10 ?? randomRecallAt10(sw.candidates[c.case], ...(sw.present[c.case] ?? [1, 1])),
     }));
   return {
     label: "Swanson cases, closed discovery: rank the B terms between A and C as of the cutoff year",

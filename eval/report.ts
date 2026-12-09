@@ -298,7 +298,7 @@ export function writeReport(r: R, path: string, extra: { transfer?: R; robustnes
     for (const c of sw.summary.cases) {
       if (c.recall_at_10 === undefined) continue;
       const n = sw.candidates[c.case];
-      p(`| ${c.case} | ${c.role} | ${c.bridges} | ${int(n)} | ${f(c.recall_at_10)} | ${f(c.count_recall_at_10)} | ${f(c.plain_recall_at_10)} | ${f(randomRecallAt10(n, ...(sw.present[c.case] ?? [1, 1])))} |`);
+      p(`| ${c.case} | ${c.role} | ${c.bridges} | ${int(n)} | ${f(c.recall_at_10)} | ${f(c.count_recall_at_10)} | ${f(c.plain_recall_at_10)} | ${f(c.random_recall_at_10 ?? randomRecallAt10(n, ...(sw.present[c.case] ?? [1, 1])))} |`);
     }
     p();
   }

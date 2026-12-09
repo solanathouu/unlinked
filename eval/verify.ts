@@ -32,16 +32,22 @@ function diff(a: unknown, b: unknown, path: string, out: string[], max = 20): vo
     for (const k of keys) diff((a as R)[k], (b as R)[k], `${path}.${k}`, out, max);
     return;
   }
-  if (a !== b) out.push(`${path}: recomputed ${JSON.stringify(a)}, committed ${JSON.stringify(b)}`);
+  if (!close(a, b)) out.push(`${path}: recomputed ${JSON.stringify(a)}, committed ${JSON.stringify(b)}`);
+}
+/** Equal, or both numbers within a relative 1e-9: floating-point sums differ in the last digits across platforms (macOS vs Linux CI). */
+function close(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== "number" || typeof b !== "number") return false;
+  return Math.abs(a - b) <= 1e-9 * Math.max(Math.abs(a), Math.abs(b), Number.MIN_VALUE);
 }
 function check(label: string, recomputed: unknown, committed: unknown): void {
   const r = json(recomputed);
-  if (isDeepStrictEqual(r, committed)) {
+  const d: string[] = [];
+  if (!isDeepStrictEqual(r, committed)) diff(r, committed, label, d);
+  if (d.length === 0) {
     log(`ok   ${label}`);
     return;
   }
-  const d: string[] = [];
-  diff(r, committed, label, d);
   failures.push(label);
   log(`FAIL ${label}\n  ${d.join("\n  ")}`);
 }

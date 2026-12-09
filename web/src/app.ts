@@ -449,7 +449,7 @@ function renderList() {
       const shown = v.concept_ranks.filter((c) => c.rank !== null && c.rank <= 30);
       const rest = v.concept_ranks.filter((c) => !shown.includes(c));
       const sm = S.summary;
-      const rnd = randomRecall(v.concept_ranks, v.candidates);
+      const rnd = (v as { random_recall_at_10?: number }).random_recall_at_10 ?? randomRecall(v.concept_ranks, v.candidates);
       const tail = sm
         ? `Recall at 10 over Swanson's ${sm.bridges} bridges: <b>Unlinked ${f3(sm.recall_at_10)}</b>, same weakest link without idf ${f3(sm.plain_recall_at_10)}, paper count ${f3(sm.count_recall_at_10)}, random order ${f3(rnd)} (${v.candidates} candidates)${sm.plain_recall_at_10 === sm.recall_at_10 ? ". Here idf adds nothing over the plain weakest link" : ""}. <a href="${REPO}/blob/main/data/swanson-v2-summary.json">swanson-v2-summary.json</a>`
         : `Recall at 10: ${f3(v.recall_at_10)} vs ${v.baselines?.count ? f3(v.baselines.count.recall_at_10) : "n/a"} by count.`;
