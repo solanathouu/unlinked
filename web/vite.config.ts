@@ -1,10 +1,12 @@
 // Vite config for the site (root = web/, served under /unlinked/ on GitHub Pages).
-// Two pages: the landing (index.html) and the app (app/index.html).
+// Three pages: the landing (index.html), the app (app/index.html) and the agents demo (ask/index.html).
 // The "unlinked-data" plugin publishes, with the site:
 //   snapshots/<case>/*       data/snapshots/<case>/ (manifest, nodes, rels, rankings, replay; no embeddings)
 //   queries/<name>.cypher    queries/*.cypher, the same files the CLI and the MCP server run
 //   eval/scoreboard.json     eval/results/scoreboard.json
-//   img/*.webp               docs/design/images/web/b-*.webp (direction B plates and paper)
+//   img/*.webp               docs/design/images/web/b-*.webp (direction B plates and paper), r-*.webp (Riso agents and scene)
+//   traces/<slug>/*          data/traces/<slug>/{trace.json,nodes.jsonl,rels.jsonl} (recorded agent runs)
+//   traces.json              [{ slug, question }] from those traces
 //   cases.json               [{ id, title, subtitle, base }]
 //   queries.json             { name: url }
 //   landing.json             the hero case reduced to what the landing draws (see landingData below)
@@ -21,6 +23,8 @@ const scoreboard = join(repo, "eval", "results", "scoreboard.json");
 const imagesDir = join(repo, "docs", "design", "images", "web");
 const swansonSummary = join(repo, "data", "swanson-v2-summary.json");
 const meshCategories = join(repo, "data", "mesh-categories.json");
+const tracesDir = join(repo, "data", "traces");
+const TRACE_FILES = ["trace.json", "nodes.jsonl", "rels.jsonl"];
 const HERO_CASE = "raynaud-fish-oil";
 const SNAPSHOT_FILES = ["manifest.json", "nodes.jsonl", "rels.jsonl", "rankings.json", "replay.json"];
 const relateVersion = JSON.parse(readFileSync(join(repo, "node_modules", "@relate", "relate-wasm", "package.json"), "utf8")).version;
@@ -35,6 +39,16 @@ function caseDirs(): string[] {
     .filter((d) => d.isDirectory() && existsSync(join(snapshotsDir, d.name, "manifest.json")))
     .map((d) => d.name);
 }
+
+/** Recorded agent runs (data/traces/<slug>/trace.json): [{ slug, question }], replayed keyless by /ask/. */
+function traceDirs(): string[] {
+  if (!existsSync(tracesDir)) return [];
+  return readdirSync(tracesDir, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && existsSync(join(tracesDir, d.name, "trace.json")))
+    .map((d) => d.name)
+    .sort();
+}
+const tracesIndex = () => traceDirs().map((slug) => ({ slug, question: String(readJson(join(tracesDir, slug, "trace.json")).question ?? slug) }));
 
 function casesIndex(): Case[] {
   const cases = caseDirs().map((dir) => {
@@ -152,6 +166,7 @@ function unlinkedData(): Plugin {
     "cases.json": casesIndex(),
     "queries.json": queriesIndex(),
     "landing.json": landingData(),
+    "traces.json": tracesIndex(),
     "swanson-summary.json": existsSync(swansonSummary) ? readJson(swansonSummary) : { cases: [] },
   });
   return {
@@ -172,12 +187,13 @@ function unlinkedData(): Plugin {
         const file =
           rel.startsWith("snapshots/") ? join(snapshotsDir, rel.slice("snapshots/".length))
           : rel.startsWith("queries/") ? join(queriesDir, rel.slice("queries/".length))
+          : rel.startsWith("traces/") ? join(tracesDir, rel.slice("traces/".length))
           : rel === "eval/scoreboard.json" ? scoreboard
           : rel === "mesh-categories.json" ? meshCategories
           : rel.startsWith("img/") ? join(imagesDir, rel.slice("img/".length))
           : null;
         if (file && !file.includes("..") && existsSync(file)) {
-          const type = file.endsWith(".json") ? "application/json" : file.endsWith(".webp") ? "image/webp" : "text/plain; charset=utf-8";
+          const type = file.endsWith(".json") || file.endsWith(".jsonl") ? "application/json" : file.endsWith(".webp") ? "image/webp" : "text/plain; charset=utf-8";
           res.setHeader("Content-Type", type);
           return res.end(readFileSync(file));
         }
@@ -192,13 +208,20 @@ function unlinkedData(): Plugin {
           if (existsSync(src)) cpSync(src, join(outDir, "snapshots", dir, f));
         }
       }
+      for (const slug of traceDirs()) {
+        mkdirSync(join(outDir, "traces", slug), { recursive: true });
+        for (const f of TRACE_FILES) {
+          const src = join(tracesDir, slug, f);
+          if (existsSync(src)) cpSync(src, join(outDir, "traces", slug, f));
+        }
+      }
       mkdirSync(join(outDir, "queries"), { recursive: true });
       for (const n of cypherNames(queriesDir)) cpSync(join(queriesDir, `${n}.cypher`), join(outDir, "queries", `${n}.cypher`));
       mkdirSync(join(outDir, "eval"), { recursive: true });
       cpSync(scoreboard, join(outDir, "eval", "scoreboard.json"));
       if (existsSync(meshCategories)) cpSync(meshCategories, join(outDir, "mesh-categories.json")); // live mode only, loaded lazily
       mkdirSync(join(outDir, "img"), { recursive: true });
-      for (const f of readdirSync(imagesDir).filter((f) => f.startsWith("b-") && f.endsWith(".webp"))) cpSync(join(imagesDir, f), join(outDir, "img", f));
+      for (const f of readdirSync(imagesDir).filter((f) => (f.startsWith("b-") || f.startsWith("r-")) && f.endsWith(".webp"))) cpSync(join(imagesDir, f), join(outDir, "img", f));
       for (const [name, value] of Object.entries(generated())) writeFileSync(join(outDir, name), JSON.stringify(value));
     },
   };
@@ -212,7 +235,7 @@ export default defineConfig({
     target: "es2022",
     outDir: "dist",
     emptyOutDir: true,
-    rollupOptions: { input: { landing: join(web, "index.html"), app: join(web, "app", "index.html") } },
+    rollupOptions: { input: { landing: join(web, "index.html"), app: join(web, "app", "index.html"), ask: join(web, "ask", "index.html") } },
   },
   plugins: [unlinkedData()],
 });
