@@ -6,7 +6,7 @@
 
 **Live demo, no install, no key for the examples: https://solanathouu.github.io/unlinked/** · [demo video](docs/video/unlinked.mp4) · [full evaluation report](eval/results/REPORT.md)
 
-[![The home page after the fish oil question: five agents in the left column, the 3D graph of 3,984 works with the bridges the analyst found, the Cypher log, and the answer with four verified leads](docs/img/ask-answer.jpg)](https://solanathouu.github.io/unlinked/)
+[![The home page after an example question: the five agents in the left column, the 3D graph of the fetched works with the bridges the analyst found, the Cypher log, and the answer with its leads](docs/img/ask-answer.jpg)](https://solanathouu.github.io/unlinked/)
 
 **Relate features used**
 
@@ -19,8 +19,8 @@
 
 ## Try it
 
-1. **Open https://solanathouu.github.io/unlinked/ and click "Could fish oil help people with Raynaud's syndrome?"** Without a key this replays a recorded run; every Cypher query is executed again on the replayed store and every sentence is verified again, so the numbers on screen come from the graph in your tab. Measured on the deployed site: first works on the graph 3.8 s after the click, the answer at 21.9 s ([docs/run-times.md](docs/run-times.md)).
-2. **Ask your own question**: press **Your key**, paste an Anthropic API key, type any question and press Ask. The agents run live from your tab.
+1. **Open https://solanathouu.github.io/unlinked/ and click "As of 1985, could fish oil help people with Raynaud's syndrome?"** The agents read the two literatures only as they stood at the end of 1985, when no paper had yet linked them. Without a key this replays a recorded run; every Cypher query is executed again on the replayed store and every sentence is replayed again, so the numbers on screen come from the graph in your tab.
+2. **Ask your own question**: press **Your key**, paste an Anthropic API key, type any question and press Ask. The agents run live from your tab. Without a key, type two topics joined by "and" (for example "as of 1985, fish oil and Raynaud"): no planner, the analyst keeps the top-ranked bridges and the sentences come from a template, still replayed.
 3. **One command** (Node >= 22.18, no build step, no key): `npx -y github:solanathouu/unlinked swanson raynaud-fish-oil` replays Swanson's case on the committed snapshot (14.7 s measured with an empty npm cache).
 4. **MCP in Claude Code** (needs the [Relate CLI 1.6.0](https://github.com/relatedb/relate/releases/tag/v1.6.0)): `npx -y github:solanathouu/unlinked mcp raynaud-fish-oil` builds the store and prints the exact `claude mcp add unlinked -- relate serve --mcp stdio --database "<path>" --read-only` line. Guide: [docs/mcp.md](docs/mcp.md); skill: [.claude/skills/unlinked/SKILL.md](.claude/skills/unlinked/SKILL.md).
 
@@ -29,6 +29,7 @@
 | You want | Key needed | What happens |
 |---|---|---|
 | The two example questions | none | Recorded runs, replayed: no call to OpenAlex or Anthropic; queries and verification run again in your tab. |
+| Two topics joined by "and" | none | Live from OpenAlex, no LLM: the top-ranked bridges, template sentences, replayed. Subject to OpenAlex's allowance without a key. |
 | Any other question | your Anthropic key | The planner, the analyst's choice and the writer call `claude-haiku-5-5` from your tab. |
 | More than a few live questions a day, a bigger sample | your OpenAlex key (optional, free at openalex.org) | Without it OpenAlex allows a few live runs a day per connection (a jury sharing one network shares that allowance) and the sample is 1,000 works per literature; with it, 4,000. |
 
@@ -40,7 +41,7 @@ Every step on screen is a real tool call, emitted as it happens ([`core/agents.t
 
 | Agent | Does | Tool |
 |---|---|---|
-| Planner | turns the question into 2 to 4 literatures and OpenAlex searches | `claude-haiku-5-5`, structured JSON |
+| Planner | names the literatures the question is about, usually two (subject and target), never a mechanism that could connect them: that would give the answer away; reads "as of <year>" as a dated MeSH graph; declines questions the literature cannot answer | `claude-haiku-5-5`, structured JSON |
 | Researcher | fetches each literature (a seeded random sample), builds one Relate store with the pipeline's own term, co-occurrence and ranking rules | OpenAlex from the tab, [`core/multi-snapshot.ts`](core/multi-snapshot.ts), Relate WASM |
 | Analyst | runs `closed-discovery` on every pair of literatures, sets aside bridges that only restate an end, picks the bridges that answer the question, then `edge-evidence` for each | named Cypher on Relate; `claude-haiku-5-5` with tools, which can only select bridges a query returned |
 | Writer | two sentences per lead: what the graph shows about the two literatures (already studied together in N works, or never in the sample), then the evidence | `claude-haiku-5-5`, structured JSON citing path ids |
@@ -50,7 +51,7 @@ The 3D view draws one dot per fetched work in the ink of its literature, lights 
 
 **Recorded runs are replays, not videos.** `node scripts/record-trace.ts <slug> "<question>"` runs the agents in Node and saves every event and the store rows to `data/traces/<slug>/`. On the site the store is rebuilt from those rows, each recorded query is run again (its rows on screen come from that replay) and the critic re-verifies the recorded sentences. `core/agents.test.ts` checks, in CI, that replayed rows and verdicts equal the recorded ones.
 
-**Stress test, 12 questions** ([`eval/results/agents-stress.json`](eval/results/agents-stress.json), `node scripts/stress-agents.ts`): 8 regular questions in medicine, engineering, environment and computing, and 4 edge cases (a bare topic, a question in French, a question that is not scientific, two unrelated fields). Final run: 12 of 12 answered, 96 of 98 sentences verified, 0.04667 USD of Claude. The two struck sentences: one stated a path's counts next to another lead's bridge, one named a concept ("fatty acids") that is not on its cited path; both stay on screen, struck. The list was written before the first run, and the earlier runs found four bugs, each fixed with a test: two literatures resolving to the same concept stopped a run, bridges that only restated an end, a literature represented by its most frequent label instead of its own words ("estrogen" as Breast Neoplasms), and digits in a concept name read as a number ("Caspase 3"). So these 12 questions are not held out: they are the questions we debugged on. Answers are checked against the graph, not against ground truth.
+**Stress test, 12 questions** ([`eval/results/agents-stress.json`](eval/results/agents-stress.json), `node scripts/stress-agents.ts`): 8 regular questions in medicine, engineering, environment and computing, and 4 edge cases (a bare topic, a question in French, a question that is not scientific, two unrelated fields). Final run, after an independent review found that our first planner added mechanism literatures (for fish oil and Raynaud, "blood viscosity", which is Swanson's bridge) and so gave the answer away: 10 answered, 2 declined (the bare topic "fish oil", and "What is the meaning of life?"), 60 of 60 sentences replayed, 0.02156 USD of Claude. With only the fields the question names, the bridges are more often broad processes (Oxidative Stress, Signal Transduction, Inflammation) than specific mechanisms: that is what the graph supports without help. The earlier runs found five bugs, each fixed with a test: two literatures resolving to the same concept stopped a run, bridges that only restated an end, a literature represented by its most frequent label instead of its own words ("estrogen" as Breast Neoplasms), digits in a concept name read as a number ("Caspase 3"), and four leads for a writer limited to six sentences. So these 12 questions are not held out: they are the questions we debugged on. Answers are checked against the graph, not against ground truth.
 
 **Who it is for.**
 - **R&D scouting:** which mechanism links my field to an application nobody has tried?
@@ -59,14 +60,14 @@ The 3D view draws one dot per fetched work in the ink of its literature, lights 
 
 Each lead comes with its counts and the papers behind each edge, so the reader can judge it.
 
-**Medicine first.** The fish oil example is the domain we measured. The data centers example is the same method outside medicine, on OpenAlex keywords instead of MeSH, and is not measured.
+**Medicine first.** The fish oil example is the domain we measured, asked as of 1985 so that the two literatures had never met. The data centers example is the same method outside medicine, on OpenAlex keywords instead of MeSH, and is not measured.
 
 ## What it showed on Swanson's cases
 
 In 1986 Don Swanson noticed that papers on Raynaud's disease reported high blood viscosity and platelet aggregation, while separate papers on fish oil reported that it lowers both. Nobody had linked the two literatures (Swanson, Perspect Biol Med 1986); a double-blind trial followed in 1989 (DiGiacomo, Kremer and Shah, Am J Med). That is the A, B, C model of literature-based discovery: A and C never meet, but share bridges B.
 
 - **Closed discovery works on the development case.** As of 31 Dec 1985, Blood Viscosity is the number 2 bridge between Raynaud Disease and Fish Oils (38 papers with Raynaud, 2 with fish oil) and Platelet Aggregation number 10: recall at 10 of Swanson's three bridges is 0.667, against 0.333 for the count baseline and 0.208 for a random ranking.
-- **The agents find the same bridges today.** Asked "Could fish oil help people with Raynaud's syndrome?", the analyst picks Platelet Aggregation, Thromboxanes and Erythrocyte Deformability from the ranked bridges, with 8 of 8 sentences verified (the recorded run on the site).
+- **The agents, as of 1985.** Asked "As of 1985, could fish oil help people with Raynaud's syndrome?", the planner names only the two literatures, which no paper of the sample co-mentions by the end of 1985; the analyst proposes Epoprostenol, Prostaglandins and Platelet Aggregation (one of Swanson's three bridges), 6 of 6 sentences replayed (the recorded run on the site). Blood Viscosity, Swanson's main bridge, is ranked 3rd by `closed-discovery` in that run, visible in the Cypher log, but the analyst did not pick it.
 - **The model score rose before the discovery**: 0.052 in 1981, 0.129 in 1985 (90% interval 0.098 to 0.170). That era model was trained on another literature and calibrated on its own 1975 to 1980 test (predicted over observed 1.18), and our transfer test shows probabilities do not carry across corpora: read it as a score. The app at [`/app/`](https://solanathouu.github.io/unlinked/app/?case=raynaud-fish-oil&year=1985) plays the years from 1985 to 1989; [`/story/`](https://solanathouu.github.io/unlinked/story/) prints the two literatures year by year.
 
 Failures, said plainly:
@@ -216,7 +217,7 @@ npm run dev
 - The agents' answers to free questions are not measured against ground truth; the critic checks that each sentence matches the graph, not that the lead is right. Outside medicine (OpenAlex keywords), nothing is measured.
 - Without an OpenAlex key, a visitor gets a few live questions a day per connection, on a sample of 1,000 works per literature.
 - Terms are MeSH descriptors, OpenAlex keywords and title phrases, not full text; a new co-mention can be an indexing change.
-- The planner can pick literatures a human would not; the answer shows which ones it used, with their counts.
+- The planner can pick literatures a human would not; the answer shows which ones it used, with their counts. The analyst's choice is an LLM judgment over the ranked bridges and can skip a top-ranked one (Blood Viscosity in the 1985 run).
 
 ## AI tools used
 

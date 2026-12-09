@@ -58,13 +58,13 @@ if (only === null) {
   const ok = results.filter((r) => r.ok);
   const sum = (k: string) => ok.reduce((s, r: any) => s + r[k], 0);
   const out = {
-    about: "Stress test of the five agents on 12 questions (8 regular, 4 edge cases). Each ran once, live, as of the current year. Failures are kept.",
+    about: "Stress test of the five agents on 12 questions (8 regular, 4 edge cases). Each ran once, live, as of the current year. Failures are kept; a question the planner declines counts as declined, not answered.",
     command: "node scripts/stress-agents.ts", model: "claude-haiku-5-5", run_at: new Date().toISOString(),
-    answered: ok.length, questions: results.length,
+    answered: ok.length, declined: results.filter((r: any) => /^The planner declined/.test(r.error ?? "")).length, questions: results.length,
     sentences: sum("sentences"), verified: sum("verified"),
     llm_cost_usd: Math.round(ok.reduce((s, r: any) => s + (r.llm_cost_usd ?? 0), 0) * 1e5) / 1e5,
     results,
   };
   writeFileSync(`${ROOT}eval/results/agents-stress.json`, JSON.stringify(out, null, 2) + "\n");
-  console.log(`\n${out.answered}/${out.questions} answered; ${out.verified}/${out.sentences} sentences verified; LLM ${out.llm_cost_usd} USD`);
+  console.log(`\n${out.answered}/${out.questions} answered, ${out.declined} declined; ${out.verified}/${out.sentences} sentences verified; LLM ${out.llm_cost_usd} USD`);
 }

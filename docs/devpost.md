@@ -27,7 +27,7 @@ Most question-answering tools over papers retrieve similar text and summarize it
 
 Unlinked finds hidden connections between scientific fields that never cite each other. You ask a question; five agents work in view:
 
-- **Planner** turns the question into 2 to 4 literatures (Claude Haiku, structured JSON).
+- **Planner** names the literatures the question is about, usually two, and never a mechanism that could connect them, which would give the answer away (Claude Haiku, structured JSON). "As of 1985" gets a graph frozen at that year.
 - **Researcher** fetches each literature from OpenAlex, from your tab, and builds one Relate graph with the pipeline's own rules: concepts, dated co-occurrences, ranked bridges. A 3D graph grows as the works arrive, one dot per paper, one ink per literature.
 - **Analyst** runs named Cypher queries on Relate for every pair of literatures, each shown with its parameters, row count and time, then picks the bridges that answer the question (it can only pick bridges a query returned). The paths light up in 3D.
 - **Writer** writes two sentences per lead, each citing its path.
@@ -38,7 +38,7 @@ The answer lists 3 to 5 leads with their path, counts and "Show the Cypher"; cli
 The proof is in medicine. Given two topics, it finds Swanson's bridges on its own, and on a frozen 2015 benchmark it beats the standard baselines:
 
 - With the literature frozen at the end of 1985, Blood Viscosity is the number 2 bridge between Raynaud's disease and fish oil and Platelet Aggregation number 10: recall at 10 of Swanson's three bridges is 0.667, against 0.333 for a count baseline.
-- Asked today "Could fish oil help people with Raynaud's syndrome?", the agents pick Platelet Aggregation, Thromboxanes and Erythrocyte Deformability, 8 of 8 sentences verified.
+- Asked "As of 1985, could fish oil help people with Raynaud's syndrome?", the agents read only what was printed by the end of 1985, when no paper of the sample co-mentions the two; they propose Epoprostenol, Prostaglandins and Platelet Aggregation (one of Swanson's bridges), 6 of 6 sentences replayed. They do not pick Blood Viscosity, which the query ranks 3rd.
 - On a temporal benchmark (70,285 headache and pain papers frozen at the end of 2014, which never-linked pairs get co-mentioned in 2015 to 2019), ROC AUC 0.946 against 0.886 for preferential attachment.
 
 What it did not do, said plainly: on three held-out Swanson cases median recall at 10 is 0.182 (count baseline 0.091), below the 0.25 bar we set before the test; starting from Raynaud alone, fish oil is out of reach (0 papers in the open corpus by 1985), which is why the agents ask for the literatures; on popularity-matched pairs, plain vector similarity beats us (0.794 vs 0.737). Outside medicine (the data centers example) the same method runs on OpenAlex keywords and is not measured.
@@ -59,7 +59,8 @@ Who it is for: R&D scouting (which mechanism links my field to an application no
 ## Challenges we ran into
 
 - Our first method failed. Gate G1 v1 asked for Swanson's 3 bridges in the top 10 on the fish oil case; we got 2. We froze that result, wrote a v2 protocol before running it, and ran it unchanged on held-out cases. The held-out gate passed with two cases (0.341 against 0.295), then failed when the third came in (0.182). We kept the bar and report the failure.
-- Stress-testing the agents on 12 hard questions (4 of them edge cases) broke them, and each break became a fix with a test (final run: 12 of 12 answered, 96 of 98 sentences verified): two literatures resolving to the same concept stopped a run; some bridges only restated one end ("thermal runaway propagation" for "thermal runaway"); "estrogen" was represented by its most frequent label, Breast Neoplasms; the critic read the "3" of "Caspase 3" as an invented number.
+- Stress-testing the agents on 12 hard questions (4 of them edge cases) broke them, and each break became a fix with a test (final run: 10 answered, 2 declined, 60 of 60 sentences replayed): two literatures resolving to the same concept stopped a run; some bridges only restated one end ("thermal runaway propagation" for "thermal runaway"); "estrogen" was represented by its most frequent label, Breast Neoplasms; the critic read the "3" of "Caspase 3" as an invented number.
+- An independent review caught our first planner giving the answer away: for fish oil and Raynaud it added "blood viscosity" as a literature, which is Swanson's bridge. The planner now names only the fields of the question; the bridges it finds are broader, and that is what the graph supports.
 - Honest wording: the first answers called every lead a hypothesis even when the graph showed the two literatures already studied together. The writer now states what the graph shows (already studied together in N works, or never in the sample) before the lead.
 - Preferential attachment is a brutal baseline (ROC AUC 0.886 alone), and on the hard set vector similarity wins. We report both.
 - Time leakage: OpenAlex keywords are assigned today by a classifier, so the dated Swanson replays use only MeSH descriptors and title words; keywords are allowed only for present-day questions.
