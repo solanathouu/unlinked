@@ -133,7 +133,12 @@ if (take === "live") {
   await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
   await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
   const on = (i) => `/now|done/.test([...document.querySelectorAll('#agents .ag')][${i}]?.className || '')`;
-  for (const [i, n] of [[1, "researcher_on"], [2, "analyst_on"], [3, "writer_on"], [4, "critic_on"]]) { if (await until(on(i), 180000)) mark(n); }
+  const failed = `/limits live runs|run stopped|failed|error/i.test(document.getElementById('answer')?.textContent || '')`;
+  for (const [i, n] of [[1, "researcher_on"], [2, "analyst_on"], [3, "writer_on"], [4, "critic_on"]]) {
+    if (!(await until(`${on(i)} || ${failed}`, 120000))) break;
+    if (await ev(failed)) { mark("failed"); break; }
+    mark(n);
+  }
   if (await until(`document.querySelectorAll('.lead').length > 0 || /declin|error/i.test(document.getElementById('answer')?.textContent || '')`, 120000)) mark("answer");
   await sleep(6000);
   const info = await ev(`({ tag: document.getElementById('tag')?.textContent, leads: document.querySelectorAll('.lead').length, cost: document.querySelector('#answer .cost')?.textContent, head: document.querySelector('#answer h2')?.textContent })`);

@@ -196,7 +196,7 @@ function build() {
     ];
   DRUMS = [[B(3), B(37)], [B(39), B(59)]];
   // sound: tape stop 0.3 s of silence before the drop; effects on the cuts and camera moves
-  window.MIX = { stopAt: B(3) - .64, dropAt: B(3), end: 1e9 };
+  window.MIX = { stopAt: B(3) - .64, dropAt: B(3), breakFrom: B(37), breakTo: B(39), end: 1e9 };
   window.SFX = [
     { k: 'rewind', t: B(2) + .02, t1: B(3) - .6 },
     { k: 'key', t: B(3) },

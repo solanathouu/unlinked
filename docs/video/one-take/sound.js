@@ -16,12 +16,21 @@ async function buildAudio() {
   const mus = ac.createGain(); mus.connect(master);
   // part 1: the teaser, then a tape stop (playback rate and level fall together), then silence until the drop
   const a = ac.createBufferSource(); a.buffer = track;
-  const ga = ac.createGain(); a.connect(ga); ga.connect(mus);
+  const la = ac.createBiquadFilter(); la.type = 'lowpass'; la.Q.value = 1.1;
+  la.frequency.setValueAtTime(500, 0); la.frequency.exponentialRampToValueAtTime(1600, M.stopAt);
+  const ga = ac.createGain(); a.connect(la); la.connect(ga); ga.connect(mus);
   a.playbackRate.setValueAtTime(1, M.stopAt); a.playbackRate.exponentialRampToValueAtTime(.08, M.stopAt + .32);
   ga.gain.setValueAtTime(1, M.stopAt); ga.gain.linearRampToValueAtTime(0, M.stopAt + .34);
   a.start(0, 0); a.stop(M.stopAt + .36);
   // part 2: from the drop on, the track at its own time
-  const b = ac.createBufferSource(); b.buffer = track; b.connect(mus);
+  // the break: the same bars through a low-pass that closes, then opens again on the last beat before the return
+  const b = ac.createBufferSource(); b.buffer = track;
+  const lb = ac.createBiquadFilter(); lb.type = 'lowpass'; lb.Q.value = 1.2; lb.frequency.value = 20000;
+  lb.frequency.setValueAtTime(20000, M.breakFrom); lb.frequency.exponentialRampToValueAtTime(420, M.breakFrom + .35);
+  lb.frequency.setValueAtTime(420, M.breakTo - 60 / 132); lb.frequency.exponentialRampToValueAtTime(18000, M.breakTo - .02);
+  const gb = ac.createGain(); gb.gain.setValueAtTime(1, M.breakFrom); gb.gain.linearRampToValueAtTime(.8, M.breakFrom + .35);
+  gb.gain.setValueAtTime(.8, M.breakTo - .3); gb.gain.linearRampToValueAtTime(1, M.breakTo);
+  b.connect(lb); lb.connect(gb); gb.connect(mus);
   b.start(M.dropAt, M.dropAt);
   // the end: the track's last hit and its tail, then nothing (never cut inside a note)
   mus.gain.setValueAtTime(1, M.end - .25); mus.gain.linearRampToValueAtTime(0, M.end);
