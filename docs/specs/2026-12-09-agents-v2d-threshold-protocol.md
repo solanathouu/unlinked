@@ -29,3 +29,7 @@ Written and committed before any of the runs it governs. It follows the audit's 
 ## Cost guard
 
 Claude: about 0.003 USD per run, 24 runs, under 0.10 USD. OpenAlex: the keys of `.env`, about 20 calls per run. A failed run is reported as failed, not retried.
+
+## Run log
+
+- 2026-12-09, about 17:00 Paris: first attempt stopped by OpenAlex, both keys of `.env` at their daily budget (`OpenAlex HTTP 429 (daily_budget)`): 1 of 12 Swanson runs and 0 of 12 stress questions completed. The failure is the data source's quota, not the method, so the attempt is void as a whole (its partial output was not kept) and the whole protocol runs again, unchanged, after the budgets reset (midnight UTC). Nothing in this protocol was changed after that attempt.
