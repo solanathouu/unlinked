@@ -139,7 +139,7 @@ RETURN cn, aa,
   COUNT { (c)-[r:CO_OCCURS]-() WHERE r.first_year <= $year } AS pa
 ```
 
-The benchmark computes its features in TypeScript, then `npm run eval` loads the co-occurrence graph (4,875 terms, 440,497 `CO_OCCURS` edges with their `years` lists) into a Relate 1.6.0 store in 7.5 s and recomputes the features in Cypher for 200 test pairs in 8.7 s: **0 mismatches**, largest Adamic-Adar difference 4.97e-14 (`eval/results/REPORT.md`, "It really runs on Relate").
+The benchmark computes its features in TypeScript, then `npm run eval` loads the co-occurrence graph (4,875 terms, 440,497 `CO_OCCURS` edges with their `years` lists) into a Relate 1.6.0 store in 7.8 s and recomputes the features in Cypher for 200 test pairs in 8.8 s: **0 mismatches**, largest Adamic-Adar difference 4.97e-14 (`eval/results/REPORT.md`, "It really runs on Relate").
 
 ### Vector + full-text hybrid search, fused in one query
 
