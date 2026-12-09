@@ -19,6 +19,7 @@ const SOURCES = [
   "eval/results/scoreboard.json",
   "eval/results/brief-g4.json",
   "eval/results/agents-stress.json",
+  "eval/results/agents-swanson.json",
   "data/swanson-v2-summary.json",
   "data/snapshots/raynaud-fish-oil/replay.json",
   "data/snapshots/raynaud-fish-oil/manifest.json",

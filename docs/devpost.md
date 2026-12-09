@@ -61,6 +61,7 @@ Who it is for: R&D scouting (which mechanism links my field to an application no
 - Our first method failed. Gate G1 v1 asked for Swanson's 3 bridges in the top 10 on the fish oil case; we got 2. We froze that result, wrote a v2 protocol before running it, and ran it unchanged on held-out cases. The held-out gate passed with two cases (0.341 against 0.295), then failed when the third came in (0.182). We kept the bar and report the failure.
 - Stress-testing the agents on 12 hard questions (4 of them edge cases) broke them, and each break became a fix with a test (final run: 10 answered, 2 declined, 60 of 60 sentences replayed): two literatures resolving to the same concept stopped a run; some bridges only restated one end ("thermal runaway propagation" for "thermal runaway"); "estrogen" was represented by its most frequent label, Breast Neoplasms; the critic read the "3" of "Caspase 3" as an invented number.
 - An independent review caught our first planner giving the answer away: for fish oil and Raynaud it added "blood viscosity" as a literature, which is Swanson's bridge. The planner now names only the fields of the question; the bridges it finds are broader, and that is what the graph supports.
+- We measured the agents against history, with a protocol committed first: on Swanson's four cases (12 live runs), a published bridge is among the leads in 7 runs with the LLM analyst and in 9 with the plain top-ranked bridges. The LLM's choice costs recall there (for fish oil and Raynaud it skipped Blood Viscosity, ranked 3rd, in 2 of 3 runs), so the keyless path keeps the ranking as is and the README says so.
 - Honest wording: the first answers called every lead a hypothesis even when the graph showed the two literatures already studied together. The writer now states what the graph shows (already studied together in N works, or never in the sample) before the lead.
 - Preferential attachment is a brutal baseline (ROC AUC 0.886 alone), and on the hard set vector similarity wins. We report both.
 - Time leakage: OpenAlex keywords are assigned today by a classifier, so the dated Swanson replays use only MeSH descriptors and title words; keywords are allowed only for present-day questions.
@@ -81,7 +82,7 @@ Who it is for: R&D scouting (which mechanism links my field to an application no
 
 ## What's next
 
-- Measure the agents' answers: a question set with known later discoveries, graph agents against vector retrieval alone, scored on supported claims.
+- Measure the agents on more than Swanson's four cases: a question set with known later discoveries, graph agents against vector retrieval alone, scored on supported claims; and make the analyst at least as good as the plain ranking.
 - More held-out Swanson cases.
 - Use the vector similarity that beats us on the hard set as a feature, under a new pre-registered protocol.
 
