@@ -1,14 +1,16 @@
 # Unlinked
 
-**Unlinked finds hidden connections between scientific fields that never cite each other.** Ask a question; five agents split it into literatures, fetch them from OpenAlex, build a Relate graph in your browser, query it in Cypher, and answer with leads whose every sentence is replayed in the graph.
+**Ask a question across the scientific literature.** Five agents fetch the papers from OpenAlex, build a Relate graph in your browser, query it with named Cypher, and answer with leads (concepts that bridge two fields) whose every sentence is replayed in the graph.
 
-**The proof is in medicine. Given fish oil and Raynaud's disease as printed by 1985, it ranks Swanson's bridges 2nd and 10th; on a frozen 2015 benchmark it beats the standard baselines; on three held-out cases it falls short of the bar we set.**
-
-**In 30 seconds.** Open the live demo and click an example: five agents split the question into two literatures, build a Relate graph of them in your tab, rank the bridge concepts with named Cypher, and answer with leads whose every sentence is replayed against the graph. No install, no key. Everything below says what was measured, how, and where it failed.
-
-**Live demo, no install, no key for the examples: https://solanathouu.github.io/unlinked/** · [demo video](https://solanathouu.github.io/unlinked/video/unlinked.mp4) · [full evaluation report](eval/results/REPORT.md)
+**Live demo, no install, no key: https://solanathouu.github.io/unlinked/** · [demo video](https://solanathouu.github.io/unlinked/video/unlinked.mp4) · [full evaluation report](eval/results/REPORT.md)
 
 [![The home page after an example question: the five agents in the left column, the 3D graph of the fetched works with the bridges the analyst found, the Cypher log, and the answer with its leads](docs/img/ask-answer.jpg)](https://solanathouu.github.io/unlinked/)
+
+| What we measured | Result |
+|---|---|
+| Swanson's fish oil and Raynaud discovery, the literature frozen at the end of 1985 | his bridges ranked 2nd (Blood Viscosity) and 10th (Platelet Aggregation) |
+| Frozen 2015 benchmark, 70,285 headache and pain papers: which never-linked pairs of concepts are first printed together in 2015 to 2019 | ROC AUC 0.946, against 0.886 for preferential attachment |
+| Three held-out Swanson cases | median recall at 10 of 0.182: above raw counts (0.091), below the 0.25 bar we set before the test |
 
 **Relate features used**
 
@@ -21,10 +23,14 @@
 
 ## Try it
 
-1. **Open https://solanathouu.github.io/unlinked/ and click "As of 1985, could fish oil help people with Raynaud's syndrome?"** The agents read the two literatures only as they stood at the end of 1985, when no paper had yet linked them. Without a key this replays a recorded run; every Cypher query is executed again on the replayed store and every sentence is replayed again, so the numbers on screen come from the graph in your tab. Measured on the deployed site in a fresh browser profile: first works on the graph 3.4 s after the click, the answer at 16.0 s on a first visit, 12.3 s on a repeat visit ([docs/run-times.md](docs/run-times.md)). Two more examples replay the same way: magnesium and migraine as of 1987 (Swanson's second case, held out) and data centers today (outside medicine, not measured). Under each answer, the page lists what `closed-discovery` ranked first next to the bridges the analyst picked.
-2. **Ask your own question**: press **Your key**, paste an Anthropic API key, type any question and press Ask. The agents run live from your tab. Without a key, type two topics joined by "and" (for example "as of 1985, fish oil and Raynaud"): no planner, the analyst keeps the top-ranked bridges and the sentences come from a template, still replayed. Without an OpenAlex key this depends on OpenAlex's keyless allowance, shared by everyone on your network: if it answers 429, paste a free OpenAlex key in the same panel or replay an example.
-3. **One command** (Node >= 22.18, no build step, no key): `npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz swanson raynaud-fish-oil` replays Swanson's case on the committed snapshot (13.0 s measured with an empty npm cache, 1.8 s the next time). The archive URL makes npm download one tarball; the shorter `github:solanathouu/unlinked` also works but makes npm clone the repository with git, about 60 s.
-4. **MCP in Claude Code** (needs the [Relate CLI 1.6.0](https://github.com/relatedb/relate/releases/tag/v1.6.0): one binary, for example on an Apple silicon Mac `curl -fsSL -o relate https://github.com/relatedb/relate/releases/download/v1.6.0/relate-darwin-arm64 && chmod +x relate`, then put it on your PATH; the release also has `relate-darwin-amd64`, `relate-linux-amd64`, `relate-linux-arm64`, `relate-windows-amd64.exe` and `SHA256SUMS`): `npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz mcp raynaud-fish-oil` builds the store, copies it into the current folder (`unlinked-raynaud-fish-oil.rl`, out of npm's cache) and prints the exact `claude mcp add unlinked -- relate serve --mcp stdio --database "<path>" --read-only` line. Guide: [docs/mcp.md](docs/mcp.md); skill: [.claude/skills/unlinked/SKILL.md](.claude/skills/unlinked/SKILL.md).
+- **In the browser:** open the demo and click an example. Without a key it replays a recorded run: every Cypher query runs again in your tab and every sentence is checked again. With your Anthropic key (**Your key**), ask anything.
+- **One command** (Node >= 22.18, no key):
+  ```bash
+  npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz swanson raynaud-fish-oil
+  ```
+- **MCP in Claude Code:** `npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz mcp raynaud-fish-oil` prints the `claude mcp add` line for a read-only Relate server ([docs/mcp.md](docs/mcp.md)).
+
+Everything below says what was measured, how, and where it failed.
 
 ### Keys: what needs what
 
@@ -36,6 +42,13 @@
 | More than a few live questions a day, a bigger sample | your OpenAlex key (optional, free at openalex.org) | Without it OpenAlex allows a few live runs a day per connection (a jury sharing one network shares that allowance) and the sample is 1,000 works per literature; with it, 4,000. |
 
 Both keys go in the **Your key** panel. They stay in your browser (`localStorage`) and are sent only to `api.anthropic.com` and `api.openalex.org`, from your tab, never to this site. **Forget my keys** erases them.
+
+### Try it, in detail
+
+1. **Open https://solanathouu.github.io/unlinked/ and click "As of 1985, could fish oil help people with Raynaud's syndrome?"** The agents read the two literatures only as they stood at the end of 1985, when no paper had yet linked them. Without a key this replays a recorded run; every Cypher query is executed again on the replayed store and every sentence is replayed again, so the numbers on screen come from the graph in your tab. Measured on the deployed site in a fresh browser profile: first works on the graph 3.4 s after the click, the answer at 16.0 s on a first visit, 12.3 s on a repeat visit ([docs/run-times.md](docs/run-times.md)). Two more examples replay the same way: magnesium and migraine as of 1987 (Swanson's second case, held out) and data centers today (outside medicine, not measured). Under each answer, the page lists what `closed-discovery` ranked first next to the bridges the analyst picked.
+2. **Ask your own question**: press **Your key**, paste an Anthropic API key, type any question and press Ask. The agents run live from your tab. Without a key, type two topics joined by "and" (for example "as of 1985, fish oil and Raynaud"): no planner, the analyst keeps the top-ranked bridges and the sentences come from a template, still replayed. Without an OpenAlex key this depends on OpenAlex's keyless allowance, shared by everyone on your network: if it answers 429, paste a free OpenAlex key in the same panel or replay an example.
+3. **One command** (Node >= 22.18, no build step, no key): `npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz swanson raynaud-fish-oil` replays Swanson's case on the committed snapshot (13.0 s measured with an empty npm cache, 1.8 s the next time). The archive URL makes npm download one tarball; the shorter `github:solanathouu/unlinked` also works but makes npm clone the repository with git, about 60 s.
+4. **MCP in Claude Code** (needs the [Relate CLI 1.6.0](https://github.com/relatedb/relate/releases/tag/v1.6.0): one binary, for example on an Apple silicon Mac `curl -fsSL -o relate https://github.com/relatedb/relate/releases/download/v1.6.0/relate-darwin-arm64 && chmod +x relate`, then put it on your PATH; the release also has `relate-darwin-amd64`, `relate-linux-amd64`, `relate-linux-arm64`, `relate-windows-amd64.exe` and `SHA256SUMS`): `npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz mcp raynaud-fish-oil` builds the store, copies it into the current folder (`unlinked-raynaud-fish-oil.rl`, out of npm's cache) and prints the exact `claude mcp add unlinked -- relate serve --mcp stdio --database "<path>" --read-only` line. Guide: [docs/mcp.md](docs/mcp.md); skill: [.claude/skills/unlinked/SKILL.md](.claude/skills/unlinked/SKILL.md).
 
 ## What happens when you ask
 
