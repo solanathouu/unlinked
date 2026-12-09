@@ -1,72 +1,94 @@
 # Unlinked
 
-**Hidden bridges between scientific literatures that never cite each other, found on a Relate graph you can rewind to any year. Frozen at 1985, it ranks the blood viscosity bridge Don Swanson used to link fish oil to Raynaud's disease, four years before the trial.**
+**Unlinked finds hidden connections between scientific fields that never cite each other.** Ask a question; five agents split it into literatures, fetch them from OpenAlex, build a Relate graph in your browser, query it in Cypher, and answer with leads whose every sentence is replayed in the graph.
 
-**Live demo, no install, no key: https://solanathouu.github.io/unlinked/** · [open the app on 1985](https://solanathouu.github.io/unlinked/app/?case=raynaud-fish-oil&year=1985) · [full evaluation report](eval/results/REPORT.md)
+**The proof is in medicine. Given two topics, it finds Swanson's bridges on its own, and on a frozen 2015 benchmark it beats the standard baselines.**
 
-**Demo video (1:54, no sound, captions):** [docs/video/unlinked.mp4](docs/video/unlinked.mp4), real screen capture of the live site and the terminal ([how it was made](docs/video/README.md)).
+**Live demo, no install, no key for the examples: https://solanathouu.github.io/unlinked/** · [demo video](docs/video/unlinked.mp4) · [full evaluation report](eval/results/REPORT.md)
 
-[![The app as of 31 Dec 1985: Raynaud Disease (A) and Fish Oils (C), ranked bridges, the papers behind each edge, the model score with its interval, the time machine](docs/img/app-1985.jpg)](https://solanathouu.github.io/unlinked/app/?case=raynaud-fish-oil&year=1985)
+[![The home page after the fish oil question: five agents in the left column, the 3D graph of 3,984 works with the bridges the analyst found, the Cypher log, and the answer with four verified leads](docs/img/ask-answer.jpg)](https://solanathouu.github.io/unlinked/)
 
 **Relate features used**
 
-- Relate 1.6.0 in three runtimes on the same named Cypher files: WASM in a browser worker (OPFS cache), Node (`@relate/relate`), and `relate serve --mcp --read-only`.
+- Relate 1.6.0 in three runtimes on the same named Cypher files: WASM in a browser worker, Node (`@relate/relate`), and `relate serve --mcp --read-only`.
+- A fresh store per question, built in the tab from 2 to 4 literatures, that five agents query with the named Cypher files (no free-form Cypher).
 - A time machine that is a Cypher filter on dated `years` lists: one store, every year, no copies.
 - Link-prediction metrics written in Cypher with `COUNT {}` (no GDS), equal to the TypeScript ones on 200 pairs.
 - Vector index + full-text index fused by reciprocal rank in one `CALL () { ... UNION ALL ... }` statement.
 - Read-only MCP (`get_schema`, `read_cypher`) with a Claude Code skill, smoke-tested in CI on the pinned CLI.
 
-## Try it in under a minute
+## Try it
 
-1. **Browser**: open https://solanathouu.github.io/unlinked/ and press "Replay the fish oil discovery". The graph as of 31 Dec 1985 loads into Relate WASM; every count opens its Cypher; Play runs the years to 1989. The **Pair** button picks any two terms of the loaded graph, or fetches **any two topics live from OpenAlex** into a fresh Relate store in your tab.
-2. **One command** (Node >= 22.18, no build step):
-   ```bash
-   npx -y github:solanathouu/unlinked swanson raynaud-fish-oil
-   ```
-   Measured 14.7 s with an empty npm cache, 79 MB installed ([docs/run-times.md](docs/run-times.md)). No key, offline on the committed snapshot.
-3. **MCP in Claude Code** (needs the [Relate CLI 1.6.0](https://github.com/relatedb/relate/releases/tag/v1.6.0) on your PATH):
-   ```bash
-   npx -y github:solanathouu/unlinked mcp raynaud-fish-oil
-   ```
-   It builds the store in about a second and prints the exact `claude mcp add unlinked -- relate serve --mcp stdio --database "<path>" --read-only` line; paste it, start `claude`, ask "Which bridges link Raynaud disease and fish oil as of 1985? Use the named queries." From a clone, `node bin/unlinked.js store` and the committed `.mcp.json` do the same. Guide: [docs/mcp.md](docs/mcp.md); skill: [.claude/skills/unlinked/SKILL.md](.claude/skills/unlinked/SKILL.md).
+1. **Open https://solanathouu.github.io/unlinked/ and click "Could fish oil help people with Raynaud's syndrome?"** Without a key this replays a recorded run; every Cypher query is executed again on the replayed store and every sentence is verified again, so the numbers on screen come from the graph in your tab. Measured on the deployed site: first works on the graph 3.8 s after the click, the answer at 21.9 s ([docs/run-times.md](docs/run-times.md)).
+2. **Ask your own question**: press **Your key**, paste an Anthropic API key, type any question and press Ask. The agents run live from your tab.
+3. **One command** (Node >= 22.18, no build step, no key): `npx -y github:solanathouu/unlinked swanson raynaud-fish-oil` replays Swanson's case on the committed snapshot (14.7 s measured with an empty npm cache).
+4. **MCP in Claude Code** (needs the [Relate CLI 1.6.0](https://github.com/relatedb/relate/releases/tag/v1.6.0)): `npx -y github:solanathouu/unlinked mcp raynaud-fish-oil` builds the store and prints the exact `claude mcp add unlinked -- relate serve --mcp stdio --database "<path>" --read-only` line. Guide: [docs/mcp.md](docs/mcp.md); skill: [.claude/skills/unlinked/SKILL.md](.claude/skills/unlinked/SKILL.md).
 
-## Who it is for
+### Keys: what needs what
 
-In 1986 Don Swanson noticed that papers on Raynaud's disease reported high blood viscosity and platelet aggregation, while separate papers on fish oil reported that it lowers both. Nobody had linked the two literatures (Swanson, Perspect Biol Med 1986); a double-blind trial followed in 1989 (DiGiacomo, Kremer and Shah, Am J Med). That is the A, B, C model of literature-based discovery: A and C never meet, but share bridges B.
+| You want | Key needed | What happens |
+|---|---|---|
+| The two example questions | none | Recorded runs, replayed: no call to OpenAlex or Anthropic; queries and verification run again in your tab. |
+| Any other question | your Anthropic key | The planner, the analyst's choice and the writer call `claude-haiku-5-5` from your tab. |
+| More than a few live questions a day, a bigger sample | your OpenAlex key (optional, free at openalex.org) | Without it OpenAlex allows a few live runs a day per connection (a jury sharing one network shares that allowance) and the sample is 1,000 works per literature; with it, 4,000. |
 
-- **R&D scouting**: which mechanism links my product's field to a disease or an application nobody has tried?
-- **Grant writers**: is this combination really unexplored, and which papers support the link on each side?
-- **Systematic reviewers**: which pairs of topics have evidence on both sides but no paper that studies them together?
+Both keys go in the **Your key** panel. They stay in your browser (`localStorage`) and are sent only to `api.anthropic.com` and `api.openalex.org`, from your tab, never to this site. **Forget my keys** erases them.
 
-For each pair and year, Unlinked ranks the bridge terms with counts and 95% Wilson intervals, shows the papers and abstract sentences behind each edge, gives a model score with a 90% interval or abstains, and can write a brief whose every sentence is replayed in Cypher (your own Anthropic key, stored in your browser only; struck sentences stay visible, struck).
+## What happens when you ask
 
-**A present-day example, results as is.** In the live panel, "Data center and waste heat, today" fetches both literatures from OpenAlex (OpenAlex keywords, a random sample of up to 1,000 works per topic without a key, stated on screen) and ranks the bridges in 8.2 s. The top of the list is generic or near-synonym keywords (in our smoke run: energy efficiency, cooling, heat, waste heat): the hub filter does not catch them against a random background sample, and we show them rather than hide them. The same live mode re-fetches Swanson's pair as of 1985 in 7.6 s and finds Blood Viscosity number 2 and Platelet Aggregation number 9 on a sample.
+Every step on screen is a real tool call, emitted as it happens ([`core/agents.ts`](core/agents.ts), event contract [`core/agent-events.ts`](core/agent-events.ts)):
+
+| Agent | Does | Tool |
+|---|---|---|
+| Planner | turns the question into 2 to 4 literatures and OpenAlex searches | `claude-haiku-5-5`, structured JSON |
+| Researcher | fetches each literature (a seeded random sample), builds one Relate store with the pipeline's own term, co-occurrence and ranking rules | OpenAlex from the tab, [`core/multi-snapshot.ts`](core/multi-snapshot.ts), Relate WASM |
+| Analyst | runs `closed-discovery` on every pair of literatures, sets aside bridges that only restate an end, picks the bridges that answer the question, then `edge-evidence` for each | named Cypher on Relate; `claude-haiku-5-5` with tools, which can only select bridges a query returned |
+| Writer | two sentences per lead: what the graph shows about the two literatures (already studied together in N works, or never in the sample), then the evidence | `claude-haiku-5-5`, structured JSON citing path ids |
+| Critic | replays every sentence: paths, counts, years, cited works, named concepts | the verifier [`core/brief.ts`](core/brief.ts) with `path-replay`, `edge-evidence`, `terms-in-text`; a failing sentence is shown struck, with its reasons |
+
+The 3D view draws one dot per fetched work in the ink of its literature, lights each path as the analyst finds it, and flies to a lead on click. Without WebGL, or with reduced motion, the same data is drawn in 2D.
+
+**Recorded runs are replays, not videos.** `node scripts/record-trace.ts <slug> "<question>"` runs the agents in Node and saves every event and the store rows to `data/traces/<slug>/`. On the site the store is rebuilt from those rows, each recorded query is run again (its rows on screen come from that replay) and the critic re-verifies the recorded sentences. `core/agents.test.ts` checks, in CI, that replayed rows and verdicts equal the recorded ones.
+
+**Who it is for.**
+- **R&D scouting:** which mechanism links my field to an application nobody has tried?
+- **Grant writers:** is this combination really unexplored, and which papers support the link on each side?
+- **Systematic reviewers:** which pairs of topics have evidence on both sides but few papers that study them together?
+
+Each lead comes with its counts and the papers behind each edge, so the reader can judge it.
+
+**Medicine first.** The fish oil example is the domain we measured. The data centers example is the same method outside medicine, on OpenAlex keywords instead of MeSH, and is not measured.
 
 ## What it showed on Swanson's cases
 
+In 1986 Don Swanson noticed that papers on Raynaud's disease reported high blood viscosity and platelet aggregation, while separate papers on fish oil reported that it lowers both. Nobody had linked the two literatures (Swanson, Perspect Biol Med 1986); a double-blind trial followed in 1989 (DiGiacomo, Kremer and Shah, Am J Med). That is the A, B, C model of literature-based discovery: A and C never meet, but share bridges B.
+
 - **Closed discovery works on the development case.** As of 31 Dec 1985, Blood Viscosity is the number 2 bridge between Raynaud Disease and Fish Oils (38 papers with Raynaud, 2 with fish oil) and Platelet Aggregation number 10: recall at 10 of Swanson's three bridges is 0.667, against 0.333 for the count baseline and 0.208 for a random ranking.
-- **The model score rose before the discovery**: 0.052 in 1981, 0.129 in 1985 (90% interval 0.098 to 0.170). That era model was trained on another literature and calibrated on its own 1975 to 1980 test (predicted over observed 1.18), and our transfer test shows probabilities do not carry across corpora: read it as a score. In 1986 Swanson's paper is the first work in the graph naming both; the 1989 trial follows.
+- **The agents find the same bridges today.** Asked "Could fish oil help people with Raynaud's syndrome?", the analyst picks Platelet Aggregation, Thromboxanes and Erythrocyte Deformability from the ranked bridges, with 8 of 8 sentences verified (the recorded run on the site).
+- **The model score rose before the discovery**: 0.052 in 1981, 0.129 in 1985 (90% interval 0.098 to 0.170). That era model was trained on another literature and calibrated on its own 1975 to 1980 test (predicted over observed 1.18), and our transfer test shows probabilities do not carry across corpora: read it as a score. The app at [`/app/`](https://solanathouu.github.io/unlinked/app/?case=raynaud-fish-oil&year=1985) plays the years from 1985 to 1989; [`/story/`](https://solanathouu.github.io/unlinked/story/) prints the two literatures year by year.
 
 Failures, said plainly:
 
 - **Gate G1 v2 fails on the held-out cases.** Its bar, declared before the runs: median held-out recall at 10 above the count baseline and at least 0.25. Over three held-out cases it is 0.182 (count 0.091, random 0.019): above both baselines, below the bar. It had passed on the first two held-out cases (0.341 vs 0.295); the third, estrogen and Alzheimer, ranks its one published bridge 257th.
 - **IDF adds nothing on the Swanson cases**: the plain baseline (no IDF weighting) equals Unlinked on all four.
-- **Open discovery does not reach fish oil**: starting from Raynaud alone, fish oil has 0 papers in the open corpus by 1985 (the C literature is kept out so the answer cannot leak). In the held-out cases C was already linked to A before the cutoff, so they cannot test open discovery; the temporal benchmark is that test.
+- **Open discovery does not reach fish oil**: starting from Raynaud alone, fish oil has 0 papers in the open corpus by 1985 (the C literature is kept out so the answer cannot leak). This is why the agents ask for the literatures, and why the pitch says "given two topics".
 - **The first pre-registered method (G1 v1) failed** on the development case (2 of 3 bridges in the top 10, target 3); it is frozen as `replay-v1`. Method v2 still finds 2 of 3.
 - On the benchmark's **hard set, plain vector similarity beats us** (ROC AUC 0.794 vs 0.737); **probabilities do not transfer** across corpora (11.7 times too high); the **prior-shift correction fails** in the 1980 era (1.18 without, 0.13 with), so it is off by default.
 
 ## How Relate is used
 
-**Graph model** (one store per case, [data contract](docs/specs/2026-12-08-data-contract.md)):
+**Graph model** (one store per case or per question, [data contract](docs/specs/2026-12-08-data-contract.md)):
 
 ```
 (:Work {id, title, year, doi, sentence, sentence_terms, embedding})-[:MENTIONS]->(:Term {id, name, kind, years, idf, hub, mech})
 (:Term)-[:CO_OCCURS {n, first_year, years}]-(:Term)      // years: one entry per co-mentioning paper
 ```
 
-Indexes: full-text `term_name` and `work_text` (title, sentence), cosine vector index `work_embedding` (384 dimensions, all-MiniLM-L6-v2 computed offline). The Raynaud case is 2,954 works, 2,182 terms, 10,338 `MENTIONS` and 8,302 `CO_OCCURS` (its `manifest.json`).
+Indexes: full-text `term_name` and `work_text` (title, sentence), cosine vector index `work_embedding` (384 dimensions, all-MiniLM-L6-v2 computed offline, CLI and MCP only).
 
-**One set of named queries, three runtimes.** Each query lives once in [`queries/`](queries/) (`closed-discovery`, `open-discovery`, `edge-evidence`, `path-replay`, `terms-in-text`, `term-search`, `similar-works`, `hybrid-evidence`) and the exact text runs in the browser worker (`@relate/relate-wasm`, snapshot loaded by `UNWIND` batches of 1000, OPFS copy for the next visit), in the CLI (`node bin/unlinked.js query <case> <name> k=v` prints rows and Cypher), and over MCP. Measured on Pages in a fresh browser: app ready 3.1 to 4.1 s after the call to action, Relate WASM load 1.1 to 1.9 s. Live mode builds a new snapshot in the tab with `core/live-snapshot.ts` (the pipeline's own term and ranking code) and runs the same queries on it.
+**One set of named queries, three runtimes, five agents.** Each query lives once in [`queries/`](queries/) (`closed-discovery`, `open-discovery`, `edge-evidence`, `path-replay`, `terms-in-text`, `term-search`, `similar-works`, `hybrid-evidence`). The exact text runs in the browser worker (`@relate/relate-wasm`, rows loaded by `UNWIND` batches of 1000), in the CLI (`node bin/unlinked.js query <case> <name> k=v` prints rows and Cypher), over MCP, and as the agents' only tools: the page shows each one with its parameters, row count and time.
+
+**A store per question, in the tab.** [`core/multi-snapshot.ts`](core/multi-snapshot.ts) turns 2 to 4 fetched literatures into one store and ranks bridges for every pair with the pipeline's own rules (method v2c). With two literatures it ranks exactly like the evaluated live mode ([`core/live-snapshot.ts`](core/live-snapshot.ts)); `core/multi-snapshot.test.ts` checks that on the cached fish oil and Raynaud literatures.
 
 **The time machine is a filter, not a copy per year** ([`closed-discovery.cypher`](queries/closed-discovery.cypher)):
 
@@ -101,11 +123,9 @@ CALL () {
 WITH w, sum(1.0 / (60 + rank)) AS rrf, ...
 ```
 
-`similar-works` takes its query vector from the stored embedding, so it runs over MCP with no model. The browser ships no vectors (weight), only the full-text indexes.
-
 **Read-only MCP.** `npm run mcp:smoke` (JSON-RPC over stdio, run in CI on the pinned Relate CLI) checks that the only tools are `read_cypher` and `get_schema`, that the exact text of `closed-discovery.cypher` and `similar-works.cypher` returns the same rows as the Node client, and that `write_cypher` and a `SET` through `read_cypher` are refused. Measured: 0.25 s.
 
-**Cypher and TypeScript must agree.** Every snapshot build ranks twice, in TypeScript and in Cypher on the Relate store, and compares the closed top 30, the open top 50, their paths and the edge evidence: equal on every case (`replay.json`, `cypher_check`). The brief verifier replays each LLM sentence with `path-replay`, `edge-evidence` and `terms-in-text`.
+**Cypher and TypeScript must agree.** Every snapshot build ranks twice, in TypeScript and in Cypher on the Relate store, and compares the closed top 30, the open top 50, their paths and the edge evidence: equal on every case (`replay.json`, `cypher_check`).
 
 ### Notes for the Relate team (learned on 1.6.0)
 
@@ -140,41 +160,38 @@ Unlinked minus preferential attachment: 0.061 [0.057, 0.065] ROC AUC. The rankin
 | Arginine / somatomedin C (1989) | held-out | 2 | 0.5 | 0.5 | 0.5 | 0.012 |
 | Estrogen / Alzheimer (1995) | held-out | 1 | 0 | 0 | 0 | 0.019 |
 
-Random is the expected recall of a random order of the same candidates (`pipeline/replay.ts`, counting every candidate that matches a bridge); the app, `REPORT.md` and `scoreboard.json` read this same value. Two further cases were dropped because their bridge lists could not be verified.
+Random is the expected recall of a random order of the same candidates (`pipeline/replay.ts`). Two further cases were dropped because their bridge lists could not be verified.
 
-**Verified brief** (`eval/results/brief-g4.json`, `node eval/brief.ts`): claude-haiku-5-5 had 49 of 53 sentences verified (raw support 92.5%), claude-sonnet-5-5 5 of 6 (83.3%); struck sentences are shown struck, so every sentence displayed as a fact is replayed. The template brief, built from the paths, is verified by construction. Limit: the checks are mechanical, not entailment.
+**Verified sentences** (`eval/results/brief-g4.json`, `node eval/brief.ts`, measured before the agents existed, verifier v5): claude-haiku-5-5 had 49 of 53 sentences verified (raw support 92.5%), claude-sonnet-5-5 5 of 6 (83.3%); struck sentences are shown struck, so every sentence displayed as a fact is replayed. Since then the verifier ignores digits inside a concept name ("Caspase 3", a false strike seen in a live run). Limit: the checks are mechanical, not entailment.
 
-**Protocol before results.** Each rule was committed before the results it governs (`git log`): eval protocol `e1b3f27` before results `3f0d0a0`; Swanson v2 `d63c952` before `c7759a8`; held-out cases `e7bfe3f` before `03ff65f`; amendments A2 to A4 `28cff55` before `b679b7f`; A5 `4bbe6d7` before `16550f6`; v3 and its cost guard `89eb878` (not run, over the cap). Protocols: [eval](docs/specs/2026-12-08-eval-protocol.md), [Swanson](docs/specs/2026-12-08-swanson-protocol.md).
+**Protocol before results.** Each rule was committed before the results it governs (`git log`): eval protocol `e1b3f27` before results `3f0d0a0`; Swanson v2 `d63c952` before `c7759a8`; held-out cases `e7bfe3f` before `03ff65f`; amendments A2 to A4 `28cff55` before `b679b7f`; A5 `4bbe6d7` before `16550f6`. Protocols: [eval](docs/specs/2026-12-08-eval-protocol.md), [Swanson](docs/specs/2026-12-08-swanson-protocol.md).
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  OA[OpenAlex] -->|npm run build:data, cost caps| P[pipeline: terms, graph, rankings, sentences, embeddings]
-  P --> S[(data/snapshots, committed)]
-  S -->|UNWIND batches| W[Browser: Relate WASM worker, OPFS]
-  OA -->|live mode, in the tab| L[core/live-snapshot.ts] --> W
-  S -->|node bin/unlinked.js store| R[(Relate .rl store)]
+  Q0[Your question] --> PL[Planner: Claude Haiku] --> RS[Researcher]
+  OA[OpenAlex] -->|from your tab| RS --> MS[core/multi-snapshot.ts] --> W[(Relate WASM store in a worker)]
   Q[queries/*.cypher] --> W
-  Q --> C[CLI via npx]
-  Q --> M[relate serve --mcp --read-only]
-  R --> C
-  R --> M --> CC[Claude Code, any MCP client]
-  E[eval: temporal benchmark] --> ER[(eval/results)] --> W
-  W -->|user's own key, optional| LLM[Claude API brief, replayed in Cypher]
+  W --> AN[Analyst: named queries, Claude Haiku picks] --> WR[Writer: Claude Haiku] --> CR[Critic: verifier, Cypher replay] --> ANS[Answer, struck sentences kept]
+  T[(data/traces, recorded runs)] -->|keyless replay, queries re-run| W
+  OA -->|npm run build:data| S[(data/snapshots, Swanson cases)] --> R[(Relate .rl store)]
+  Q --> C[CLI via npx] & M[relate serve --mcp --read-only]
+  R --> C & M --> CC[Claude Code, any MCP client]
+  E[eval: temporal benchmark] --> ER[(eval/results)]
 ```
 
 ```
 bin/        CLI entry for npx (native type stripping, no build step)
-core/       features, model, calibration, bootstrap, brief verifier, live snapshot builder
+core/       agents, event contract, multi-literature store builder, verifier, features, model, calibration
 pipeline/   OpenAlex client, terms, graph, Relate store, snapshots, Swanson replay
-queries/    named Cypher shared by the web app, the CLI and MCP
+queries/    named Cypher shared by the web app, the agents, the CLI and MCP
 eval/       temporal benchmark, frozen inputs, results (eval/results/)
 mcp/        read-only MCP smoke test
-web/        Vite + TypeScript app on Relate WASM, deployed to GitHub Pages
-data/       committed snapshots, MeSH trees, Swanson summary
-docs/       specs, plan, MCP guide, run times, design, Devpost text
-scripts/    check-numbers.ts: every figure in this README comes from a committed file
+web/        Vite + TypeScript site on Relate WASM: agents demo (home), app, story; GitHub Pages
+data/       committed snapshots, recorded agent runs (data/traces), MeSH trees, Swanson summary
+docs/       specs, plans, MCP guide, run times, design, video, Devpost text
+scripts/    record-trace.ts, stress-agents.ts, check-numbers.ts
 ```
 
 ## Reproduce
@@ -184,23 +201,24 @@ git clone https://github.com/solanathouu/unlinked && cd unlinked && npm ci
 npm test && npm run check:numbers
 npm run swanson && npm run mcp:smoke
 npm run eval -- verify
+npm run dev
 ```
 
-`npm ci` also installs the dev dependencies (the CLI's vector search pulls a large ONNX runtime; `npx` skips them). `npm run eval` reruns everything from the OpenAlex cache (about 9 min) and `npm run build:data` refetches from OpenAlex with `OPENALEX_API_KEY` in `.env`, printing its cost estimate and stopping at its caps. `npm run eval -- verify` recomputes every benchmark metric, interval and claim from the frozen test inputs in `eval/frozen/` with no key (482 s here). Everything else needs no key. CI ([ci.yml](.github/workflows/ci.yml)) runs the tests, the typecheck, this number check, the stores, the replay, the MCP smoke test and `eval -- verify` on every push.
+`npm test` includes the keyless replay of both recorded runs. `npm run eval` reruns everything from the OpenAlex cache (about 9 min); `npm run build:data` refetches from OpenAlex with `OPENALEX_API_KEY` in `.env`. With `ANTHROPIC_API_KEY` in `.env`, `node scripts/record-trace.ts <slug> "<question>"` records a new run and `node scripts/stress-agents.ts` runs the stress questions. CI ([ci.yml](.github/workflows/ci.yml)) runs the tests, the typecheck, this number check, the stores, the replay, the MCP smoke test and `eval -- verify` on every push.
 
-**Costs, as recorded.** OpenAlex, complete bridge literatures: 0.091 USD (fish oil), 0.085 (migraine), 0.326 (somatomedin, inflated by retries counted as billed), 0.0321 (estrogen) (`replay.json`, `b_step_cost_usd`); the benchmark corpora are read from a cache (0 paid calls recorded in the results). Claude, final gate G4 measurement: 0.0305 USD for 10 briefs. Art direction images: 5 at 0.050 USD on kie.ai (`docs/design/kie-ledger.md`).
+**Costs, as recorded.** OpenAlex, complete bridge literatures: 0.091 USD (fish oil), 0.085 (migraine), 0.326 (somatomedin, inflated by retries counted as billed), 0.0321 (estrogen) (`replay.json`, `b_step_cost_usd`). Claude, gate G4 measurement: 0.0305 USD for 10 briefs. Images: kie.ai, ledger in [`docs/design/kie-ledger.md`](docs/design/kie-ledger.md).
 
 ## Limitations
 
 - Four Swanson cases, one used for development; held-out closed discovery fails its bar.
-- Terms are MeSH descriptors and title phrases (keywords in live mode, present day only), not full text; a new co-mention can be an indexing change.
-- Snapshots keep at most 12 evidence papers per shown edge; counts always come from the full `years` lists. After a cutoff only papers naming both A and C were fetched.
-- Live mode works on a sample without a key, and its rankings are not evaluated.
-- Model probabilities on the Swanson cases come from a model trained on another corpus.
+- The agents' answers to free questions are not measured against ground truth; the critic checks that each sentence matches the graph, not that the lead is right. Outside medicine (OpenAlex keywords), nothing is measured.
+- Without an OpenAlex key, a visitor gets a few live questions a day per connection, on a sample of 1,000 works per literature.
+- Terms are MeSH descriptors, OpenAlex keywords and title phrases, not full text; a new co-mention can be an indexing change.
+- The planner can pick literatures a human would not; the answer shows which ones it used, with their counts.
 
 ## AI tools used
 
-Built with Claude Code (Claude Opus, `claude-opus-5-5`) orchestrating sub-agents per lane. In the product, the optional brief calls `claude-haiku-5-5` (default) or `claude-sonnet-5-5` with the user's own key; paper embeddings are all-MiniLM-L6-v2, computed offline. Landing images: GPT Image (`gpt-image-2-5`) on kie.ai. Full disclosure: [docs/devpost.md](docs/devpost.md).
+Built with Claude Code (`claude-opus-5-5`) orchestrating sub-agents per lane. In the product, the planner, the analyst's choice and the writer call `claude-haiku-5-5` with the visitor's own key; the recorded runs were made with the same model. Paper embeddings: all-MiniLM-L6-v2, computed offline. Images (agent portraits, scene): GPT Image (`gpt-image-2-5`) on kie.ai. Full disclosure: [docs/devpost.md](docs/devpost.md).
 
 ## Credits and license
 
