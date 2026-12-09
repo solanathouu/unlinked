@@ -47,7 +47,7 @@ export async function runQuestion(o: { question: string; apiKey: string | null; 
           if ((e as Error).name === "AbortError") throw e;
           throw new Error("OpenAlex could not be reached from this browser (network error).");
         }
-        if (res.status === 429) throw new Error("OpenAlex rate limit reached for this connection. Add your own OpenAlex key, or replay a recorded run.");
+        if (res.status === 429) throw new Error("OpenAlex limits live runs without a key to a few a day per connection, and this connection has used them. Add a free OpenAlex key under Your key, or replay an example (no key needed).");
         if (!res.ok) throw new Error(`OpenAlex answered HTTP ${res.status}.`);
         return res.json();
       },

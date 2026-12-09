@@ -20,6 +20,11 @@ import { LIVE, rankTopicTerms, toUrl, topicPattern, topicQuery, type LiveSide, t
 
 export const MULTI = { minLits: 2, maxLits: 4 };
 
+/** Lower-case word stems of a topic or term name (plural "s" and possessive "'s" dropped, words of 3+ letters). */
+function topicWords(text: string): Set<string> {
+  return new Set(text.toLowerCase().replace(/'s\b/g, "").split(/[^a-z0-9]+/).filter((w) => w.length >= 3).map((w) => w.replace(/s$/, "")));
+}
+
 export type MultiRequest = {
   /** Literature index, or "background". */
   role: number | "background";
@@ -100,7 +105,12 @@ export function buildMultiSnapshot(input: {
   const taken = new Map<string, number>();
   const concepts = sides.map((s, i) => {
     if (s.termId) { taken.set(s.termId, i); return { id: s.termId, name: s.seed?.name ?? s.termId, rule: "given" }; }
-    const ranked = rankTopicTerms(s.works, termSource);
+    // A term that carries the topic's own words comes first ("estrogen" -> Estrogens, not Breast Neoplasms,
+    // the estrogen literature's most frequent major topic); otherwise the most frequent term.
+    const words = topicWords(s.topic);
+    const all = rankTopicTerms(s.works, termSource);
+    const own = all.filter((r) => [...topicWords(r.name)].some((w) => words.has(w)));
+    const ranked = [...own.map((r) => ({ ...r, rule: `${r.rule}; first among the terms that share a word with the topic` })), ...all.filter((r) => !own.includes(r))];
     if (!ranked.length) throw new Error(`no ${termSource === "mesh" ? "MeSH descriptor" : "keyword"} in literature ${i + 1} ("${s.topic}")`);
     const free = ranked.find((r) => !taken.has(r.id));
     if (!free) throw new Error(`every concept of literature ${i + 1} ("${s.topic}") is already taken by another literature`);

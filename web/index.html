@@ -26,7 +26,10 @@
       <label for="key">Anthropic API key</label>
       <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-...">
       <p>Kept in this browser (localStorage) and sent only to api.anthropic.com, from this tab.</p>
-      <div class="acts"><button class="btn small" id="keysave" type="button">Use this key</button><button class="linkish" id="keyforget" type="button">Forget my key</button></div>
+      <label for="oakey">OpenAlex API key, optional</label>
+      <input id="oakey" type="password" autocomplete="off" spellcheck="false" placeholder="free at openalex.org">
+      <p>Without it, OpenAlex allows a few live runs a day per connection. With it, the sample also grows from 1,000 to 4,000 works per literature.</p>
+      <div class="acts"><button class="btn small" id="keysave" type="button">Use these keys</button><button class="linkish" id="keyforget" type="button">Forget my keys</button></div>
     </div>
   </div>
   <p class="mode" id="mode" role="status"></p>

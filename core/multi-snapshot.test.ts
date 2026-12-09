@@ -58,3 +58,14 @@ test("a literature whose top concept is taken gets its next one; with nothing fr
     sides: [{ topic: "heat a", works: [w("W1", heat)], total: 1 }, { topic: "heat b", works: [w("W2", heat)], total: 1 }],
   }), /already taken/);
 });
+
+test("a term carrying the topic's words is preferred to the literature's most frequent term", () => {
+  const kw = (id: string, name: string) => ({ id: `https://openalex.org/keywords/${id}`, display_name: name, score: 0.5 });
+  const w = (id: string, ...k: ReturnType<typeof kw>[]) => ({ id, title: "t", publication_year: 2020, doi: null, keywords: k });
+  const breast = kw("breast", "Breast Neoplasms"), estro = kw("estro", "Estrogens"), alz = kw("alz", "Alzheimer Disease");
+  const snap = buildMultiSnapshot({
+    year: 2026, termSource: "keywords", categories: {}, background: [],
+    sides: [{ topic: "estrogen", works: [w("W1", breast), w("W2", breast), w("W3", breast, estro)], total: 3 }, { topic: "Alzheimer's disease", works: [w("W4", alz)], total: 1 }],
+  });
+  assert.deepEqual(snap.concepts.map((c) => c.name), ["Estrogens", "Alzheimer Disease"]);
+});

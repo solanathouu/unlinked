@@ -8,6 +8,7 @@ import { makeView, type GraphView, type PathState } from "./graph3d/index.ts";
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const BASE = import.meta.env.BASE_URL;
 const KEY = "unlinked.anthropic_key";
+const OA_KEY = "unlinked.openalex_key"; // read by the orchestrator (and by the app's live mode)
 const params = new URLSearchParams(location.search);
 const FIXTURE = params.get("fixture") === "1";
 const CAPTURE_T = params.has("t") ? parseFloat(params.get("t")!) : null;
@@ -291,7 +292,7 @@ function modeLine() {
   $("mode").textContent = FIXTURE ? "Development fixture, not real data." : k ? "Your key is set: questions run live, from this tab." : "Recorded run, replayed. Add your key to run it live.";
   $("keybtn").textContent = k ? "Key set" : "Your key";
   $("keybtn").classList.toggle("set", !!k);
-  $("keyforget").hidden = !k;
+  $("keyforget").hidden = !k && !localStorage.getItem(OA_KEY);
 }
 $("keybtn").addEventListener("click", () => {
   const p = $("keypanel"), open = p.hidden;
@@ -302,13 +303,15 @@ $("keybtn").addEventListener("click", () => {
 $("keysave").addEventListener("click", () => {
   const v = $<HTMLInputElement>("key").value.trim();
   if (v) localStorage.setItem(KEY, v);
-  $<HTMLInputElement>("key").value = "";
+  const oa = $<HTMLInputElement>("oakey").value.trim();
+  if (oa) localStorage.setItem(OA_KEY, oa);
+  $<HTMLInputElement>("key").value = ""; $<HTMLInputElement>("oakey").value = "";
   $("keypanel").hidden = true; $("keybtn").setAttribute("aria-expanded", "false");
   modeLine();
 });
 $("keyforget").addEventListener("click", () => {
-  localStorage.removeItem(KEY);
-  $<HTMLInputElement>("key").value = "";
+  localStorage.removeItem(KEY); localStorage.removeItem(OA_KEY);
+  $<HTMLInputElement>("key").value = ""; $<HTMLInputElement>("oakey").value = "";
   modeLine();
 });
 modeLine();
