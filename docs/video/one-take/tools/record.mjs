@@ -36,7 +36,7 @@ const ev = async (expr) => { const r = await send("Runtime.evaluate", { expressi
 const events = [];
 let t0 = 0;
 const mark = (name, extra = {}) => { events.push({ name, t: Date.now() / 1000, ...extra }); console.log(name, (Date.now() / 1000 - t0).toFixed(2)); };
-const until = async (cond, maxMs) => { for (let w = 0; w < maxMs; w += 200) { if (await ev(cond)) return true; await sleep(200); } return false; };
+const until = async (cond, maxMs) => { for (let w = 0; w < maxMs; w += 50) { if (await ev(cond)) return true; await sleep(50); } return false; };
 const SCROLL = `window.__scroll = (el, y, d) => new Promise((res) => { const ease = (t) => 0.5 - 0.5 * Math.cos(Math.PI * t); const tgt = el || document.scrollingElement; const y0 = tgt.scrollTop, s = performance.now();
   const step = (n) => { const t = Math.min(1, (n - s) / d); tgt.scrollTop = y0 + (y - y0) * ease(t); t < 1 ? requestAnimationFrame(step) : res(); }; requestAnimationFrame(step); }); 'ok'`;
 const center = (sel) => `(() => { const e = ${sel}; e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), w: Math.round(r.width), h: Math.round(r.height) }; })()`;
@@ -96,9 +96,11 @@ if (take === "fish") {
   await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
   await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
   await until(`[...document.querySelectorAll('#agents .ag')][0]?.className.includes('done')`, 15000); mark("planner_done");
+  await until(`[...document.querySelectorAll('#agents .ag')][2]?.className.includes('now')`, 40000); mark("analyst_on");
   await until(`document.querySelectorAll('#loglist li').length > 0`, 40000); mark("first_query");
-  await until(`[...document.querySelectorAll('#agents .ag')][3]?.className.includes('now')`, 40000); mark("writer_on");
-  await until(`[...document.querySelectorAll('#agents .ag')][4]?.className.includes('now')`, 40000); mark("critic_on");
+  const on = (i) => `/now|done/.test([...document.querySelectorAll('#agents .ag')][${i}]?.className || '')`;
+  await until(on(3), 40000); mark("writer_on");
+  await until(on(4), 40000); mark("critic_on");
   await until(`document.querySelectorAll('.lead').length > 0`, 40000); mark("answer");
   await sleep(5000);
   await click("click_lead3", `[...document.querySelectorAll('.lead')][2].querySelector('h3')`);
@@ -113,6 +115,41 @@ if (take === "fish") {
   mark("to_dumbbell");
   await ev(`(() => { const s = document.querySelector('svg.dumbbell'); return __scroll(null, s.getBoundingClientRect().top + scrollY - 200, 2000); })()`);
   await sleep(5000);
+}
+
+if (take === "live") {
+  // a live run with the user's own key, set beforehand by hand in this Chrome profile (localStorage), never by
+  // this script: the question typed into the real box, Enter, the run until the answer, then a few seconds more
+  const q = process.argv[4];
+  if (!(await ev(`!!localStorage.getItem('unlinked.anthropic_key')`))) throw new Error("no key in this profile: paste it in the page first");
+  await sleep(2000);
+  await click("click_input", `document.getElementById('q')`);
+  await sleep(400);
+  mark("type_start");
+  for (const ch of q) { await send("Input.insertText", { text: ch }); await sleep(45 + (ch === " " ? 25 : 0)); }
+  mark("type_end");
+  await sleep(600);
+  mark("enter");
+  await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
+  await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+  const on = (i) => `/now|done/.test([...document.querySelectorAll('#agents .ag')][${i}]?.className || '')`;
+  for (const [i, n] of [[1, "researcher_on"], [2, "analyst_on"], [3, "writer_on"], [4, "critic_on"]]) { if (await until(on(i), 180000)) mark(n); }
+  if (await until(`document.querySelectorAll('.lead').length > 0 || /declin|error/i.test(document.getElementById('answer')?.textContent || '')`, 120000)) mark("answer");
+  await sleep(6000);
+  const info = await ev(`({ tag: document.getElementById('tag')?.textContent, leads: document.querySelectorAll('.lead').length, cost: document.querySelector('#answer .cost')?.textContent, head: document.querySelector('#answer h2')?.textContent })`);
+  events.push({ name: "page", t: Date.now() / 1000, ...info });
+  console.log(JSON.stringify(info));
+}
+
+if (take === "proof") {
+  // the proof section, read slowly: headline and ranks, the benchmark dumbbell, run it yourself
+  await sleep(1500);
+  const y = (sel) => `(() => { const e = document.querySelector(${JSON.stringify(sel)}); return e.getBoundingClientRect().top + scrollY; })()`;
+  mark("to_proof"); await ev(`__scroll(null, document.getElementById('proof').offsetTop + 60, 1800)`); await sleep(4500);
+  mark("to_ranks"); await ev(`__scroll(null, ${y("#proof ol.pf-ranks")} - 300, 1500)`); await sleep(4500);
+  mark("to_dumbbell"); await ev(`__scroll(null, ${y("#proof svg.dumbbell")} - 160, 1600)`); await sleep(5000);
+  mark("to_claims"); await ev(`__scroll(null, ${y("#proof ol.claimlist")} - 120, 1600)`); await sleep(5000);
+  mark("to_run"); await ev(`__scroll(null, ${y("#proof pre.pf-cmd")} - 260, 1600)`); await sleep(5000);
 }
 
 if (take === "dc") {

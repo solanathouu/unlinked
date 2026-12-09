@@ -157,9 +157,9 @@ function clicks(c, sh, t, cr) {
 function build() {
   const f = 'fish';
   const enter = ev(f, 'enter'), typed = ev(f, 'type_end'), pdone = ev(f, 'planner_done'), q1 = ev(f, 'first_query');
-  const lead = ev(f, 'click_lead3'), answer = ev(f, 'answer');
+  const lead = ev(f, 'click_lead3'), answer = ev(f, 'answer'), cy = ev(f, 'show_cypher');
+  const runSec = Math.round(answer - enter); // Enter to the answer, in the take
   const B = bar;
-  const earlier = Math.round(lead - enter); // the take itself: from Enter to the click on lead 3
   SHOTS = [
     // 1. Flash-forward: the camera flies to the lit path of lead 3 (the real click, camera flyTo in the page)
     // (frame-by-frame flight from capture mode, window.__fly, take "fly": 150 frames at 1/60 s)
@@ -168,22 +168,46 @@ function build() {
     // 2. Rewind to the question, x30 and braking, then hold while the tape stops
     { a: B(2), b: B(3), take: f, src: mono([[B(2), lead + 2.0], [B(2) + .25, lead - 4], [B(3) - .45, typed + .5], [B(3), typed + .45]]),
       cam: camPath([[B(2), 1000, 500, 700], [B(3) - .4, 560, 300, 1100, E.cInOut]]), punch: false,
-      fx: (c, t) => chip(c, `${earlier} seconds earlier`, 64, 940, seg(t, B(2) + .35, B(2) + .6)) },
-    // 3. Enter on the drop; the camera snaps onto the planner
-    { a: B(3), b: B(5), take: f, src: mono([[B(3), enter - .02], [B(5), enter - .02 + (B(5) - B(3)) * .9]]),
-      cam: camPath([[B(3), 560, 300, 1100], [B(3) + .5, 210, 250, 640, E.spring], [B(5), 200, 255, 600, E.lin]]) },
-    // 4. The researcher: the graph grows, the crane rises (1x, the real pace)
-    { a: B(5), b: B(7), take: f, src: mono([[B(5), pdone + 1.6], [B(7), pdone + 1.6 + (B(7) - B(5))]]),
-      cam: camPath([[B(5), 1050, 600, 1500], [B(7), 1010, 620, 1250, E.lin]]) },
-    // 5. Close on the count, then wide on the first query
-    { a: B(7), b: B(8), take: f, src: mono([[B(7), q1 - 1.6], [B(8), q1 + .2]]),
-      cam: camPath([[B(7), 640, 140, 760], [B(8), 640, 150, 700, E.lin]]) },
-    { a: B(8), b: B(9), take: f, src: mono([[B(8), q1 + .2], [B(9), q1 + 2.0]]),
-      cam: camPath([[B(8), 660, 860, 1300], [B(8) + .45, 650, 900, 900, E.spring], [B(9), 650, 910, 860, E.lin]]) },
-  ];
+      fx: (c, t) => chip(c, `${runSec} seconds earlier`, 64, 940, seg(t, B(2) + .35, B(2) + .6)) },
+    // 3. Enter on the drop: the camera punches on the box, then springs onto the planner (1x)
+    { a: B(3), b: B(4), take: f, src: mono([[B(3), enter - .02], [B(4), enter - .02 + BAR()]]),
+      cam: camPath([[B(3), 560, 300, 1100], [B(3) + .3, 540, 190, 900, E.spring], [B(3) + .8, 200, 250, 620, E.spring], [B(4), 195, 255, 580, E.lin]]) },
+    // 4. The researcher: x3 ramp, the works counter climbs while the two clusters fill
+    { a: B(4), b: B(5), take: f, src: mono([[B(4), enter - .02 + BAR()], [B(4) + .3, enter + 2.4], [B(5) - .3, q1 - .8], [B(5), q1 - .45]]),
+      cam: camPath([[B(4), 560, 170, 620], [B(4) + .9, 620, 200, 760, E.cInOut], [B(5), 1060, 600, 1150, E.cInOut]]) },
+    // 5. The analyst's first Cypher queries on Relate (1x)
+    { a: B(5), b: B(6), take: f, src: mono([[B(5), q1 - .45], [B(6), q1 + 2.0]]),
+      cam: camPath([[B(5), 660, 860, 1300], [B(5) + .35, 650, 1000, 860, E.spring], [B(6), 650, 1000, 820, E.lin]]) },
+    // 6. The bridges light up in the graph
+    { a: B(6), b: B(7), take: f, src: mono([[B(6), q1 + 2.0], [B(7), q1 + 3.6]]),
+      cam: camPath([[B(6), 900, 600, 1250], [B(7), 930, 560, 1000, E.lin]]) },
+    // 7. Writer and critic: 6 of 6 sentences hold; the answer arrives (wide)
+    { a: B(7), b: B(8), take: f, src: mono([[B(7), q1 + 3.6], [B(8), answer + .9]]),
+      cam: camPath([[B(7), 170, 880, 560], [B(7) + 1.0, 170, 930, 540, E.cInOut], [B(7) + 1.35, 960, 540, 1920, E.spring], [B(8), 960, 540, 1880, E.lin]]) },
+    // 8. The answer column: the camera glides down the three leads to lead 3
+    { a: B(8), b: B(10), take: f, src: mono([[B(8), answer + .9], [B(10) - .1, lead - .9], [B(10), lead - .75]]),
+      cam: camPath([[B(8), 1690, 330, 760], [B(9), 1690, 640, 760, E.cInOut], [B(10), 1600, 760, 1100, E.cInOut]]) },
+    // 9. Click on lead 3: the page's camera flies to its path (1x)
+    { a: B(10), b: B(11), take: f, src: mono([[B(10), lead - .75], [B(11), lead + 1.15]]),
+      cam: camPath([[B(10), 1100, 560, 1650], [B(11), 980, 520, 1250, E.cInOut]]) },
+    // 10. Show the Cypher: ramp to the click, then the query itself, close
+    { a: B(11), b: B(13), take: f, src: mono([[B(11), lead + 1.15], [B(11) + .8, cy - .6], [B(12), cy + .2], [B(13), cy + 2.6]]),
+      cam: camPath([[B(11), 980, 520, 1250], [B(11) + .9, 1600, 820, 1000, E.cInOut], [B(12) + .3, 1650, 760, 640, E.spring], [B(13), 1650, 740, 600, E.lin]]) },
+    ];
   DRUMS = [[B(3), B(37)], [B(39), B(59)]];
+  // sound: tape stop 0.3 s of silence before the drop; effects on the cuts and camera moves
+  window.MIX = { stopAt: B(3) - .64, dropAt: B(3), end: 1e9 };
+  window.SFX = [
+    { k: 'rewind', t: B(2) + .02, t1: B(3) - .6 },
+    { k: 'key', t: B(3) },
+    { k: 'whoosh', t: B(3) + .3, lead: .2 }, { k: 'whoosh', t: B(3) + .8, lead: .3 },
+    { k: 'whoosh', t: B(5) + .35, lead: .3 }, { k: 'whoosh', t: B(6), lead: .3, amp: .15 },
+    { k: 'stamp', t: B(7) + (ev(f, 'critic_on') - q1 - 3.6) / (answer + .9 - q1 - 3.6) * BAR() }, { k: 'whoosh', t: B(7) + 1.35, lead: .3 },
+    { k: 'click', t: B(10) + .75 * BAR() / 1.9 }, { k: 'click', t: B(12) - .02 },
+    { k: 'whoosh', t: B(11) + .9, lead: .5 }, { k: 'whoosh', t: B(12) + .3, lead: .25 },
+  ];
   DUR = Math.min(SHOTS[SHOTS.length - 1].b, window.CUT_END || 1e9);
-  window.DUR = DUR;
+  window.DUR = DUR; window.MIX.end = Math.min(window.MIX.end, DUR);
 }
 
 // ---------- render ----------
