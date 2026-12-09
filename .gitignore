@@ -11,3 +11,7 @@ data/raw/
 # compact stores are rebuilt from data/snapshots/ (node pipeline/cli.ts store)
 data/*.rl
 docs/design/images/*.png
+
+# review clips for Nathan (checkpoints A2, A3), not shipped
+docs/video/a2/
+docs/video/a3/
