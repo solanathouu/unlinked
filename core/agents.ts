@@ -35,6 +35,8 @@ export type AgentDeps = {
   currentYear: number;
   /** The user's OpenAlex key: lifts the sample from 1,000 to 4,000 works per literature. */
   openAlexKey?: string;
+  /** Works sampled per literature (default 1,000 without an OpenAlex key, 4,000 with one). */
+  cap?: number;
   signal?: AbortSignal;
 };
 
@@ -100,7 +102,7 @@ export function parsePlan(text: string): Plan {
 export const ANSWER_SYSTEM = `You are the writer of Unlinked. You answer the user's question (given on the first line of the pack) with leads found in the scientific literature (Swanson's literature-based discovery). You receive an evidence pack: numbered paths A - B - C, each edge with the number of works that co-mention its two concepts up to a cutoff year, and a few evidence works (id, year, title, sometimes one abstract sentence).
 
 For each path write exactly 2 sentences, in path order:
-1. The lead, as an answer to the question: what B makes possible between A and C, presented as a hypothesis suggested by the literature, naming B.
+1. The lead, as an answer to the question: what B makes possible between A and C, naming B. State what the graph shows about A and C themselves, with the pack's number: if A and C are co-mentioned in some works (the pack gives how many), say they are already studied together in that many works and present B as a mechanism that may explain or extend that link; if they are co-mentioned in 0 works, say they are never studied together in the sample and present the link through B as a hypothesis suggested by the literature.
 2. Its strongest support: the counts of both edges (and their first years), or what a cited work says, quoting its title or sentence when you rely on it.
 
 Rules, all checked by a program that replays every path in the graph database and strikes any sentence that breaks one:
@@ -153,7 +155,7 @@ export async function runAgents(question: string, deps: AgentDeps, emit: Emit): 
   // 2. Researcher
   start("researcher");
   const lits = plan.literatures;
-  const cap = deps.openAlexKey ? 4000 : LIVE.cap;
+  const cap = deps.cap ?? (deps.openAlexKey ? 4000 : LIVE.cap);
   const mp = multiPlan({ topics: lits.map((l) => l.topic), year, currentYear: deps.currentYear, cap, termSource: plan.termSource, withAbstracts: true });
   const got: OAWork[][] = lits.map(() => []);
   const background: OAWork[] = [];

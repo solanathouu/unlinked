@@ -1,6 +1,7 @@
 // Records a real agent run for keyless replay on the site: node scripts/record-trace.ts <slug> "<question>"
-// Runs core/agents.ts in Node with ANTHROPIC_API_KEY from .env (never printed), keyless OpenAlex
-// (the same sample of 1,000 works per literature a keyless visitor gets) and an in-memory Relate store
+// Runs core/agents.ts in Node with ANTHROPIC_API_KEY from .env (never printed) and OpenAlex (OPENALEX_API_KEY
+// from .env when present, only to avoid the keyless rate limit; the sample stays at the 1,000 works per
+// literature a keyless visitor gets) and an in-memory Relate store
 // built with the pipeline's writer. Writes data/traces/<slug>/trace.json (every event, with its time)
 // and nodes.jsonl / rels.jsonl (the store rows the replay loads). Prints the LLM cost.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -43,6 +44,8 @@ await runAgents(question, {
   categories: async () => JSON.parse(readFileSync(`${ROOT}data/mesh-categories.json`, "utf8")),
   queryText: async (name) => loadQuery(name),
   currentYear: new Date().getFullYear(),
+  openAlexKey: process.env.OPENALEX_API_KEY || undefined,
+  cap: 1000,
 }, (e) => {
   events.push(e);
   times.push(Date.now() - t0);
