@@ -17,3 +17,9 @@ docs/video/a2/
 docs/video/a3/
 CLAUDE.md
 docs/archive/**/*.png
+# internal working docs, kept local (Nathan, 2026-12-09)
+docs/plans/
+docs/audits/
+docs/archive/
+docs/specs/2026-12-09-graphrag-pivot.md
+docs/video/2026-12-09-brainstorm.md
