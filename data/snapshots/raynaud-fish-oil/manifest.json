@@ -23,7 +23,7 @@
     "mentions": 10338,
     "co_occurs": 8302
   },
-  "built_at": "2026-12-09T00:38:54.429Z",
+  "built_at": "2026-12-09T01:02:34.556Z",
   "command": "npm run build:data -- raynaud-fish-oil",
   "source": "OpenAlex",
   "notes": [

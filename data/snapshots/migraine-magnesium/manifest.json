@@ -23,7 +23,7 @@
     "mentions": 9351,
     "co_occurs": 10407
   },
-  "built_at": "2026-12-09T00:39:16.024Z",
+  "built_at": "2026-12-09T01:02:55.750Z",
   "command": "npm run build:data -- migraine-magnesium",
   "source": "OpenAlex",
   "notes": [

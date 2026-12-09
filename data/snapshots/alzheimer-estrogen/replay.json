@@ -22,6 +22,7 @@
     "variants": {
       "v2": {
         "semantic": false,
+        "generic_filter": false,
         "closed": {
           "candidates": 1606,
           "top10": [
@@ -294,6 +295,7 @@
       },
       "v2c": {
         "semantic": true,
+        "generic_filter": false,
         "closed": {
           "candidates": 520,
           "top10": [
@@ -563,10 +565,287 @@
             }
           ]
         }
+      },
+      "v2d": {
+        "semantic": true,
+        "generic_filter": true,
+        "closed": {
+          "candidates": 481,
+          "top10": [
+            {
+              "rank": 1,
+              "b": "mesh:D001519",
+              "name": "Behavior",
+              "score": 0.052443388808,
+              "n_ab": 126,
+              "n_bc": 27,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 2,
+              "b": "mesh:D015870",
+              "name": "Gene Expression",
+              "score": 0.050314460429,
+              "n_ab": 107,
+              "n_bc": 31,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 3,
+              "b": "mesh:D004298",
+              "name": "Dopamine",
+              "score": 0.047528149611,
+              "n_ab": 100,
+              "n_bc": 18,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 4,
+              "b": "mesh:D014018",
+              "name": "Tissue Distribution",
+              "score": 0.043523497221,
+              "n_ab": 121,
+              "n_bc": 16,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 5,
+              "b": "mesh:D014162",
+              "name": "Transfection",
+              "score": 0.038914425208,
+              "n_ab": 79,
+              "n_bc": 19,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 6,
+              "b": "mesh:D009638",
+              "name": "Norepinephrine",
+              "score": 0.035905825807,
+              "n_ab": 86,
+              "n_bc": 16,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 7,
+              "b": "mesh:D006854",
+              "name": "Hydrocortisone",
+              "score": 0.033513451703,
+              "n_ab": 72,
+              "n_bc": 42,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 8,
+              "b": "mesh:D009693",
+              "name": "Nucleic Acid Hybridization",
+              "score": 0.032303972556,
+              "n_ab": 82,
+              "n_bc": 12,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 9,
+              "b": "mesh:D005786",
+              "name": "Gene Expression Regulation",
+              "score": 0.031197942323,
+              "n_ab": 68,
+              "n_bc": 24,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 10,
+              "b": "mesh:D003863",
+              "name": "Depression",
+              "score": 0.029922404339,
+              "n_ab": 217,
+              "n_bc": 11,
+              "bridge": null,
+              "secondary": null
+            }
+          ],
+          "recall_at_10": 0,
+          "recall_at_20": 0,
+          "mrr": 0.004525,
+          "random_recall_at_10": 0.02079,
+          "concept_ranks": [
+            {
+              "concept": "antioxidant activity",
+              "rank": 221,
+              "term": "Antioxidants"
+            }
+          ],
+          "bridge_concepts_in_top10": 0,
+          "secondary": null,
+          "baselines": {
+            "count": {
+              "recall_at_10": 0,
+              "recall_at_20": 0,
+              "mrr": 0.003597,
+              "random_recall_at_10": 0.02079,
+              "concept_ranks": [
+                {
+                  "concept": "antioxidant activity",
+                  "rank": 278,
+                  "term": "Antioxidants"
+                }
+              ],
+              "top10": [
+                "Estradiol",
+                "Amyloid beta-Protein Precursor",
+                "Memory",
+                "Brain Chemistry",
+                "tau Proteins",
+                "Nerve Tissue Proteins",
+                "Progesterone",
+                "Protein Precursors",
+                "Choline O-Acetyltransferase",
+                "Apolipoproteins E"
+              ]
+            },
+            "plain": {
+              "recall_at_10": 0,
+              "recall_at_20": 0,
+              "mrr": 0.004425,
+              "random_recall_at_10": 0.02079,
+              "concept_ranks": [
+                {
+                  "concept": "antioxidant activity",
+                  "rank": 226,
+                  "term": "Antioxidants"
+                }
+              ],
+              "top10": [
+                "Behavior",
+                "Gene Expression",
+                "Dopamine",
+                "Tissue Distribution",
+                "Norepinephrine",
+                "Transfection",
+                "Hydrocortisone",
+                "Nucleic Acid Hybridization",
+                "Recombinant Proteins",
+                "Gene Expression Regulation"
+              ]
+            }
+          }
+        },
+        "open": {
+          "candidates": 127,
+          "top10": [
+            {
+              "rank": 1,
+              "c": "mesh:D008306",
+              "name": "Malingering",
+              "score": 0.831655082516,
+              "n_paths": 19
+            },
+            {
+              "rank": 2,
+              "c": "mesh:D017239",
+              "name": "Paclitaxel",
+              "score": 0.689152179881,
+              "n_paths": 16
+            },
+            {
+              "rank": 3,
+              "c": "mesh:D015116",
+              "name": "5,7-Dihydroxytryptamine",
+              "score": 0.676641605471,
+              "n_paths": 21
+            },
+            {
+              "rank": 4,
+              "c": "mesh:D015949",
+              "name": "Factor IXa",
+              "score": 0.674918361505,
+              "n_paths": 16
+            },
+            {
+              "rank": 5,
+              "c": "mesh:D020934",
+              "name": "Ciliary Neurotrophic Factor",
+              "score": 0.564981767911,
+              "n_paths": 11
+            },
+            {
+              "rank": 6,
+              "c": "mesh:D012564",
+              "name": "Schizophrenic Language",
+              "score": 0.528706288292,
+              "n_paths": 13
+            },
+            {
+              "rank": 7,
+              "c": "mesh:D001727",
+              "name": "Bisexuality",
+              "score": 0.450660021183,
+              "n_paths": 21
+            },
+            {
+              "rank": 8,
+              "c": "mesh:D006716",
+              "name": "Homosexuality",
+              "score": 0.43517783768,
+              "n_paths": 27
+            },
+            {
+              "rank": 9,
+              "c": "mesh:D011753",
+              "name": "Pyrones",
+              "score": 0.426218782523,
+              "n_paths": 11
+            },
+            {
+              "rank": 10,
+              "c": "mesh:D014750",
+              "name": "Vincristine",
+              "score": 0.408734515437,
+              "n_paths": 23
+            }
+          ],
+          "targets": [
+            {
+              "name": "Estrogens",
+              "id": "mesh:D004967",
+              "rank": null,
+              "in_store": true,
+              "linked_to_a_before_cutoff": true,
+              "works_with_a_by_cutoff": 23,
+              "first_year_with_a": 1962,
+              "open_corpus_works_by_cutoff": 36,
+              "excluded_by_semantic_restriction": false
+            },
+            {
+              "name": "Estradiol",
+              "id": "mesh:D004958",
+              "rank": null,
+              "in_store": true,
+              "linked_to_a_before_cutoff": true,
+              "works_with_a_by_cutoff": 4,
+              "first_year_with_a": 1986,
+              "open_corpus_works_by_cutoff": 14,
+              "excluded_by_semantic_restriction": false
+            }
+          ]
+        }
       }
     },
     "cypher_check": {
       "method": "v2c",
+      "closed_v2d": {
+        "equal": true,
+        "compared": 30
+      },
       "closed": {
         "equal": true,
         "compared": 30,

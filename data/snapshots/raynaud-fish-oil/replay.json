@@ -554,6 +554,7 @@
     "variants": {
       "v2": {
         "semantic": false,
+        "generic_filter": false,
         "closed": {
           "candidates": 101,
           "top10": [
@@ -890,6 +891,7 @@
       },
       "v2c": {
         "semantic": true,
+        "generic_filter": false,
         "closed": {
           "candidates": 32,
           "top10": [
@@ -1223,10 +1225,351 @@
             }
           ]
         }
+      },
+      "v2d": {
+        "semantic": true,
+        "generic_filter": true,
+        "closed": {
+          "candidates": 26,
+          "top10": [
+            {
+              "rank": 1,
+              "b": "mesh:D001809",
+              "name": "Blood Viscosity",
+              "score": 0.086655353997,
+              "n_ab": 38,
+              "n_bc": 2,
+              "bridge": "blood viscosity",
+              "secondary": null
+            },
+            {
+              "rank": 2,
+              "b": "mesh:D011464",
+              "name": "Epoprostenol",
+              "score": 0.081735267014,
+              "n_ab": 19,
+              "n_bc": 3,
+              "bridge": null,
+              "secondary": "prostaglandins / prostacyclin / thromboxane"
+            },
+            {
+              "rank": 3,
+              "b": "mesh:D011453",
+              "name": "Prostaglandins",
+              "score": 0.077678419827,
+              "n_ab": 24,
+              "n_bc": 8,
+              "bridge": null,
+              "secondary": "prostaglandins / prostacyclin / thromboxane"
+            },
+            {
+              "rank": 4,
+              "b": "mesh:D014783",
+              "name": "Viscosity",
+              "score": 0.062236146285,
+              "n_ab": 16,
+              "n_bc": 2,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 5,
+              "b": "mesh:D011458",
+              "name": "Prostaglandins E",
+              "score": 0.03436643773,
+              "n_ab": 10,
+              "n_bc": 4,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 6,
+              "b": "mesh:D013931",
+              "name": "Thromboxanes",
+              "score": 0.032441952989,
+              "n_ab": 7,
+              "n_bc": 5,
+              "bridge": null,
+              "secondary": "prostaglandins / prostacyclin / thromboxane"
+            },
+            {
+              "rank": 7,
+              "b": "mesh:D010974",
+              "name": "Platelet Aggregation",
+              "score": 0.029922760761,
+              "n_ab": 8,
+              "n_bc": 9,
+              "bridge": "platelet aggregation / platelet function",
+              "secondary": null
+            },
+            {
+              "rank": 8,
+              "b": "mesh:D000527",
+              "name": "Alprostadil",
+              "score": 0.028833602565,
+              "n_ab": 6,
+              "n_bc": 2,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 9,
+              "b": "mesh:D007238",
+              "name": "Infarction",
+              "score": 0.025743935517,
+              "n_ab": 7,
+              "n_bc": 3,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 10,
+              "b": "mesh:D012621",
+              "name": "Seasons",
+              "score": 0.025564659777,
+              "n_ab": 8,
+              "n_bc": 2,
+              "bridge": null,
+              "secondary": null
+            }
+          ],
+          "recall_at_10": 0.666667,
+          "recall_at_20": 0.666667,
+          "mrr": 0.380952,
+          "random_recall_at_10": 0.25641,
+          "concept_ranks": [
+            {
+              "concept": "blood viscosity",
+              "rank": 1,
+              "term": "Blood Viscosity"
+            },
+            {
+              "concept": "platelet aggregation / platelet function",
+              "rank": 7,
+              "term": "Platelet Aggregation"
+            },
+            {
+              "concept": "vascular reactivity / vasoconstriction",
+              "rank": null,
+              "term": null
+            }
+          ],
+          "bridge_concepts_in_top10": 2,
+          "secondary": {
+            "recall_at_10": 1,
+            "recall_at_20": 1,
+            "mrr": 0.5,
+            "random_recall_at_10": 0.933597,
+            "concept_ranks": [
+              {
+                "concept": "prostaglandins / prostacyclin / thromboxane",
+                "rank": 2,
+                "term": "Epoprostenol"
+              }
+            ]
+          },
+          "baselines": {
+            "count": {
+              "recall_at_10": 0.666667,
+              "recall_at_20": 0.666667,
+              "mrr": 0.380952,
+              "random_recall_at_10": 0.25641,
+              "concept_ranks": [
+                {
+                  "concept": "blood viscosity",
+                  "rank": 1,
+                  "term": "Blood Viscosity"
+                },
+                {
+                  "concept": "platelet aggregation / platelet function",
+                  "rank": 7,
+                  "term": "Platelet Aggregation"
+                },
+                {
+                  "concept": "vascular reactivity / vasoconstriction",
+                  "rank": null,
+                  "term": null
+                }
+              ],
+              "top10": [
+                "Blood Viscosity",
+                "Prostaglandins",
+                "Vitamins",
+                "Triglycerides",
+                "Epoprostenol",
+                "Viscosity",
+                "Platelet Aggregation",
+                "Arachidonic Acids",
+                "Prostaglandins E",
+                "Collagen"
+              ]
+            },
+            "plain": {
+              "recall_at_10": 0.666667,
+              "recall_at_20": 0.666667,
+              "mrr": 0.222222,
+              "random_recall_at_10": 0.25641,
+              "concept_ranks": [
+                {
+                  "concept": "blood viscosity",
+                  "rank": 2,
+                  "term": "Blood Viscosity"
+                },
+                {
+                  "concept": "platelet aggregation / platelet function",
+                  "rank": 6,
+                  "term": "Platelet Aggregation"
+                },
+                {
+                  "concept": "vascular reactivity / vasoconstriction",
+                  "rank": null,
+                  "term": null
+                }
+              ],
+              "top10": [
+                "Prostaglandins",
+                "Blood Viscosity",
+                "Epoprostenol",
+                "Viscosity",
+                "Prostaglandins E",
+                "Platelet Aggregation",
+                "Seasons",
+                "Collagen",
+                "Hematocrit",
+                "Infarction"
+              ]
+            }
+          }
+        },
+        "open": {
+          "candidates": 1003,
+          "top10": [
+            {
+              "rank": 1,
+              "c": "mesh:D006892",
+              "name": "Hydroxydopamines",
+              "score": 6.660485022286,
+              "n_paths": 195
+            },
+            {
+              "rank": 2,
+              "c": "mesh:D003326",
+              "name": "Coronary Circulation",
+              "score": 5.772190831823,
+              "n_paths": 179
+            },
+            {
+              "rank": 3,
+              "c": "mesh:D002560",
+              "name": "Cerebrovascular Circulation",
+              "score": 5.623093715813,
+              "n_paths": 188
+            },
+            {
+              "rank": 4,
+              "c": "mesh:D010396",
+              "name": "Penicillamine",
+              "score": 4.745168332759,
+              "n_paths": 62
+            },
+            {
+              "rank": 5,
+              "c": "mesh:D000064",
+              "name": "Acclimatization",
+              "score": 3.24039368083,
+              "n_paths": 76
+            },
+            {
+              "rank": 6,
+              "c": "mesh:D014690",
+              "name": "Venous Pressure",
+              "score": 3.128582831345,
+              "n_paths": 73
+            },
+            {
+              "rank": 7,
+              "c": "mesh:D008660",
+              "name": "Metabolism",
+              "score": 3.072756774598,
+              "n_paths": 126
+            },
+            {
+              "rank": 8,
+              "c": "mesh:D000403",
+              "name": "Airway Resistance",
+              "score": 2.804151308893,
+              "n_paths": 85
+            },
+            {
+              "rank": 9,
+              "c": "mesh:D013312",
+              "name": "Stress, Physiological",
+              "score": 2.755705802766,
+              "n_paths": 81
+            },
+            {
+              "rank": 10,
+              "c": "mesh:D000804",
+              "name": "Angiotensin II",
+              "score": 2.687111806557,
+              "n_paths": 80
+            }
+          ],
+          "targets": [
+            {
+              "name": "Fish Oils",
+              "id": "mesh:D005395",
+              "rank": null,
+              "in_store": true,
+              "linked_to_a_before_cutoff": false,
+              "works_with_a_by_cutoff": 0,
+              "first_year_with_a": 1986,
+              "open_corpus_works_by_cutoff": 0,
+              "excluded_by_semantic_restriction": false
+            },
+            {
+              "name": "Eicosapentaenoic Acid",
+              "id": "mesh:D015118",
+              "rank": null,
+              "in_store": true,
+              "linked_to_a_before_cutoff": false,
+              "works_with_a_by_cutoff": 0,
+              "first_year_with_a": 1989,
+              "open_corpus_works_by_cutoff": 0,
+              "excluded_by_semantic_restriction": false
+            },
+            {
+              "name": "Fatty Acids, Omega-3",
+              "id": "mesh:D015525",
+              "rank": null,
+              "in_store": true,
+              "linked_to_a_before_cutoff": false,
+              "works_with_a_by_cutoff": 0,
+              "first_year_with_a": null,
+              "open_corpus_works_by_cutoff": 0,
+              "excluded_by_semantic_restriction": false
+            },
+            {
+              "name": "Dietary Fats, Unsaturated",
+              "id": "mesh:D004042",
+              "rank": null,
+              "in_store": true,
+              "linked_to_a_before_cutoff": false,
+              "works_with_a_by_cutoff": 0,
+              "first_year_with_a": null,
+              "open_corpus_works_by_cutoff": 0,
+              "excluded_by_semantic_restriction": false
+            }
+          ]
+        }
       }
     },
     "cypher_check": {
       "method": "v2c",
+      "closed_v2d": {
+        "equal": true,
+        "compared": 26
+      },
       "closed": {
         "equal": true,
         "compared": 30,

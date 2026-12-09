@@ -590,6 +590,7 @@
     "variants": {
       "v2": {
         "semantic": false,
+        "generic_filter": false,
         "closed": {
           "candidates": 1071,
           "top10": [
@@ -1023,6 +1024,7 @@
       },
       "v2c": {
         "semantic": true,
+        "generic_filter": false,
         "closed": {
           "candidates": 358,
           "top10": [
@@ -1453,10 +1455,448 @@
             }
           ]
         }
+      },
+      "v2d": {
+        "semantic": true,
+        "generic_filter": true,
+        "closed": {
+          "candidates": 326,
+          "top10": [
+            {
+              "rank": 1,
+              "b": "mesh:D009119",
+              "name": "Muscle Contraction",
+              "score": 0.081987616079,
+              "n_ab": 69,
+              "n_bc": 43,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 2,
+              "b": "mesh:D012701",
+              "name": "Serotonin",
+              "score": 0.064911032597,
+              "n_ab": 252,
+              "n_bc": 32,
+              "bridge": "serotonin",
+              "secondary": null
+            },
+            {
+              "rank": 3,
+              "b": "mesh:D004032",
+              "name": "Diet",
+              "score": 0.055894076927,
+              "n_ab": 48,
+              "n_bc": 128,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 4,
+              "b": "mesh:D012640",
+              "name": "Seizures",
+              "score": 0.044499311584,
+              "n_ab": 33,
+              "n_bc": 29,
+              "bridge": "epilepsy",
+              "secondary": null
+            },
+            {
+              "rank": 5,
+              "b": "mesh:D006632",
+              "name": "Histamine",
+              "score": 0.036512455836,
+              "n_ab": 77,
+              "n_bc": 18,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 6,
+              "b": "mesh:D002395",
+              "name": "Catecholamines",
+              "score": 0.031889110274,
+              "n_ab": 25,
+              "n_bc": 16,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 7,
+              "b": "mesh:D007238",
+              "name": "Infarction",
+              "score": 0.0309715223,
+              "n_ab": 23,
+              "n_bc": 14,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 8,
+              "b": "mesh:D008094",
+              "name": "Lithium",
+              "score": 0.028416910685,
+              "n_ab": 20,
+              "n_bc": 34,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 9,
+              "b": "mesh:D011433",
+              "name": "Propranolol",
+              "score": 0.027996293236,
+              "n_ab": 148,
+              "n_bc": 13,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 10,
+              "b": "mesh:D010974",
+              "name": "Platelet Aggregation",
+              "score": 0.027386207563,
+              "n_ab": 83,
+              "n_bc": 12,
+              "bridge": "platelet aggregation / platelet activity",
+              "secondary": null
+            }
+          ],
+          "recall_at_10": 0.272727,
+          "recall_at_20": 0.272727,
+          "mrr": 0.084303,
+          "random_recall_at_10": 0.027732,
+          "concept_ranks": [
+            {
+              "concept": "type A personality / stress",
+              "rank": null,
+              "term": null
+            },
+            {
+              "concept": "vascular tone and reactivity",
+              "rank": 31,
+              "term": "Vascular Resistance"
+            },
+            {
+              "concept": "calcium channel blockers",
+              "rank": 198,
+              "term": "Calcium Channel Blockers"
+            },
+            {
+              "concept": "spreading cortical depression",
+              "rank": null,
+              "term": null
+            },
+            {
+              "concept": "epilepsy",
+              "rank": 4,
+              "term": "Seizures"
+            },
+            {
+              "concept": "serotonin",
+              "rank": 2,
+              "term": "Serotonin"
+            },
+            {
+              "concept": "inflammation",
+              "rank": 252,
+              "term": "Inflammation"
+            },
+            {
+              "concept": "prostaglandins",
+              "rank": 39,
+              "term": "Prostaglandins"
+            },
+            {
+              "concept": "platelet aggregation / platelet activity",
+              "rank": 10,
+              "term": "Platelet Aggregation"
+            },
+            {
+              "concept": "brain hypoxia",
+              "rank": 96,
+              "term": "Hypoxia"
+            },
+            {
+              "concept": "substance P",
+              "rank": null,
+              "term": null
+            }
+          ],
+          "bridge_concepts_in_top10": 3,
+          "secondary": null,
+          "baselines": {
+            "count": {
+              "recall_at_10": 0.090909,
+              "recall_at_20": 0.181818,
+              "mrr": 0.107398,
+              "random_recall_at_10": 0.027732,
+              "concept_ranks": [
+                {
+                  "concept": "type A personality / stress",
+                  "rank": null,
+                  "term": null
+                },
+                {
+                  "concept": "vascular tone and reactivity",
+                  "rank": 40,
+                  "term": "Vasoconstriction"
+                },
+                {
+                  "concept": "calcium channel blockers",
+                  "rank": 37,
+                  "term": "Calcium Channel Blockers"
+                },
+                {
+                  "concept": "spreading cortical depression",
+                  "rank": null,
+                  "term": null
+                },
+                {
+                  "concept": "epilepsy",
+                  "rank": 30,
+                  "term": "Seizures"
+                },
+                {
+                  "concept": "serotonin",
+                  "rank": 1,
+                  "term": "Serotonin"
+                },
+                {
+                  "concept": "inflammation",
+                  "rank": 238,
+                  "term": "Inflammation"
+                },
+                {
+                  "concept": "prostaglandins",
+                  "rank": 52,
+                  "term": "Prostaglandins"
+                },
+                {
+                  "concept": "platelet aggregation / platelet activity",
+                  "rank": 15,
+                  "term": "Platelet Aggregation"
+                },
+                {
+                  "concept": "brain hypoxia",
+                  "rank": 169,
+                  "term": "Hypoxia"
+                },
+                {
+                  "concept": "substance P",
+                  "rank": null,
+                  "term": null
+                }
+              ],
+              "top10": [
+                "Serotonin",
+                "Methysergide",
+                "Ions",
+                "Phosphates",
+                "Cerebrovascular Circulation",
+                "Diet",
+                "Adenosine Triphosphate",
+                "Propranolol",
+                "Pain",
+                "Chlorides"
+              ]
+            },
+            "plain": {
+              "recall_at_10": 0.181818,
+              "recall_at_20": 0.272727,
+              "mrr": 0.081287,
+              "random_recall_at_10": 0.027732,
+              "concept_ranks": [
+                {
+                  "concept": "type A personality / stress",
+                  "rank": null,
+                  "term": null
+                },
+                {
+                  "concept": "vascular tone and reactivity",
+                  "rank": 36,
+                  "term": "Vascular Resistance"
+                },
+                {
+                  "concept": "calcium channel blockers",
+                  "rank": 182,
+                  "term": "Calcium Channel Blockers"
+                },
+                {
+                  "concept": "spreading cortical depression",
+                  "rank": null,
+                  "term": null
+                },
+                {
+                  "concept": "epilepsy",
+                  "rank": 4,
+                  "term": "Seizures"
+                },
+                {
+                  "concept": "serotonin",
+                  "rank": 2,
+                  "term": "Serotonin"
+                },
+                {
+                  "concept": "inflammation",
+                  "rank": 245,
+                  "term": "Inflammation"
+                },
+                {
+                  "concept": "prostaglandins",
+                  "rank": 31,
+                  "term": "Prostaglandins"
+                },
+                {
+                  "concept": "platelet aggregation / platelet activity",
+                  "rank": 16,
+                  "term": "Platelet Aggregation"
+                },
+                {
+                  "concept": "brain hypoxia",
+                  "rank": 83,
+                  "term": "Hypoxia"
+                },
+                {
+                  "concept": "substance P",
+                  "rank": null,
+                  "term": null
+                }
+              ],
+              "top10": [
+                "Muscle Contraction",
+                "Serotonin",
+                "Diet",
+                "Seizures",
+                "Histamine",
+                "Catecholamines",
+                "Carbon Dioxide",
+                "Epinephrine",
+                "Infarction",
+                "Recurrence"
+              ]
+            }
+          }
+        },
+        "open": {
+          "candidates": 1126,
+          "top10": [
+            {
+              "rank": 1,
+              "c": "mesh:D011814",
+              "name": "Quipazine",
+              "score": 4.03489051556,
+              "n_paths": 116
+            },
+            {
+              "rank": 2,
+              "c": "mesh:D002928",
+              "name": "Cinanserin",
+              "score": 2.368788470087,
+              "n_paths": 69
+            },
+            {
+              "rank": 3,
+              "c": "mesh:D006584",
+              "name": "Hexamethonium Compounds",
+              "score": 1.997013352664,
+              "n_paths": 79
+            },
+            {
+              "rank": 4,
+              "c": "mesh:D011804",
+              "name": "Quinolines",
+              "score": 1.978752104602,
+              "n_paths": 71
+            },
+            {
+              "rank": 5,
+              "c": "mesh:D008781",
+              "name": "Methyltyrosines",
+              "score": 1.956270620624,
+              "n_paths": 69
+            },
+            {
+              "rank": 6,
+              "c": "mesh:D009128",
+              "name": "Muscle Spasticity",
+              "score": 1.89979323682,
+              "n_paths": 77
+            },
+            {
+              "rank": 7,
+              "c": "mesh:D014316",
+              "name": "Tritium",
+              "score": 1.897498286623,
+              "n_paths": 102
+            },
+            {
+              "rank": 8,
+              "c": "mesh:D004155",
+              "name": "Diphenhydramine",
+              "score": 1.890738181495,
+              "n_paths": 62
+            },
+            {
+              "rank": 9,
+              "c": "mesh:D000262",
+              "name": "Adenylyl Cyclases",
+              "score": 1.781385354392,
+              "n_paths": 79
+            },
+            {
+              "rank": 10,
+              "c": "mesh:D006892",
+              "name": "Hydroxydopamines",
+              "score": 1.745965994452,
+              "n_paths": 69
+            }
+          ],
+          "targets": [
+            {
+              "name": "Magnesium",
+              "id": "mesh:D008274",
+              "rank": null,
+              "in_store": true,
+              "linked_to_a_before_cutoff": true,
+              "works_with_a_by_cutoff": 1,
+              "first_year_with_a": 1973,
+              "open_corpus_works_by_cutoff": 77,
+              "excluded_by_semantic_restriction": false
+            },
+            {
+              "name": "Magnesium Deficiency",
+              "id": "mesh:D008275",
+              "rank": null,
+              "in_store": true,
+              "linked_to_a_before_cutoff": false,
+              "works_with_a_by_cutoff": 0,
+              "first_year_with_a": 1988,
+              "open_corpus_works_by_cutoff": 3,
+              "excluded_by_semantic_restriction": true
+            },
+            {
+              "name": "Magnesium Sulfate",
+              "id": "mesh:D008278",
+              "rank": null,
+              "in_store": true,
+              "linked_to_a_before_cutoff": false,
+              "works_with_a_by_cutoff": 0,
+              "first_year_with_a": null,
+              "open_corpus_works_by_cutoff": 2,
+              "excluded_by_semantic_restriction": false
+            }
+          ]
+        }
       }
     },
     "cypher_check": {
       "method": "v2c",
+      "closed_v2d": {
+        "equal": true,
+        "compared": 30
+      },
       "closed": {
         "equal": true,
         "compared": 30,

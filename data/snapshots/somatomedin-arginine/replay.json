@@ -22,6 +22,7 @@
     "variants": {
       "v2": {
         "semantic": false,
+        "generic_filter": false,
         "closed": {
           "candidates": 1353,
           "top10": [
@@ -298,6 +299,7 @@
       },
       "v2c": {
         "semantic": true,
+        "generic_filter": false,
         "closed": {
           "candidates": 426,
           "top10": [
@@ -571,10 +573,291 @@
             }
           ]
         }
+      },
+      "v2d": {
+        "semantic": true,
+        "generic_filter": true,
+        "closed": {
+          "candidates": 393,
+          "top10": [
+            {
+              "rank": 1,
+              "b": "mesh:D013006",
+              "name": "Growth Hormone",
+              "score": 0.624383762633,
+              "n_ab": 882,
+              "n_bc": 199,
+              "bridge": "growth hormone",
+              "secondary": null
+            },
+            {
+              "rank": 2,
+              "b": "mesh:D001786",
+              "name": "Blood Glucose",
+              "score": 0.233195239001,
+              "n_ab": 116,
+              "n_bc": 145,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 3,
+              "b": "mesh:D013004",
+              "name": "Somatostatin",
+              "score": 0.138604987388,
+              "n_ab": 54,
+              "n_bc": 53,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 4,
+              "b": "mesh:D011388",
+              "name": "Prolactin",
+              "score": 0.105382843598,
+              "n_ab": 98,
+              "n_bc": 34,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 5,
+              "b": "mesh:D001665",
+              "name": "Binding Sites",
+              "score": 0.101872853591,
+              "n_ab": 51,
+              "n_bc": 112,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 6,
+              "b": "mesh:D013972",
+              "name": "Thyrotropin",
+              "score": 0.097261792247,
+              "n_ab": 56,
+              "n_bc": 29,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 7,
+              "b": "mesh:D010446",
+              "name": "Peptide Fragments",
+              "score": 0.096425552558,
+              "n_ab": 60,
+              "n_bc": 29,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 8,
+              "b": "mesh:D005215",
+              "name": "Fasting",
+              "score": 0.096392779993,
+              "n_ab": 46,
+              "n_bc": 27,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 9,
+              "b": "mesh:D011485",
+              "name": "Protein Binding",
+              "score": 0.094708266602,
+              "n_ab": 48,
+              "n_bc": 57,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 10,
+              "b": "mesh:D006854",
+              "name": "Hydrocortisone",
+              "score": 0.087839524012,
+              "n_ab": 61,
+              "n_bc": 30,
+              "bridge": null,
+              "secondary": null
+            }
+          ],
+          "recall_at_10": 0.5,
+          "recall_at_20": 0.5,
+          "mrr": 0.5,
+          "random_recall_at_10": 0.012723,
+          "concept_ranks": [
+            {
+              "concept": "growth hormone",
+              "rank": 1,
+              "term": "Growth Hormone"
+            },
+            {
+              "concept": "wound healing",
+              "rank": null,
+              "term": null
+            }
+          ],
+          "bridge_concepts_in_top10": 1,
+          "secondary": null,
+          "baselines": {
+            "count": {
+              "recall_at_10": 0.5,
+              "recall_at_20": 0.5,
+              "mrr": 0.25,
+              "random_recall_at_10": 0.012723,
+              "concept_ranks": [
+                {
+                  "concept": "growth hormone",
+                  "rank": 2,
+                  "term": "Growth Hormone"
+                },
+                {
+                  "concept": "wound healing",
+                  "rank": null,
+                  "term": null
+                }
+              ],
+              "top10": [
+                "Somatomedins",
+                "Growth Hormone",
+                "Receptors, Somatomedin",
+                "Insulin-Like Growth Factor II",
+                "Receptors, Cell Surface",
+                "Receptor, Insulin",
+                "Blood Glucose",
+                "Lysine",
+                "Cell Division",
+                "Vasopressins"
+              ]
+            },
+            "plain": {
+              "recall_at_10": 0.5,
+              "recall_at_20": 0.5,
+              "mrr": 0.5,
+              "random_recall_at_10": 0.012723,
+              "concept_ranks": [
+                {
+                  "concept": "growth hormone",
+                  "rank": 1,
+                  "term": "Growth Hormone"
+                },
+                {
+                  "concept": "wound healing",
+                  "rank": null,
+                  "term": null
+                }
+              ],
+              "top10": [
+                "Growth Hormone",
+                "Blood Glucose",
+                "Somatostatin",
+                "Binding Sites",
+                "Protein Binding",
+                "Prolactin",
+                "Hydrocortisone",
+                "Peptide Fragments",
+                "Thyrotropin",
+                "Protein Biosynthesis"
+              ]
+            }
+          }
+        },
+        "open": {
+          "candidates": 747,
+          "top10": [
+            {
+              "rank": 1,
+              "c": "mesh:D007378",
+              "name": "Interleukins",
+              "score": 5.433379361065,
+              "n_paths": 106
+            },
+            {
+              "rank": 2,
+              "c": "mesh:D011975",
+              "name": "Receptors, Mitogen",
+              "score": 3.796299110545,
+              "n_paths": 75
+            },
+            {
+              "rank": 3,
+              "c": "mesh:D015375",
+              "name": "Receptors, Interleukin-2",
+              "score": 3.694546297784,
+              "n_paths": 74
+            },
+            {
+              "rank": 4,
+              "c": "mesh:D015068",
+              "name": "17-Ketosteroids",
+              "score": 3.408584758116,
+              "n_paths": 67
+            },
+            {
+              "rank": 5,
+              "c": "mesh:D001666",
+              "name": "Binding Sites, Antibody",
+              "score": 3.292280181177,
+              "n_paths": 108
+            },
+            {
+              "rank": 6,
+              "c": "mesh:D013453",
+              "name": "Sulfonylurea Compounds",
+              "score": 3.237290022815,
+              "n_paths": 56
+            },
+            {
+              "rank": 7,
+              "c": "mesh:D015065",
+              "name": "17-Hydroxycorticosteroids",
+              "score": 3.196412179158,
+              "n_paths": 67
+            },
+            {
+              "rank": 8,
+              "c": "mesh:D010187",
+              "name": "Pancreatic Hormones",
+              "score": 3.125637782673,
+              "n_paths": 41
+            },
+            {
+              "rank": 9,
+              "c": "mesh:D017469",
+              "name": "Receptors, Fibronectin",
+              "score": 2.954517193544,
+              "n_paths": 62
+            },
+            {
+              "rank": 10,
+              "c": "mesh:D007004",
+              "name": "Hypoglycemic Agents",
+              "score": 2.787350904833,
+              "n_paths": 60
+            }
+          ],
+          "targets": [
+            {
+              "name": "Arginine",
+              "id": "mesh:D001120",
+              "rank": null,
+              "in_store": true,
+              "linked_to_a_before_cutoff": true,
+              "works_with_a_by_cutoff": 18,
+              "first_year_with_a": 1977,
+              "open_corpus_works_by_cutoff": 125,
+              "excluded_by_semantic_restriction": false
+            }
+          ]
+        }
       }
     },
     "cypher_check": {
       "method": "v2c",
+      "closed_v2d": {
+        "equal": true,
+        "compared": 30
+      },
       "closed": {
         "equal": true,
         "compared": 30,

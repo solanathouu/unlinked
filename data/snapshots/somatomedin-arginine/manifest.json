@@ -23,7 +23,7 @@
     "mentions": 13772,
     "co_occurs": 15927
   },
-  "built_at": "2026-12-09T00:39:40.718Z",
+  "built_at": "2026-12-09T01:03:20.709Z",
   "command": "npm run build:data -- somatomedin-arginine",
   "source": "OpenAlex",
   "notes": [

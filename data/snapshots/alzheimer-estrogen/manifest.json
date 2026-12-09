@@ -23,7 +23,7 @@
     "mentions": 1536,
     "co_occurs": 10972
   },
-  "built_at": "2026-12-09T00:40:11.289Z",
+  "built_at": "2026-12-09T01:03:51.350Z",
   "command": "npm run build:data -- alzheimer-estrogen",
   "source": "OpenAlex",
   "notes": [
