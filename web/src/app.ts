@@ -288,9 +288,10 @@ function renderGraph() {
     svg("circle", { cx: bx - 1.5, cy: by(i), r: rad, fill: sel ? "var(--sheet)" : "var(--paper)", stroke: "var(--pink)", "stroke-width": sel ? 3.5 : 2.4 }, node);
     svg("circle", { cx: bx + 1.5, cy: by(i) + 1, r: rad, fill: "none", stroke: "var(--blue)", "stroke-width": sel ? 3.5 : 2.4, style: "mix-blend-mode:multiply" }, node);
     const c = conceptOf(r.name);
-    // The selected bridge's label sits above (or below) its node, off its own dotted path to C.
+    // The selected bridge's label sits right of its node like the others, raised above (or lowered below) its
+    // own dotted path to C, which leaves the node downward (or upward); centred over the node it hit the next label.
     const above = by(i) <= midY;
-    const lpos = sel && !phone ? { x: bx, y: above ? by(i) - rad - 8 : by(i) + rad + 16, "text-anchor": "middle" } : { x: bx + rad + 9, y: by(i) + 4, "text-anchor": "start" };
+    const lpos = sel && !phone ? { x: bx + rad + 9, y: above ? by(i) - 5 : by(i) + 16, "text-anchor": "start" } : { x: bx + rad + 9, y: by(i) + 4, "text-anchor": "start" };
     const label = svg("text", { ...lpos, "font-size": (sel ? 14 : 12.5) + (phone ? 1.5 : 0), "font-weight": sel || c ? 700 : 500, fill: S.selB && !sel ? "var(--ink-2)" : "var(--ink)", "paint-order": "stroke", stroke: "var(--paper)", "stroke-width": 4, "stroke-linejoin": "round" }, node);
     label.textContent = phone && sel ? `${i + 1}. ${r.name}  ${r.n_ab} | ${r.n_bc}` : `${i + 1}. ${r.name}${c ? "  (Swanson)" : ""}`;
     const was = S.cutRanks.get(r.b);

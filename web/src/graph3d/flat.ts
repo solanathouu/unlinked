@@ -82,7 +82,7 @@ export function makeFlat(canvas: HTMLCanvasElement, overlay: HTMLElement): Graph
     },
     addPath(p: LeadPath) {
       const g = model.addPath(p);
-      labels.bridge(p.pathId, p.bridge.name, `${p.n_ab} · ${p.n_bc} papers`, g.bridge, 0);
+      labels.bridge(p.pathId, p.bridge.name, [`${p.n_ab} papers with ${p.a.name},`, `${p.n_bc} with ${p.c.name}`], g.bridge, 0);
       labels.state(p.pathId, g.state);
       redraw();
     },

@@ -10,7 +10,7 @@ body { font-size: 14px; line-height: 1.4; }
 .casepick select { font-weight: 600; font-size: 15px; background: transparent; border: 0; border-bottom: 2px solid var(--pink); padding: 2px 18px 3px 2px; max-width: 290px; cursor: pointer; appearance: none;
   background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(135deg, var(--ink) 50%, transparent 50%);
   background-position: calc(100% - 9px) 55%, calc(100% - 4px) 55%; background-size: 5px 5px; background-repeat: no-repeat; }
-.status { font-family: var(--mono); font-stretch: 78%; font-size: 11.5px; color: var(--ink-2); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status { font-family: var(--mono); font-stretch: 78%; font-size: 11.5px; line-height: 1.3; color: var(--ink-2); flex: 1; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } /* two lines fit the bar */
 .status.err { color: var(--error); }
 .tabs { display: flex; gap: 4px; }
 .tabs button { background: none; border: 0; cursor: pointer; font-size: 13.5px; color: var(--ink-2); padding: 8px 9px; }

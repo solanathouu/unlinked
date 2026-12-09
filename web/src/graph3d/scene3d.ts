@@ -333,7 +333,7 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
       // turn toward the path as it lights, a partial turn so the whole graph stays in view and no
       // cluster swings into the foreground
       if (fresh && !focused) flyTo(overview(bestAngle(camGoal.ang + spin), lerp3(CENTRE, mean([g.start, g.bridge, g.end]), 0.12)), 2.6);
-      labels.bridge(p.pathId, p.bridge.name, `${p.n_ab} · ${p.n_bc} papers`, g.bridge, t + 0.5);
+      labels.bridge(p.pathId, p.bridge.name, [`${p.n_ab} papers with ${p.a.name},`, `${p.n_bc} with ${p.c.name}`], g.bridge, t + 0.5);
       labels.state(p.pathId, g.state);
     },
     setPathState(pathId, s) {

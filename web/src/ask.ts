@@ -42,7 +42,20 @@ function agentState(id: AgentName, s: "start" | "done" | "error", text?: string)
   r.el.classList.add("on");
   r.el.classList.toggle("done", s === "done");
   r.el.classList.toggle("err", s === "error");
-  if (text !== undefined) r.em.textContent = text;
+  if (text !== undefined) setText(id, text);
+}
+/** A run that ended early: the agent at work stops (no longer highlighted, marked "Stopped"). */
+function stopAgents() {
+  for (const r of rows.values()) if (r.el.classList.contains("now")) { r.el.classList.remove("now"); r.el.classList.add("stop"); }
+}
+/** Agent lines as recorded, with singular counts read as such ("1 pairs" -> "1 pair"); on a replay the
+ *  researcher's fetch happened when the run was recorded, and its line says so. */
+function setText(id: AgentName, text: string) {
+  let t = text.replace(/\b1 (lead|pair|literature|work|sentence|concept|call|edge)s\b/g, "1 $1").replace(/\b1 Cypher queries\b/g, "1 Cypher query");
+  if (replaying && id === "researcher") t = t.replace(/^([\d,]+) works fetched in /, "Fetched when the run was recorded: $1 works in ");
+  const em = rows.get(id)!.em;
+  em.textContent = t;
+  em.title = t;
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -53,7 +66,7 @@ const desktop = matchMedia("(min-width: 901px)");
 function insets() {
   const ans = $("answer"), log = $("log"), leg = $("legend");
   view.setInsets(desktop.matches && !ans.hidden ? ans.offsetWidth + 24 : 0, desktop.matches && !log.hidden ? Math.round(log.offsetHeight * 0.55) : 0,
-    !desktop.matches && !leg.hidden ? leg.offsetHeight + 8 : 0); // on a phone the legend sits over the top of the graph
+    !leg.hidden ? leg.offsetTop + leg.offsetHeight + 4 : 0); // the legend sits over the top of the graph: labels stay below it
 }
 desktop.addEventListener("change", insets);
 new ResizeObserver(insets).observe($("stage"));
@@ -78,7 +91,7 @@ let replaying = false;
 function reset() {
   lits = []; year = null; litWorks = []; litTotal = []; store = null; concepts = [];
   queries.clear(); paths.clear(); verified.clear(); struck.clear(); claims = []; answered = false;
-  for (const r of rows.values()) { r.el.className = "ag"; r.em.textContent = ""; r.plan.hidden = true; r.plan.innerHTML = ""; }
+  for (const r of rows.values()) { r.el.className = "ag"; r.em.textContent = ""; r.em.title = ""; r.plan.hidden = true; r.plan.innerHTML = ""; }
   $("loglist").innerHTML = ""; $("logcount").textContent = "";
   $("log").hidden = true; $("answer").hidden = true; $("answer").innerHTML = "";
   $("legend").hidden = true; $("tag").hidden = true;
@@ -97,8 +110,9 @@ function legend() {
   const el = $("legend");
   const total = litWorks.reduce((s, n) => s + n, 0);
   el.hidden = total === 0;
-  el.innerHTML = (total ? `<p class="on-graph"><b>${fmt(view.model.works.size)}</b> works on the graph${year ? `, as of ${year}` : ""}</p>` : "")
-    + (store ? `<p>Relate store: ${fmt(store.works)} evidence works, ${fmt(store.terms)} terms, ${fmt(store.co_occurs)} co-occurrence edges</p>` : "")
+  // the dots are the works the researcher fetched (a sample); the store keeps only some of them, as evidence
+  el.innerHTML = (total ? `<p class="on-graph"><b>${fmt(view.model.works.size)}</b> works fetched from OpenAlex${replaying ? " when this run was recorded" : ""}${year ? `, as of ${year}` : ""}</p>` : "")
+    + (store ? `<p>Relate store: ${fmt(store.terms)} terms, ${fmt(store.co_occurs)} co-occurrence edges, ${fmt(store.works)} of those works kept as evidence</p>` : "")
     + (concepts.length ? `<p>Terms: ${concepts.map((c) => `<span class="ink${c.lit}">${esc(c.name)}</span>`).join(", ")}</p>` : "");
 }
 
@@ -118,9 +132,18 @@ function logQuery(e: Extract<AgentEvent, { type: "query:start" }>) {
   queries.set(e.id, li);
   $("log").hidden = false;
   $("logcount").textContent = `${queries.size} ${queries.size === 1 ? "query" : "queries"}, analyst and critic`;
-  const list = $("loglist");
-  list.scrollTop = list.scrollHeight;
+  fitLog();
   insets();
+}
+
+/** The log shows whole rows only: its height is cut to the last rows that fit, then it scrolls to the end. */
+function fitLog() {
+  const list = $("loglist"), items = [...list.children] as HTMLElement[];
+  list.style.maxHeight = "";
+  const cap = parseFloat(getComputedStyle(list).maxHeight) || 150, end = list.scrollHeight;
+  const first = items.find((li) => end - (li.offsetTop - items[0].offsetTop) <= cap);
+  if (first) list.style.maxHeight = `${end - (first.offsetTop - items[0].offsetTop)}px`;
+  list.scrollTop = list.scrollHeight;
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -154,7 +177,7 @@ function renderAnswer(e: Extract<AgentEvent, { type: "answer" }>) {
   el.innerHTML = `<h2>Answer <span>${n} ${n === 1 ? "lead" : "leads"}, ${ok} of ${total} sentences replayed in the graph (counts, years, citations, concepts)</span></h2>`
     + (e.notice ? `<p class="notice">${esc(e.notice)}</p>` : "")
     + `<ol class="leads"></ol>`
-    + (e.costUsd > 0 ? `<p class="cost">LLM cost of this run: ${e.costUsd.toFixed(4)} USD</p>` : "");
+    + (e.costUsd > 0 ? `<p class="cost">LLM cost ${replaying ? "when this run was recorded" : "of this run"}: ${e.costUsd.toFixed(4)} USD</p>` : "");
   const ol = el.querySelector(".leads")!;
   groups.forEach((g, i) => {
     const ids = [...new Set(g.sentences.flatMap((sn) => sn.pathIds))];
@@ -171,8 +194,8 @@ function renderAnswer(e: Extract<AgentEvent, { type: "answer" }>) {
         + (sn.reasons.length ? `<ul class="why">${sn.reasons.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>` : "")).join("")
       + ps.map(pathLine).join("")
       + (ps.length ? `<button class="cybtn" type="button" aria-expanded="false">Show the Cypher</button><pre class="cypher" hidden></pre>` : "");
-    li.addEventListener("click", () => select(li));
-    li.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && ev.target === li) select(li); });
+    li.addEventListener("click", () => select(li, true));
+    li.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && ev.target === li) select(li, true); });
     li.querySelector(".cybtn")?.addEventListener("click", async (ev) => {
       ev.stopPropagation();
       const b = ev.currentTarget as HTMLElement, pre = li.querySelector("pre")!;
@@ -196,10 +219,12 @@ function renderAnswer(e: Extract<AgentEvent, { type: "answer" }>) {
 }
 
 /** Flies to a lead's path; a second click on the selected lead (or Escape) flies back to the whole graph. */
-function select(li: HTMLElement | null) {
+function select(li: HTMLElement | null, byUser = false) {
   if (li?.classList.contains("sel")) li = null;
   for (const o of $("answer").querySelectorAll(".lead")) o.classList.toggle("sel", o === li);
   view.focus(li?.dataset.path || null);
+  // on a narrow screen the graph sits far above the leads: bring it into view so the camera move is seen
+  if (byUser && !desktop.matches) $("stage").querySelector(".viz")!.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
 document.addEventListener("keydown", (ev) => {
   if (ev.key === "Escape" && $("answer").querySelector(".lead.sel")) select(null);
@@ -219,7 +244,7 @@ function handle(e: AgentEvent) {
       break;
     }
     case "agent:start": agentState(e.agent, "start"); break;
-    case "agent:status": rows.get(e.agent)!.em.textContent = e.text; break;
+    case "agent:status": setText(e.agent, e.text); break;
     case "agent:done": agentState(e.agent, "done", e.text); break;
     case "plan": {
       lits = e.literatures.slice().sort((a, b) => a.index - b.index);
@@ -355,10 +380,24 @@ const listRecorded = () => (recorded ??= fetch(`${BASE}traces.json`)
   .then((list) => list.slice().sort((a, b) => rank(a.slug) - rank(b.slug))));
 const norm = (q: string) => q.trim().toLowerCase().replace(/\s+/g, " ");
 
-function notice(text: string) {
+function notice(text: string, kind: "error" | "guide" = "error") {
   const el = $("answer");
   el.hidden = false;
-  el.innerHTML = `<p class="error">${esc(text)}</p>`;
+  el.innerHTML = `<p class="${kind}">${esc(text)}</p>`;
+  insets();
+}
+
+/** The recorded examples again, at the end of the answer panel, once a run has ended (or did not start). */
+async function examplesAgain(current: string) {
+  const list = (await listRecorded()).filter((r) => norm(r.question) !== norm(current));
+  if (!list.length) return;
+  const el = $("answer");
+  el.hidden = false;
+  const box = document.createElement("div");
+  box.className = "examples again";
+  box.innerHTML = `<span>${answered ? "Try another example" : "Try an example, no key needed"}</span>`;
+  for (const ex of list) box.appendChild(exampleButton(ex));
+  el.appendChild(box);
   insets();
 }
 
@@ -386,8 +425,23 @@ async function ask(question: string) {
     replaying = true;
     await (await loadOrchestrator()).replayRecorded(rec.slug, bus, { speed: SPEED, signal });
   } catch (err) {
-    if (!signal.aborted && !answered) notice(`The run stopped: ${err instanceof Error ? err.message : String(err)}`);
+    if (signal.aborted) return;
+    const msg = err instanceof Error ? err.message : String(err);
+    if (!getKey() && !lits.length && !replaying) {
+      // no key and no two topics: nothing ran, the agents go back to waiting and the message is guidance
+      for (const r of rows.values()) { r.el.className = "ag"; r.em.textContent = ""; r.em.title = ""; }
+      $("tag").hidden = true;
+      notice(msg, "guide");
+    } else {
+      stopAgents();
+      // the planner declining a question is an answer, not a failure
+      if (!answered) /^The planner declined/.test(msg) ? notice(msg, "guide") : notice(`The run stopped: ${msg}`);
+    }
   }
+  if (signal.aborted || FIXTURE) return;
+  await examplesAgain(question);
+  // on a narrow screen the message sits below the agents and the graph: bring it into view
+  if (!answered && !desktop.matches) $("answer").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
 
 $("askform").addEventListener("submit", (ev) => {
@@ -395,20 +449,18 @@ $("askform").addEventListener("submit", (ev) => {
   const q = $<HTMLInputElement>("q").value.trim();
   if (q || FIXTURE) void ask(q);
 });
-void listRecorded().then((list) => {
-  const exEl = $("examples");
-  for (const ex of list) {
-    const wrap = document.createElement("div");
-    wrap.className = "ex";
-    if (EXAMPLES[ex.slug]) { const l = document.createElement("small"); l.textContent = EXAMPLES[ex.slug]; wrap.appendChild(l); }
-    const b = document.createElement("button");
-    b.type = "button";
-    b.textContent = ex.question;
-    b.addEventListener("click", () => { $<HTMLInputElement>("q").value = ex.question; void ask(ex.question); });
-    wrap.appendChild(b);
-    exEl.appendChild(wrap);
-  }
-});
+function exampleButton(ex: Recorded) {
+  const wrap = document.createElement("div");
+  wrap.className = "ex";
+  if (EXAMPLES[ex.slug]) { const l = document.createElement("small"); l.textContent = EXAMPLES[ex.slug]; wrap.appendChild(l); }
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = ex.question;
+  b.addEventListener("click", () => { $<HTMLInputElement>("q").value = ex.question; void ask(ex.question); });
+  wrap.appendChild(b);
+  return wrap;
+}
+void listRecorded().then((list) => { for (const ex of list) $("examples").appendChild(exampleButton(ex)); });
 
 // ---------------------------------------------------------------------------------------------------------
 // Capture hook for headless screenshots: ?t=<seconds> applies every event recorded before t at once,

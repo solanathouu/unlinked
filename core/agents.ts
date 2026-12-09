@@ -301,7 +301,8 @@ export async function runAgents(question: string, deps: AgentDeps, emit: Emit): 
     leads.push({ pick, row, ab, bc, path });
     emit({ type: "path:highlight", path });
   }
-  done("analyst", `${qn} Cypher queries; ${leads.length} leads across ${new Set(picks.map((x) => x.pair)).size} pairs of literatures`);
+  const np = new Set(picks.map((x) => x.pair)).size;
+  done("analyst", `${qn} Cypher ${qn === 1 ? "query" : "queries"}; ${leads.length} ${leads.length === 1 ? "lead" : "leads"} across ${np} ${np === 1 ? "pair" : "pairs"} of literatures`);
   check();
 
   // 4. Writer: one brief per pair that has leads.

@@ -64,7 +64,7 @@ npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz swanson
 
 <span class="c"># the same graph for your assistant, read-only</span>
 npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz mcp ${esc(D.case)}</pre>
-      <table class="pf-times">${D.run_times.filter((r) => r.command.startsWith("npx ")).map((r) => `<tr><td><code>${esc(r.command.replace(/^npx -y \S+ /, ""))}</code></td><td>${esc(r.measured)}</td></tr>`).join("")}</table>
+      <table class="pf-times">${D.run_times.filter((r) => r.command.startsWith("npx -y https:")).map((r) => `<tr><td><code>${esc(r.command.replace(/^npx -y \S+ /, ""))}</code></td><td>${esc(r.measured)}</td></tr>`).join("")}</table>
       <p class="pf-links"><a href="${REPO}">Source on GitHub</a> <a href="${REPO}/blob/main/docs/run-times.md">How the times were measured</a></p>
     </article>
   </div>`;

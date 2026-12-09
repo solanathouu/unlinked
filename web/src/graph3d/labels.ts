@@ -46,7 +46,8 @@ export class Labels {
     this.lits[i] = { el, at, born: now, lit: true, ox: 0, oy: 0, w: 0, h: 0 };
   }
 
-  bridge(pathId: string, name: string, counts: string, at: V3, now: number) {
+  /** counts: the two sides of the path, in order (a narrow screen stacks them). */
+  bridge(pathId: string, name: string, counts: string[], at: V3, now: number) {
     let L = this.bridges.get(pathId);
     if (!L) {
       const el = document.createElement("div");
@@ -59,7 +60,7 @@ export class Labels {
     }
     L.at = at;
     L.w = 0;
-    L.el.innerHTML = `<span class="nm">${esc(name)}</span><small>${esc(counts)}</small>`;
+    L.el.innerHTML = `<span class="nm">${esc(name)}</span><small>${counts.map((c) => `<span>${esc(c)}</span>`).join(" ")}</small>`;
   }
 
   state(pathId: string, s: PathState) {
@@ -106,10 +107,11 @@ export class Labels {
         if (py <= px) { const s = dy === 0 ? (i < j ? 1 : -1) : Math.sign(dy); a.L.oy -= s * py * ka; b.L.oy += s * py * kb; }
         else { const s = dx === 0 ? 1 : Math.sign(dx); a.L.ox -= s * px * ka; b.L.ox += s * px * kb; }
       }
-      // keep labels whose anchor is in view inside the usable part of the overlay
+      // keep labels whose anchor is in view inside the usable part of the overlay (an anchor under a box at the
+      // top, such as the legend, still counts as in view: its label moves below the box)
       const B = this.bounds;
       for (const m of items) {
-        if (m.x < B.left - 40 || m.x > B.right + 40 || m.y < B.top - 40 || m.y > B.bottom + 40) continue;
+        if (m.x < B.left - 40 || m.x > B.right + 40 || m.y < Math.min(0, B.top) - 40 || m.y > B.bottom + 40) continue;
         const cx = Math.max(B.left + m.w / 2, Math.min(B.right - m.w / 2, m.x + m.L.ox + m.cx));
         const cy = Math.max(B.top + m.h / 2, Math.min(B.bottom - m.h / 2, m.y + m.L.oy));
         if (cx !== m.x + m.L.ox + m.cx || cy !== m.y + m.L.oy) { m.L.ox = cx - m.x - m.cx; m.L.oy = cy - m.y; moved = true; }
