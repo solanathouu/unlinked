@@ -76,7 +76,7 @@ In 1986 Don Swanson noticed that papers on Raynaud's disease reported high blood
 
 Failures, said plainly:
 
-- **Gate G1 v2 fails on the held-out cases.** Its bar, declared before the runs: median held-out recall at 10 above the count baseline and at least 0.25. Over three held-out cases it is 0.182 (count 0.091, random 0.019): above both baselines, below the bar. It had passed on the first two held-out cases (0.341 vs 0.295); the third, estrogen and Alzheimer, ranks its one published bridge 257th.
+- **The held-out test fails its bar** (gate G1 v2, our second pre-registered method). The bar, declared before the runs: median held-out recall at 10 above the count baseline and at least 0.25. Over three held-out cases it is 0.182 (count 0.091, random 0.019): above both baselines, below the bar. It had passed on the first two held-out cases (0.341 vs 0.295); the third, estrogen and Alzheimer, ranks its one published bridge 257th.
 - **IDF adds nothing on the Swanson cases**: the plain baseline (no IDF weighting) equals Unlinked on all four.
 - **Open discovery does not reach fish oil**: starting from Raynaud alone, fish oil has 0 papers in the open corpus by 1985 (the C literature is kept out so the answer cannot leak). This is why the agents ask for the literatures, and why the pitch says "given two topics".
 - **The first pre-registered method (G1 v1) failed** on the development case (2 of 3 bridges in the top 10, target 3); it is frozen as `replay-v1`. Method v2 still finds 2 of 3.
