@@ -44,15 +44,15 @@ Unlinked finds hidden connections between scientific literatures that never cite
 Note vault à créer en fin de chantier (`/obsi`), sous `projets/_actifs/`.
 
 ## Current Project State
-| Area | State (2026-12-08, night) |
+| Area | State (2026-12-09, 02:30 Paris) |
 |---|---|
-| Pipeline | OpenAlex -> MeSH + title terms -> Relate stores; 3 Swanson cases (fish oil/Raynaud dev, magnesium/migraine and somatomedin/arginine held out). G1 v1 failed (2/3 bridges), v2 passes narrowly on held-out (median recall@10 0.341 vs 0.295 count baseline). Open discovery never reaches fish oil: demo uses closed discovery + time machine (pre-declared fallback). `data/swanson-v2-summary.json` |
-| Eval | Temporal benchmark T=2015 (70,285 works): ROC AUC 0.946 vs 0.886 preferential attachment; loses to vector similarity on the hard set; prior-shift calibration fixes the 2.5x over-prediction; transfer to a vascular corpus: ranking yes, probabilities no. `eval/results/REPORT.md`. Era-matched 1985 model in progress (A5) |
-| Web | Shell live on GitHub Pages (fixture data), Relate WASM worker + OPFS cache, 1.5 s cold / 0.17 s warm |
-| Design | Directions A "The Aisle" (3D library) and B "Overprint" (riso) in docs/design/, blind judge 7.5 / 7, looping to >= 9; kie.ai spend 0.25 USD |
-| CLI / MCP | In progress (npx packaging, read-only `relate serve --mcp`, project skill) |
-| Config | `.env` OpenAlex + Anthropic keys; OpenAlex key $1/day (about $0.66 spent on 2026-12-08) |
-| Tests | `npm test` (node --test) on pipeline, core, eval |
+| Pipeline | 4 Swanson cases (fish oil/Raynaud dev; magnesium/migraine, somatomedin/arginine, estrogen/Alzheimer held out). Frozen v2c: G1 v2 FAILS on 3 held-out (median recall@10 0.182 vs count 0.091, bar 0.25); post hoc v2d (generic filter) reported beside it. Live closed discovery for any A/C in core/live-snapshot.ts. Embeddings committed, vector + full-text hybrid |
+| Eval | T=2015 benchmark AUC 0.946 vs 0.886 PA; T=2010 robustness; vascular transfer; era 1980 model; keyless `npm run eval -- verify` from eval/frozen/ (in CI) |
+| Web | Pages live: landing (direction B) + app (cases, any pair, live OpenAlex mode, v2c/v2d toggle, verified brief, scoreboard). Blind judge 9.0 global / 8.8 wow |
+| CLI / MCP | `npx -y github:solanathouu/unlinked swanson` (14.7 s cold here), read-only MCP smoke in CI on pinned Relate 1.6.0 |
+| Docs | README (207 lines), docs/devpost.md, docs/video/unlinked.mp4 (1:54), check:numbers |
+| Jury agent | 7.9/10, then 8/10 (81/100) |
+| Spend | LLM about 0.2 USD (brief lane) ; kie.ai 0.25 USD ; OpenAlex within the 1 USD/day key |
 
 ## Next Immediate Action
-Integrate the chosen art direction into web/ on the real snapshots (closed discovery story, time machine 1985 -> 1989), then the agent layer with path-verified sentences.
+Checkpoint 4 with Nathan: README, video and Devpost text; he submits on Devpost (Friday 11 Dec, before 03:00 Paris Saturday).
