@@ -100,8 +100,8 @@ body.ask::after {
 .lbl.brg.struck::after { content: "STRUCK"; position: absolute; left: calc(100% + 6px); top: 2px; font-family: var(--mono); font-stretch: 80%; font-size: 11px; letter-spacing: .08em; padding: 1px 6px; background: var(--struck); color: #fff; transform: rotate(-4deg); }
 .lbl.brg.islead { background: var(--violet); color: #fff; }
 .lbl.brg { pointer-events: auto; cursor: pointer; }
-/* once a lead is selected, the other bridges keep their name only (counts come back on hover) */
-.ov:has(.lbl.brg.islead) .lbl.brg:not(.islead):not(.hov) small { display: none; }
+/* once a lead is selected, the other bridges step back: lighter, their counts smaller (still comparable) */
+.ov:has(.lbl.brg.islead) .lbl.brg:not(.islead):not(.hov) small { font-size: 8.5px; opacity: .75; }
 .ov:has(.lbl.brg.islead) .lbl.brg:not(.islead):not(.hov) { background: oklch(0.985 0.01 90 / .7); }
 /* the gap between two literatures: graphite when no work names both, violet when some do */
 .lbl.gap { font-family: var(--display); font-weight: 800; text-transform: uppercase; font-size: 17px; letter-spacing: .02em; padding: 3px 10px; color: var(--ink); background: oklch(0.985 0.01 90 / .9); border: 2px dashed currentColor; }
