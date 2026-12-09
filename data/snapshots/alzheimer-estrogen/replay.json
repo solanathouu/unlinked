@@ -1,0 +1,790 @@
+{
+  "replay-v2": {
+    "method": "v2",
+    "protocol": "docs/specs/2026-12-08-swanson-protocol.md",
+    "role": "held-out",
+    "frozen": {
+      "semantic": true,
+      "name": "v2c"
+    },
+    "case": "alzheimer-estrogen",
+    "command": "npm run build:data -- alzheimer-estrogen  (or, from the committed store: npm run swanson -- alzheimer-estrogen)",
+    "cutoff_year": 1995,
+    "a": {
+      "id": "mesh:D000544",
+      "name": "Alzheimer Disease"
+    },
+    "c": {
+      "id": "mesh:D004967",
+      "name": "Estrogens"
+    },
+    "swanson_bridge_concepts": 1,
+    "variants": {
+      "v2": {
+        "semantic": false,
+        "closed": {
+          "candidates": 1606,
+          "top10": [
+            {
+              "rank": 1,
+              "b": "title:beta",
+              "name": "beta",
+              "score": 0.116091500054,
+              "n_ab": 266,
+              "n_bc": 51,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 2,
+              "b": "mesh:D000375",
+              "name": "Aging",
+              "score": 0.098052991609,
+              "n_ab": 1024,
+              "n_bc": 44,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 3,
+              "b": "mesh:D007150",
+              "name": "Immunohistochemistry",
+              "score": 0.095144138956,
+              "n_ab": 690,
+              "n_bc": 37,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 4,
+              "b": "title:receptor",
+              "name": "receptor",
+              "score": 0.092770271898,
+              "n_ab": 256,
+              "n_bc": 303,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 5,
+              "b": "mesh:D012333",
+              "name": "RNA, Messenger",
+              "score": 0.088090393931,
+              "n_ab": 228,
+              "n_bc": 58,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 6,
+              "b": "mesh:D005796",
+              "name": "Genes",
+              "score": 0.086323826168,
+              "n_ab": 243,
+              "n_bc": 42,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 7,
+              "b": "title:expression",
+              "name": "expression",
+              "score": 0.071154938813,
+              "n_ab": 172,
+              "n_bc": 36,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 8,
+              "b": "title:binding",
+              "name": "binding",
+              "score": 0.070961233006,
+              "n_ab": 189,
+              "n_bc": 105,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 9,
+              "b": "mesh:D004247",
+              "name": "DNA",
+              "score": 0.068539495887,
+              "n_ab": 210,
+              "n_bc": 66,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 10,
+              "b": "title:control",
+              "name": "control",
+              "score": 0.063619041649,
+              "n_ab": 177,
+              "n_bc": 28,
+              "bridge": null,
+              "secondary": null
+            }
+          ],
+          "recall_at_10": 0,
+          "recall_at_20": 0,
+          "mrr": 0.001198,
+          "random_recall_at_10": 0.006227,
+          "concept_ranks": [
+            {
+              "concept": "antioxidant activity",
+              "rank": 835,
+              "term": "Antioxidants"
+            }
+          ],
+          "bridge_concepts_in_top10": 0,
+          "secondary": null,
+          "baselines": {
+            "count": {
+              "recall_at_10": 0,
+              "recall_at_20": 0,
+              "mrr": 0.00101,
+              "random_recall_at_10": 0.006227,
+              "concept_ranks": [
+                {
+                  "concept": "antioxidant activity",
+                  "rank": 990,
+                  "term": "Antioxidants"
+                }
+              ],
+              "top10": [
+                "s disease",
+                "Dementia",
+                "Cerebral Cortex",
+                "Aging",
+                "Estradiol",
+                "Neuropsychological Tests",
+                "senile",
+                "Neurons",
+                "Hippocampus",
+                "Amyloid beta-Protein Precursor"
+              ]
+            },
+            "plain": {
+              "recall_at_10": 0,
+              "recall_at_20": 0,
+              "mrr": 0.001161,
+              "random_recall_at_10": 0.006227,
+              "concept_ranks": [
+                {
+                  "concept": "antioxidant activity",
+                  "rank": 861,
+                  "term": "Antioxidants"
+                }
+              ],
+              "top10": [
+                "beta",
+                "receptor",
+                "Aging",
+                "Genes",
+                "RNA, Messenger",
+                "Immunohistochemistry",
+                "DNA",
+                "binding",
+                "Research",
+                "system"
+              ]
+            }
+          }
+        },
+        "open": {
+          "candidates": 615,
+          "top10": [
+            {
+              "rank": 1,
+              "c": "title:halstead",
+              "name": "halstead",
+              "score": 2.737633334178,
+              "n_paths": 68
+            },
+            {
+              "rank": 2,
+              "c": "title:reitan",
+              "name": "reitan",
+              "score": 2.398075435436,
+              "n_paths": 58
+            },
+            {
+              "rank": 3,
+              "c": "mesh:D008950",
+              "name": "MMPI",
+              "score": 2.174303112835,
+              "n_paths": 63
+            },
+            {
+              "rank": 4,
+              "c": "title:halstead reitan",
+              "name": "halstead reitan",
+              "score": 2.041412947093,
+              "n_paths": 51
+            },
+            {
+              "rank": 5,
+              "c": "mesh:D002315",
+              "name": "Cardiopulmonary Bypass",
+              "score": 1.748905425017,
+              "n_paths": 52
+            },
+            {
+              "rank": 6,
+              "c": "title:bypass",
+              "name": "bypass",
+              "score": 1.461430724679,
+              "n_paths": 52
+            },
+            {
+              "rank": 7,
+              "c": "title:halstead reitan neuropsychological",
+              "name": "halstead reitan neuropsychological",
+              "score": 1.400900037216,
+              "n_paths": 33
+            },
+            {
+              "rank": 8,
+              "c": "title:reitan neuropsychological",
+              "name": "reitan neuropsychological",
+              "score": 1.400900037216,
+              "n_paths": 33
+            },
+            {
+              "rank": 9,
+              "c": "title:molecular weight tau",
+              "name": "molecular weight tau",
+              "score": 1.317176890723,
+              "n_paths": 24
+            },
+            {
+              "rank": 10,
+              "c": "title:weight tau",
+              "name": "weight tau",
+              "score": 1.317176890723,
+              "n_paths": 24
+            }
+          ],
+          "targets": [
+            {
+              "name": "Estrogens",
+              "id": "mesh:D004967",
+              "rank": null,
+              "in_store": true,
+              "linked_to_a_before_cutoff": true,
+              "works_with_a_by_cutoff": 23,
+              "first_year_with_a": 1962,
+              "open_corpus_works_by_cutoff": 36,
+              "excluded_by_semantic_restriction": false
+            },
+            {
+              "name": "Estradiol",
+              "id": "mesh:D004958",
+              "rank": null,
+              "in_store": true,
+              "linked_to_a_before_cutoff": true,
+              "works_with_a_by_cutoff": 4,
+              "first_year_with_a": 1986,
+              "open_corpus_works_by_cutoff": 14,
+              "excluded_by_semantic_restriction": false
+            }
+          ]
+        }
+      },
+      "v2c": {
+        "semantic": true,
+        "closed": {
+          "candidates": 520,
+          "top10": [
+            {
+              "rank": 1,
+              "b": "mesh:D000375",
+              "name": "Aging",
+              "score": 0.098052991609,
+              "n_ab": 1024,
+              "n_bc": 44,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 2,
+              "b": "mesh:D012333",
+              "name": "RNA, Messenger",
+              "score": 0.088090393931,
+              "n_ab": 228,
+              "n_bc": 58,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 3,
+              "b": "mesh:D005796",
+              "name": "Genes",
+              "score": 0.086323826168,
+              "n_ab": 243,
+              "n_bc": 42,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 4,
+              "b": "mesh:D004247",
+              "name": "DNA",
+              "score": 0.068539495887,
+              "n_ab": 210,
+              "n_bc": 66,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 5,
+              "b": "mesh:D008970",
+              "name": "Molecular Weight",
+              "score": 0.054716820669,
+              "n_ab": 149,
+              "n_bc": 28,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 6,
+              "b": "mesh:D000911",
+              "name": "Antibodies, Monoclonal",
+              "score": 0.05386505811,
+              "n_ab": 323,
+              "n_bc": 24,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 7,
+              "b": "mesh:D001519",
+              "name": "Behavior",
+              "score": 0.052443388808,
+              "n_ab": 126,
+              "n_bc": 27,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 8,
+              "b": "mesh:D015870",
+              "name": "Gene Expression",
+              "score": 0.050314460429,
+              "n_ab": 107,
+              "n_bc": 31,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 9,
+              "b": "mesh:D004298",
+              "name": "Dopamine",
+              "score": 0.047528149611,
+              "n_ab": 100,
+              "n_bc": 18,
+              "bridge": null,
+              "secondary": null
+            },
+            {
+              "rank": 10,
+              "b": "mesh:D008660",
+              "name": "Metabolism",
+              "score": 0.047006041444,
+              "n_ab": 127,
+              "n_bc": 77,
+              "bridge": null,
+              "secondary": null
+            }
+          ],
+          "recall_at_10": 0,
+          "recall_at_20": 0,
+          "mrr": 0.003891,
+          "random_recall_at_10": 0.019231,
+          "concept_ranks": [
+            {
+              "concept": "antioxidant activity",
+              "rank": 257,
+              "term": "Antioxidants"
+            }
+          ],
+          "bridge_concepts_in_top10": 0,
+          "secondary": null,
+          "baselines": {
+            "count": {
+              "recall_at_10": 0,
+              "recall_at_20": 0,
+              "mrr": 0.003165,
+              "random_recall_at_10": 0.019231,
+              "concept_ranks": [
+                {
+                  "concept": "antioxidant activity",
+                  "rank": 316,
+                  "term": "Antioxidants"
+                }
+              ],
+              "top10": [
+                "Aging",
+                "Estradiol",
+                "Amyloid beta-Protein Precursor",
+                "Memory",
+                "Brain Chemistry",
+                "tau Proteins",
+                "Nerve Tissue Proteins",
+                "Progesterone",
+                "Protein Precursors",
+                "Antibodies, Monoclonal"
+              ]
+            },
+            "plain": {
+              "recall_at_10": 0,
+              "recall_at_20": 0,
+              "mrr": 0.003788,
+              "random_recall_at_10": 0.019231,
+              "concept_ranks": [
+                {
+                  "concept": "antioxidant activity",
+                  "rank": 264,
+                  "term": "Antioxidants"
+                }
+              ],
+              "top10": [
+                "Aging",
+                "Genes",
+                "RNA, Messenger",
+                "DNA",
+                "Molecular Weight",
+                "Antibodies, Monoclonal",
+                "Calcium",
+                "Metabolism",
+                "Behavior",
+                "Growth"
+              ]
+            }
+          }
+        },
+        "open": {
+          "candidates": 130,
+          "top10": [
+            {
+              "rank": 1,
+              "c": "mesh:D008306",
+              "name": "Malingering",
+              "score": 1.00599256615,
+              "n_paths": 22
+            },
+            {
+              "rank": 2,
+              "c": "mesh:D017239",
+              "name": "Paclitaxel",
+              "score": 0.931176343513,
+              "n_paths": 20
+            },
+            {
+              "rank": 3,
+              "c": "mesh:D020934",
+              "name": "Ciliary Neurotrophic Factor",
+              "score": 0.791990339655,
+              "n_paths": 15
+            },
+            {
+              "rank": 4,
+              "c": "mesh:D015116",
+              "name": "5,7-Dihydroxytryptamine",
+              "score": 0.721962547249,
+              "n_paths": 22
+            },
+            {
+              "rank": 5,
+              "c": "mesh:D015949",
+              "name": "Factor IXa",
+              "score": 0.674918361505,
+              "n_paths": 16
+            },
+            {
+              "rank": 6,
+              "c": "mesh:D006860",
+              "name": "Hydrogen Bonding",
+              "score": 0.63298265801,
+              "n_paths": 19
+            },
+            {
+              "rank": 7,
+              "c": "mesh:D015825",
+              "name": "Chromosomes, Fungal",
+              "score": 0.575213497895,
+              "n_paths": 18
+            },
+            {
+              "rank": 8,
+              "c": "mesh:D012564",
+              "name": "Schizophrenic Language",
+              "score": 0.528706288292,
+              "n_paths": 13
+            },
+            {
+              "rank": 9,
+              "c": "mesh:D011753",
+              "name": "Pyrones",
+              "score": 0.49365357618,
+              "n_paths": 13
+            },
+            {
+              "rank": 10,
+              "c": "mesh:D014750",
+              "name": "Vincristine",
+              "score": 0.474892751218,
+              "n_paths": 26
+            }
+          ],
+          "targets": [
+            {
+              "name": "Estrogens",
+              "id": "mesh:D004967",
+              "rank": null,
+              "in_store": true,
+              "linked_to_a_before_cutoff": true,
+              "works_with_a_by_cutoff": 23,
+              "first_year_with_a": 1962,
+              "open_corpus_works_by_cutoff": 36,
+              "excluded_by_semantic_restriction": false
+            },
+            {
+              "name": "Estradiol",
+              "id": "mesh:D004958",
+              "rank": null,
+              "in_store": true,
+              "linked_to_a_before_cutoff": true,
+              "works_with_a_by_cutoff": 4,
+              "first_year_with_a": 1986,
+              "open_corpus_works_by_cutoff": 14,
+              "excluded_by_semantic_restriction": false
+            }
+          ]
+        }
+      }
+    },
+    "cypher_check": {
+      "method": "v2c",
+      "closed": {
+        "equal": true,
+        "compared": 30,
+        "mismatches": []
+      },
+      "open": {
+        "equal": true,
+        "compared": 50,
+        "mismatches": []
+      },
+      "open_top_paths": {
+        "equal": true,
+        "compared": 22
+      },
+      "edge_evidence": {
+        "edge": "mesh:D000544 - mesh:D000375",
+        "works": 12,
+        "n_ab": 1024,
+        "equal": true
+      }
+    },
+    "coverage": {
+      "c": {
+        "works": 4000,
+        "with_mesh": 3941,
+        "with_abstract": 2324
+      },
+      "a": {
+        "works": 15080,
+        "with_mesh": 14820,
+        "with_abstract": 8239
+      },
+      "b": {
+        "works": 7015,
+        "with_mesh": 6855,
+        "with_abstract": 4499
+      },
+      "reveal": {
+        "works": 29,
+        "with_mesh": 29,
+        "with_abstract": 18
+      }
+    },
+    "expanded_b": [
+      {
+        "id": "title:s disease",
+        "name": "s disease",
+        "query": "\"s disease\"",
+        "count": 515,
+        "fetched": 515
+      },
+      {
+        "id": "mesh:D003704",
+        "name": "Dementia",
+        "query": "\"dementia\"",
+        "count": 15673,
+        "fetched": 0,
+        "skipped": "more than 4000 works"
+      },
+      {
+        "id": "mesh:D000682",
+        "name": "Amyloid",
+        "query": "\"amyloid\"",
+        "count": 9987,
+        "fetched": 0,
+        "skipped": "more than 4000 works"
+      },
+      {
+        "id": "mesh:D016229",
+        "name": "Amyloid beta-Peptides",
+        "query": "\"amyloid beta-peptides\"",
+        "count": 103,
+        "fetched": 103
+      },
+      {
+        "id": "mesh:D002540",
+        "name": "Cerebral Cortex",
+        "query": "\"cerebral cortex\"",
+        "count": 21473,
+        "fetched": 0,
+        "skipped": "more than 4000 works"
+      },
+      {
+        "id": "mesh:D009483",
+        "name": "Neuropsychological Tests",
+        "query": "\"neuropsychological tests\"",
+        "count": 2092,
+        "fetched": 2092
+      },
+      {
+        "id": "mesh:D016564",
+        "name": "Amyloid beta-Protein Precursor",
+        "query": "\"amyloid beta-protein precursor\"",
+        "count": 134,
+        "fetched": 134
+      },
+      {
+        "id": "title:senile",
+        "name": "senile",
+        "query": "\"senile\"",
+        "count": 9713,
+        "fetched": 0,
+        "skipped": "more than 4000 works"
+      },
+      {
+        "id": "mesh:D016874",
+        "name": "Neurofibrillary Tangles",
+        "query": "\"neurofibrillary tangles\"",
+        "count": 1632,
+        "fetched": 1632
+      },
+      {
+        "id": "title:senile dementia",
+        "name": "senile dementia",
+        "query": "\"senile dementia\"",
+        "count": 2184,
+        "fetched": 2184
+      },
+      {
+        "id": "mesh:D009454",
+        "name": "Neurofibrils",
+        "query": "\"neurofibrils\"",
+        "count": 139,
+        "fetched": 139
+      },
+      {
+        "id": "mesh:D000375",
+        "name": "Aging",
+        "query": "\"aging\"",
+        "count": 562412,
+        "fetched": 0,
+        "skipped": "more than 4000 works"
+      },
+      {
+        "id": "mesh:D006624",
+        "name": "Hippocampus",
+        "query": "\"hippocampus\"",
+        "count": 21728,
+        "fetched": 0,
+        "skipped": "more than 4000 works"
+      },
+      {
+        "id": "mesh:D016875",
+        "name": "tau Proteins",
+        "query": "\"tau proteins\"",
+        "count": 574,
+        "fetched": 574
+      },
+      {
+        "id": "mesh:D009474",
+        "name": "Neurons",
+        "query": "\"neurons\"",
+        "count": 100207,
+        "fetched": 0,
+        "skipped": "more than 4000 works"
+      },
+      {
+        "id": "mesh:D010300",
+        "name": "Parkinson Disease",
+        "query": "\"parkinson disease\"",
+        "count": 9974,
+        "fetched": 0,
+        "skipped": "more than 4000 works"
+      },
+      {
+        "id": "mesh:D007150",
+        "name": "Immunohistochemistry",
+        "query": "\"immunohistochemistry\"",
+        "count": 12801,
+        "fetched": 0,
+        "skipped": "more than 4000 works"
+      },
+      {
+        "id": "title:precursor",
+        "name": "precursor",
+        "query": "\"precursor\"",
+        "count": 72695,
+        "fetched": 0,
+        "skipped": "more than 4000 works"
+      },
+      {
+        "id": "mesh:D004314",
+        "name": "Down Syndrome",
+        "query": "\"down syndrome\"",
+        "count": 7201,
+        "fetched": 0,
+        "skipped": "more than 4000 works"
+      },
+      {
+        "id": "mesh:D008568",
+        "name": "Memory",
+        "query": "\"memory\"",
+        "count": 37061,
+        "fetched": 0,
+        "skipped": "more than 4000 works"
+      }
+    ],
+    "filters": {
+      "a": "indexed_in:pubmed,title_and_abstract.search:alzheimer,publication_year:<1996",
+      "c": "indexed_in:pubmed,title_and_abstract.search:estrogen OR estrogens OR oestrogen OR estradiol,publication_year:<1996",
+      "reveal": "indexed_in:pubmed,title_and_abstract.search:(alzheimer) AND (estrogen OR estrogens OR oestrogen OR estradiol),publication_year:1996-1996"
+    },
+    "background": {
+      "works_with_mesh": 9586,
+      "years": "1960-1995, works with MeSH"
+    },
+    "b_step_cost_usd": 0.0321,
+    "snapshot_check": {
+      "closed": true,
+      "open": true,
+      "open_exact_top": 0,
+      "years": [
+        1991,
+        1992,
+        1993,
+        1994,
+        1995
+      ]
+    }
+  }
+}

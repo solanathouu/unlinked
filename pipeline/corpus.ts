@@ -120,7 +120,9 @@ export async function buildCorpus(c: CaseDef, client: OpenAlexClient, budget: Bu
     throw new Error(`case cap: spent $${caseSpent.toFixed(4)} + B estimate $${estimate.toFixed(3)} > $${opts.caseCapUsd}; stopping before the B literatures`);
   }
   await opts.guard?.("B literatures", estimate);
-  if (budget.bStepUsd + firstPagesCost + estimate > budget.capUsd) {
+  // The v2 step cap ($0.40 over the first three cases) does not apply when the case has its own
+  // declared cap (protocol, estrogen / Alzheimer section: spent + estimate <= $0.25).
+  if (opts.caseCapUsd === undefined && budget.bStepUsd + firstPagesCost + estimate > budget.capUsd) {
     throw new Error(`B literature step would exceed the $${budget.capUsd} cap (protocol ${method}); stopping`);
   }
   for (const p of plans) {

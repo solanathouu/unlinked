@@ -1,0 +1,42 @@
+{
+  "id": "alzheimer-estrogen",
+  "title": "Estrogen and Alzheimer's disease",
+  "subtitle": "Smalheiser and Swanson 1996: an informatics approach with Arrowsmith",
+  "a": {
+    "id": "mesh:D000544",
+    "name": "Alzheimer Disease"
+  },
+  "c": {
+    "id": "mesh:D004967",
+    "name": "Estrogens"
+  },
+  "cutoff_year": 1995,
+  "reveal_year": 1996,
+  "reveal_label": "1996: Smalheiser and Swanson link estrogen to Alzheimer's disease with Arrowsmith (Neurology)",
+  "year_range": [
+    1945,
+    1996
+  ],
+  "counts": {
+    "works": 692,
+    "terms": 8026,
+    "mentions": 1536,
+    "co_occurs": 10972
+  },
+  "built_at": "2026-12-09T00:40:11.289Z",
+  "command": "npm run build:data -- alzheimer-estrogen",
+  "source": "OpenAlex",
+  "notes": [
+    "Ranking order: transparent heuristic (closed: idf(B) * min(P(B|A), P(B|C)); open: idf(C) * sum over B of min(P(B|A), P(C|B))).",
+    "p, lo, hi: probability that A and C are co-mentioned by at least 2 works within 5 years, from the eval lane's logistic model (eval/results/model-1985.json). That model was trained on a different corpus (vascular literature 1966..1985) and is applied here to this case corpus. Its calibration was measured on the 1975 -> 1980 era test of its own corpus (mean predicted / observed 1.18), not on this case. Interval = 90%, bootstrap with refit. Prior shift off. abstain + reason: ok, wide_interval, not_eligible (fewer than 5 earlier works), already_linked, or title term, not scored.",
+    "Open candidates are scored on the open corpus (no C literature), MeSH terms only; the case's own (A, C) pair (pair_by_year) on every work of the case corpus, MeSH terms only. After the cutoff only the reveal works were added, so pair_by_year after the cutoff sees an incomplete literature.",
+    "Ranked years: 1991 to 1995. Literatures are fetched up to 1995; after it, only works matching both A and C (the reveal) are added, so counts after 1995 are not complete.",
+    "Method v2c (docs/specs/2026-12-08-swanson-protocol.md): terms are MeSH descriptors (check tags and generic descriptors removed) plus title phrases (1 to 3 words, merged into MeSH when names match, unmerged ones kept if >= 5 works); A and C also match by title pattern. Complete B literatures for the top 20 B terms of A (<= 4000 works each). Semantic restriction: B and C must be MeSH terms in tree categories D, G, F01, F02 or C23 (Term.mech).",
+    "Open discovery counts only the open corpus (open_years: works retrieved through A, B or the reveal); the C literature is used by closed discovery only, so the known answer cannot leak into the open ranking.",
+    "IDF and hubs come from a seeded sample of PubMed-indexed works (9586 with MeSH up to 1995); a hub is a term in more than 2% of them.",
+    "wilson_ab and wilson_bc are 95% Wilson intervals of P(B|A) = n_ab / df_A and P(C|B) = n_bc / df_B (open corpus).",
+    "Evidence: at most 12 works per shown edge (earliest and most recent), with title, year, DOI and, when the work has an abstract, one sentence (Work.sentence) naming both terms of a shown edge (else one), with term offsets in Work.sentence_terms as \"start:end:termId\" (end exclusive). Full abstracts are not shipped.",
+    "Extra properties beyond the contract: Term.first_year, years, open_years, bg_df, idf, hub, mech; CO_OCCURS.open_years; Work.lits, open, sentence, sentence_terms.",
+    "Size guard: the snapshot holds the full edges of the top 0 open candidates per ranked year only (rankings.json lists 50); open-discovery on the snapshot is exact for that top 0."
+  ]
+}

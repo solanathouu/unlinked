@@ -22,21 +22,17 @@ export function writeSnapshot(c: CaseDef, corpus: Corpus, g: GraphData, fullConn
   const A = c.a.id, C = c.c.id;
   const adjA = g.adj.get(A) ?? new Map<string, EdgeRec>();
   // 1-2. Edges of A and C-B edges (closed discovery is then exact on the snapshot).
-  const edges = closedEdges(g, A, C);
-
-  const evidenceEdges = new Set<string>();
-  if (adjA.has(C)) evidenceEdges.add(key(A, C));
+  const baseEdges = closedEdges(g, A, C);
+  const baseEvidence = new Set<string>();
+  if (adjA.has(C)) baseEvidence.add(key(A, C));
+  const openByYear: ReturnType<typeof openDiscovery>[] = [];
   const byYear: Record<string, unknown> = {};
   const bundle = loadModel();
   for (const year of years) {
     const closed = closedDiscovery(g, A, C, year).slice(0, CLOSED_LIMIT);
     const open = openDiscovery(g, A, year).slice(0, OPEN_LIMIT);
-    for (const r of closed) { evidenceEdges.add(key(A, r.b)); evidenceEdges.add(key(r.b, C)); }
-    for (const r of open) {
-      // 3. Every B-C' edge of a ranked candidate C' (its score is then exact on the snapshot).
-      addOpenCandidateEdges(g, A, edges, r.c);
-      for (const p of r.paths.slice(0, RANKING.pathsPerCandidate)) { evidenceEdges.add(key(A, p.b)); evidenceEdges.add(key(p.b, r.c)); }
-    }
+    for (const r of closed) { baseEvidence.add(key(A, r.b)); baseEvidence.add(key(r.b, C)); }
+    openByYear.push(open);
     const scores = scoreOpen(corpus, A, year, open.map((r) => r.c), bundle);
     byYear[String(year)] = {
       closed: closed.map((r, i) => ({ b: r.b, name: r.name, score: r.score, rank: i + 1, n_ab: r.n_ab, n_bc: r.n_bc })),
@@ -52,10 +48,27 @@ export function writeSnapshot(c: CaseDef, corpus: Corpus, g: GraphData, fullConn
   }
 
   // Evidence works, sentences and rows (size guard: sentences dropped before works).
-  const rows = snapshotRows({
-    g, works: corpus.works, edges, evidenceEdges, A, C, seeds: [c.a, c.c],
-    extraBytes: JSON.stringify({ by_year: byYear }).length + 20000,
-  });
+  // 3. Every B-C' edge of the top `openKeep` open candidates of each ranked year (their scores
+  // are then exact on the snapshot). Size guard: sentences are dropped first (snapshotRows); if
+  // the rows still exceed the limit, openKeep is halved (50, 25, 12, 6, 0).
+  let openKeep = OPEN_LIMIT;
+  let rows: ReturnType<typeof snapshotRows>;
+  let edges: Map<string, EdgeRec>;
+  for (;;) {
+    edges = new Map(baseEdges);
+    const evidenceEdges = new Set(baseEvidence);
+    for (const open of openByYear) for (const r of open.slice(0, openKeep)) {
+      addOpenCandidateEdges(g, A, edges, r.c);
+      for (const p of r.paths.slice(0, RANKING.pathsPerCandidate)) { evidenceEdges.add(key(A, p.b)); evidenceEdges.add(key(p.b, r.c)); }
+    }
+    rows = snapshotRows({
+      g, works: corpus.works, edges, evidenceEdges, A, C, seeds: [c.a, c.c],
+      extraBytes: JSON.stringify({ by_year: byYear }).length + 20000,
+    });
+    const bytes = JSON.stringify(rows.nodes).length + JSON.stringify(rows.rels).length + JSON.stringify({ by_year: byYear }).length + 20000;
+    if (bytes <= 7.9e6 || openKeep === 0) break;
+    openKeep = openKeep > 6 ? Math.floor(openKeep / 2) : 0;
+  }
   const { nodes, rels, terms, mentions } = rows;
   const workList = rows.works;
   const edgeList = rows.edges;
@@ -106,6 +119,7 @@ export function writeSnapshot(c: CaseDef, corpus: Corpus, g: GraphData, fullConn
       "Extra properties beyond the contract: Term.first_year, years, open_years, bg_df, idf, hub, mech; CO_OCCURS.open_years; Work.lits, open, sentence, sentence_terms.",
     ],
   };
+  if (openKeep < OPEN_LIMIT) manifest.notes.push(`Size guard: the snapshot holds the full edges of the top ${openKeep} open candidates per ranked year only (rankings.json lists ${OPEN_LIMIT}); open-discovery on the snapshot is exact for that top ${openKeep}.`);
   writeFileSync(`${dir}/manifest.json`, JSON.stringify(manifest, null, 2) + "\n");
 
   // Check: the snapshot, loaded into a Relate store, answers the named queries like the full
@@ -114,20 +128,20 @@ export function writeSnapshot(c: CaseDef, corpus: Corpus, g: GraphData, fullConn
     terms, works: workList, mentions, edges: edgeList,
   });
   const toRows = (rows: any[], k: string) => rows.map((r) => ({ id: r[k], score: r.score }));
-  const check = { closed: true, open: true, years };
+  const check = { closed: true, open: true, open_exact_top: openKeep, years };
   for (const y of years) {
     const closedFull = runQuery(fullConn, "closed-discovery", { a: A, c: C, year: y });
     const closedSnap = runQuery(conn, "closed-discovery", { a: A, c: C, year: y });
     const openFull = runQuery(fullConn, "open-discovery", { a: A, year: y });
     const openSnap = runQuery(conn, "open-discovery", { a: A, year: y });
     check.closed &&= compareRankings(toRows(closedFull, "b"), toRows(closedSnap, "b")).equal;
-    check.open &&= compareRankings(toRows(openFull, "c"), toRows(openSnap, "c")).equal;
+    check.open &&= compareRankings(toRows(openFull.slice(0, openKeep), "c"), toRows(openSnap.slice(0, openKeep), "c")).equal;
   }
   conn.close();
   db.close();
   const size = ["nodes.jsonl", "rels.jsonl", "rankings.json", "manifest.json"].reduce((s, f) => s + statSync(`${dir}/${f}`).size, 0);
   const st = rows.stats;
   log(`  evidence sentences: ${st.with_sentence} of ${st.works} works (${st.with_abstract} have an abstract; ${st.both_terms} name both terms of an edge; ${st.dropped_for_size} dropped for size)`);
-  log(`  snapshot: ${workList.length} works, ${terms.length} terms, ${mentions.length} mentions, ${edgeList.length} co-occurrences, ${(size / 1e6).toFixed(2)} MB; same answers as the full store for ${years[0]}-${c.cutoff_year}: closed ${check.closed}, open ${check.open}`);
+  log(`  snapshot: ${workList.length} works, ${terms.length} terms, ${mentions.length} mentions, ${edgeList.length} co-occurrences, ${(size / 1e6).toFixed(2)} MB; same answers as the full store for ${years[0]}-${c.cutoff_year}: closed ${check.closed}, open ${check.open} (top ${openKeep})`);
   return { check, sizeBytes: size, sentences: st };
 }

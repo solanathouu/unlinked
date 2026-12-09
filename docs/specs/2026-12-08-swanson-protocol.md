@@ -119,3 +119,9 @@ By rule 2, even the development case's lower bound exceeds $0.45, so v3 is not r
 
 - The case runs under the frozen v2c method if its measured cost stays at most $0.25.
 - Measured means: the A, C and background literatures are fetched first, then the first pages of the B literatures. If the cost spent plus the estimate for the remaining B pages exceeds $0.25, the run stops before fetching the B literatures, and the sunk cost is reported.
+
+### Estrogen / Alzheimer run (2026-12-09)
+- First attempt stopped by the v2 step cap ($0.40 over the first three cases; its counter had been inflated by 429 retries). That cap does not apply to this case, which has its own declared guard. The guard was met: $0.122 spent on the A, C and background literatures plus $0.032 estimated for the B literatures, against the $0.25 cap. The code now applies the v2 step cap only when no case cap is given. The case was then run unchanged.
+- Result (frozen v2c, closed discovery, literature up to 1995): antioxidant activity ranks 257. recall@10 is 0 for the method, 0 for the count baseline, 0 for the plain baseline and 0.019 expected at random. Estrogens were already linked to Alzheimer's disease before the cutoff (23 works, first in 1962).
+- Gate G1 v2, now over 3 held-out cases: median recall@10 is 0.182 against 0.091 for the count baseline. It is above the baseline but below 0.25, so the gate is NOT passed. The earlier 2-case result (0.341 against 0.295, passed) stays in data/swanson-v2-summary.json under `history`.
+- Size guard: the closed part of this snapshot alone is about 7.6 MB, so the snapshot keeps the full edges of 0 open candidates. Its open-discovery ranking lives in rankings.json only.

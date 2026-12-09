@@ -64,6 +64,7 @@ if (cmd === "swanson") {
       case: c.id, role: c.role, bridges: r.swanson_bridge_concepts, frozen: r.frozen.name,
       recall_at_10: v.closed.recall_at_10, recall_at_20: v.closed.recall_at_20, mrr: v.closed.mrr,
       count_recall_at_10: v.closed.baselines.count.recall_at_10, plain_recall_at_10: v.closed.baselines.plain.recall_at_10,
+      random_recall_at_10: v.closed.random_recall_at_10 ?? null,
       other_variant: Object.fromEntries(Object.entries(r.variants).filter(([k]) => k !== r.frozen.name).map(([k, x]: [string, any]) => [k, { recall_at_10: x.closed.recall_at_10, recall_at_20: x.closed.recall_at_20, mrr: x.closed.mrr, count_recall_at_10: x.closed.baselines.count.recall_at_10 }])),
       open_c: target.excluded_by_semantic_restriction ? "excluded by the semantic restriction" : target.linked_to_a_before_cutoff ? `already linked (${target.works_with_a_by_cutoff} works)` : target.rank === null ? `not a candidate (${target.open_corpus_works_by_cutoff} works)` : `rank ${target.rank} of ${v.open.candidates}`,
     });
@@ -74,11 +75,19 @@ if (cmd === "swanson") {
   const gate = {
     criterion: "median recall@10 of the frozen method on held-out cases > median recall@10 of the count baseline, and >= 0.25",
     held_out_cases: held.length, median_recall_at_10: m, median_count_recall_at_10: b,
+    median_plain_recall_at_10: median(held.map((r) => r.plain_recall_at_10)), median_random_recall_at_10: median(held.map((r) => r.random_recall_at_10 ?? 0)),
     passed: m !== null && b !== null && m > b && m >= 0.25,
   };
   for (const r of rows) console.log(JSON.stringify(r));
   console.log(JSON.stringify(gate));
-  writeFileSync(`${ROOT}data/swanson-v2-summary.json`, JSON.stringify({ protocol: "docs/specs/2026-12-08-swanson-protocol.md", command: "node pipeline/cli.ts summary", dropped_cases: DROPPED_CASES, cases: rows, gate_g1_v2: gate }, null, 2) + "\n");
+  // Earlier gate results (fewer held-out cases) are kept as history, never overwritten.
+  const summaryPath = `${ROOT}data/swanson-v2-summary.json`;
+  const prev = existsSync(summaryPath) ? JSON.parse(readFileSync(summaryPath, "utf8")) : null;
+  const history: any[] = prev?.history ?? [];
+  if (prev?.gate_g1_v2 && prev.gate_g1_v2.held_out_cases !== gate.held_out_cases) {
+    history.push({ ...prev.gate_g1_v2, cases: prev.cases.filter((r: any) => r.role === "held-out" && r.recall_at_10 !== undefined).map((r: any) => r.case) });
+  }
+  writeFileSync(`${ROOT}data/swanson-v2-summary.json`, JSON.stringify({ protocol: "docs/specs/2026-12-08-swanson-protocol.md", command: "node pipeline/cli.ts summary", dropped_cases: DROPPED_CASES, cases: rows, gate_g1_v2: gate, history }, null, 2) + "\n");
 } else if (cmd === "query") {
   const [caseId, name, ...kv] = args;
   if (!caseId || !name) {

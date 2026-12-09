@@ -48,7 +48,15 @@ export function closedMetrics(rows: ClosedRow[], concepts: BridgeConcept[]) {
   const recall = (k: number) => ranks.filter((r) => r.rank !== null && r.rank <= k).length / concepts.length;
   const mrr = ranks.reduce((s, r) => s + (r.rank ? 1 / r.rank : 0), 0) / concepts.length;
   const r6 = (x: number) => Math.round(x * 1e6) / 1e6;
-  return { recall_at_10: r6(recall(10)), recall_at_20: r6(recall(20)), mrr: r6(mrr), concept_ranks: ranks };
+  // Random baseline: expected recall@10 of a uniformly random order of the same candidates. A
+  // concept with k matching candidates among N is in the top 10 with 1 - C(N-k, 10) / C(N, 10).
+  const N = rows.length;
+  const pMiss = (k: number) => { let q = 1; for (let i = 0; i < Math.min(10, N); i++) q *= Math.max(0, N - k - i) / (N - i); return q; };
+  const random10 = concepts.reduce((s, bc) => {
+    const k = rows.filter((r) => bridgeLabel({ id: r.b, name: r.name }, [bc]) !== null).length;
+    return s + (k === 0 || N === 0 ? 0 : 1 - pMiss(k));
+  }, 0) / concepts.length;
+  return { recall_at_10: r6(recall(10)), recall_at_20: r6(recall(20)), mrr: r6(mrr), random_recall_at_10: r6(random10), concept_ranks: ranks };
 }
 
 function openTargets(c: CaseDef, g: GraphData, open: OpenRow[], year: number, semantic: boolean) {
