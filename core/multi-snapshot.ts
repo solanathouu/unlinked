@@ -1,0 +1,171 @@
+// Live closed discovery across 2 to 4 literatures, for the question-answering agents.
+// The planner turns a question into literatures; the researcher fetches each one from OpenAlex
+// (multiPlan); this module builds ONE store holding all of them, with the pipeline's own rules,
+// and ranks Swanson bridges B for every pair of literatures. With two literatures it is the same
+// computation as buildLiveSnapshot (core/live-snapshot.ts, method v2c), which stays unchanged for
+// the evaluated cases; the test checks the two agree.
+// Browser-safe: no node: imports.
+import type { OAWork } from "../pipeline/oa.ts";
+import { shortId } from "../pipeline/oa.ts";
+import type { Corpus, PoolItem, TermSource } from "../pipeline/extract.ts";
+import { TermExtractor, addWorks, backgroundAsOf, corpusWorks } from "../pipeline/extract.ts";
+import type { EdgeRec, TreeMap } from "../pipeline/graph-data.ts";
+import { buildGraphData } from "../pipeline/graph-data.ts";
+import type { ClosedRow } from "../pipeline/rank.ts";
+import { CLOSED_LIMIT, closedDiscovery } from "../pipeline/rank.ts";
+import { closedEdges, edgeKey, snapshotRows } from "../pipeline/snapshot-rows.ts";
+import type { Seed } from "../pipeline/terms.ts";
+import { RANKING } from "../pipeline/cases.ts";
+import { LIVE, resolveTopic, toUrl, topicPattern, topicQuery, type LiveSide, type Resolution } from "./live-snapshot.ts";
+
+export const MULTI = { minLits: 2, maxLits: 4 };
+
+export type MultiRequest = {
+  /** Literature index, or "background". */
+  role: number | "background";
+  kind: "count" | "page";
+  page?: number;
+  params: Record<string, string>;
+  url: string;
+};
+
+export type MultiPlan = {
+  termSource: TermSource;
+  year: number;
+  cap: number;
+  filters: { lits: string[]; background: string };
+  sort: string;
+  requests: MultiRequest[];
+  maxCostUsd: number;
+};
+
+/** Same filters, sample and pages as livePlan, for N literatures. */
+export function multiPlan(opts: { topics: string[]; year: number; currentYear: number; cap?: number; termSource?: TermSource; withAbstracts?: boolean }): MultiPlan {
+  const termSource = opts.termSource ?? "keywords";
+  if (opts.topics.length < MULTI.minLits || opts.topics.length > MULTI.maxLits) throw new Error(`between ${MULTI.minLits} and ${MULTI.maxLits} literatures, got ${opts.topics.length}`);
+  const cap = Math.min(opts.cap ?? LIVE.cap, 10000);
+  if (termSource === "keywords" && opts.year !== opts.currentYear) {
+    throw new Error(`keywords are refused for a past cutoff (${opts.year}): OpenAlex assigns them today with a classifier. Use termSource "mesh", or the current year (${opts.currentYear}).`);
+  }
+  const base = termSource === "mesh" ? "indexed_in:pubmed," : "";
+  const lits = opts.topics.map((t) => `${base}title_and_abstract.search:${topicQuery(t)},publication_year:<${opts.year + 1}`);
+  const bgYears = termSource === "mesh" ? `${LIVE.backgroundFromYear}-${opts.year}` : `${opts.year - 9}-${opts.year}`;
+  const background = `${base}publication_year:${bgYears}`;
+  const controlled = termSource === "mesh" ? "mesh" : "keywords";
+  const select = `id,title,publication_year,doi,${controlled}${opts.withAbstracts ? ",abstract_inverted_index" : ""}`;
+  const requests: MultiRequest[] = [];
+  const add = (role: MultiRequest["role"], kind: MultiRequest["kind"], params: Record<string, string>, page?: number) =>
+    requests.push({ role, kind, page, params, url: toUrl(params) });
+  lits.forEach((filter, i) => {
+    add(i, "count", { filter, "per-page": "1", select: "id" });
+    for (let p = 1; p <= Math.ceil(cap / LIVE.perPage); p++) {
+      add(i, "page", { filter, select, sample: String(cap), seed: String(LIVE.seed), "per-page": String(LIVE.perPage), page: String(p) }, p);
+    }
+  });
+  for (let p = 1; p <= Math.ceil(LIVE.backgroundSample / LIVE.perPage); p++) {
+    add("background", "page", { filter: background, select: `id,title,publication_year,${controlled}`, sample: String(LIVE.backgroundSample), seed: String(LIVE.seed), "per-page": String(LIVE.perPage), page: String(p) }, p);
+  }
+  const search = requests.filter((r) => r.role !== "background").length;
+  return {
+    termSource, year: opts.year, cap, filters: { lits, background }, sort: `random sample (sample=${cap}, seed=${LIVE.seed})`, requests,
+    maxCostUsd: search * 0.001 + (requests.length - search) * 0.0001,
+  };
+}
+
+export type PairResult = { from: number; to: number; closed: ClosedRow[] };
+
+export type MultiSnapshot = {
+  nodes: Record<string, unknown>[];
+  rels: Record<string, unknown>[];
+  manifest: Record<string, unknown>;
+  /** The controlled term that stands for each literature in the graph. */
+  concepts: (Resolution | { id: string; name: string; rule: string })[];
+  /** Closed discovery for every pair i < j (top CLOSED_LIMIT). */
+  pairs: PairResult[];
+};
+
+export function buildMultiSnapshot(input: {
+  year: number;
+  termSource: TermSource;
+  sides: LiveSide[];
+  background: OAWork[];
+  categories: Record<string, string>;
+  plan?: MultiPlan;
+  genericFilter?: boolean;
+}): MultiSnapshot {
+  const { year, termSource, sides } = input;
+  if (sides.length < MULTI.minLits) throw new Error("at least two literatures");
+  const concepts = sides.map((s, i) => {
+    if (s.termId) return { id: s.termId, name: s.seed?.name ?? s.termId, rule: "given" };
+    const r = resolveTopic(s.works, termSource);
+    if (!r) throw new Error(`no ${termSource === "mesh" ? "MeSH descriptor" : "keyword"} in literature ${i + 1} ("${s.topic}")`);
+    return r;
+  });
+  const ids = concepts.map((c) => c.id);
+  if (new Set(ids).size !== ids.length) {
+    const dup = concepts.find((c, i) => ids.indexOf(c.id) !== i)!;
+    throw new Error(`two literatures resolve to the same concept (${dup.name}): ask for more distinct literatures`);
+  }
+  const seeds: Seed[] = sides.map((s, i) => s.seed ?? { id: concepts[i].id, name: concepts[i].name, alsoUis: [], titlePattern: topicPattern(s.topic) });
+
+  // The pipeline's Lit tags only drive open discovery (unused here): first literature "a", the others "c".
+  const pool = new Map<string, PoolItem>();
+  sides.forEach((s, i) => addWorks(pool, s.works, i === 0 ? "a" : "c", year));
+  const ex = new TermExtractor(seeds, termSource);
+  ex.fit([...pool.values()].map((p) => p.raw));
+  const bgFrom = termSource === "mesh" ? LIVE.backgroundFromYear : year - 9;
+  const background = backgroundAsOf(input.background, ex, year, bgFrom);
+  const works = corpusWorks(pool, ex);
+  const corpus: Corpus = { caseId: "live", works, names: ex.names, kinds: ex.kinds, background, expanded: [], filters: {}, bStepCostUsd: 0 };
+  const trees: TreeMap = {};
+  for (const w of works) for (const t of w.terms) {
+    if (!t.startsWith("mesh:")) continue;
+    const cats = input.categories[t.slice(5)];
+    if (cats) trees[t.slice(5)] = cats.split(",");
+  }
+  const g = buildGraphData(corpus, ids, trees);
+
+  const pairs: PairResult[] = [];
+  const edges = new Map<string, EdgeRec>();
+  const evidenceEdges = new Set<string>();
+  for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+    const A = ids[i], C = ids[j];
+    const closed = closedDiscovery(g, A, C, year, { generic: input.genericFilter ?? false }).slice(0, CLOSED_LIMIT);
+    pairs.push({ from: i, to: j, closed });
+    for (const [k, e] of closedEdges(g, A, C)) edges.set(k, e);
+    if (g.adj.get(A)?.has(C)) evidenceEdges.add(edgeKey(A, C));
+    for (const r of closed) { evidenceEdges.add(edgeKey(A, r.b)); evidenceEdges.add(edgeKey(r.b, C)); }
+  }
+  const rows = snapshotRows({ g, works, edges, evidenceEdges, A: ids[0], C: ids[1], seeds });
+
+  // Work ids of each literature (as kept up to the cutoff), for the page's colours.
+  const keptIds = new Set(works.map((w) => w.id));
+  const sampled = sides.map((s) => ({
+    topic: s.topic, fetched: s.works.length, total: s.total,
+    kept_up_to_year: s.works.filter((w) => keptIds.has(shortId(w.id))).length, sort: input.plan?.sort ?? "as given",
+  }));
+  const manifest = {
+    id: "live-multi", live: true,
+    title: concepts.map((c) => c.name).join(", "),
+    subtitle: `Live closed discovery across ${sides.length} literatures as of ${year}`,
+    a: { id: ids[0], name: concepts[0].name }, c: { id: ids[1], name: concepts[1].name },
+    literatures: concepts.map((c, i) => ({ index: i, id: c.id, name: c.name, topic: sides[i].topic, resolution: c.rule })),
+    cutoff_year: year, reveal_year: null, reveal_label: null,
+    year_range: [Math.min(...works.map((w) => w.year), year), year],
+    counts: { works: rows.works.length, terms: rows.terms.length, mentions: rows.mentions.length, co_occurs: rows.edges.length },
+    built_at: new Date().toISOString(),
+    command: "core/multi-snapshot.ts buildMultiSnapshot",
+    query: input.plan?.filters ?? null,
+    source: "OpenAlex",
+    term_source: termSource,
+    method: input.genericFilter ? "v2d (v2c + generic-bridge filter)" : "v2c",
+    sampled,
+    background: { fetched: input.background.length, with_terms: background.n, years: background.years },
+    evidence: rows.stats,
+    notes: [
+      `Method v2c on every pair of literatures: closed score = idf(B) * min(P(B|A), P(B|C)), >= 2 works on each side, hub cap ${RANKING.hubShare * 100}% of the background${termSource === "mesh" ? ", B must be a mechanism-like MeSH term" : ""}.`,
+      `Literatures: ${input.plan?.sort ?? "as given"} of at most ${input.plan?.cap ?? "all"} works each; background ${input.background.length} works, so IDF is noisier than the precomputed cases.`,
+    ],
+  };
+  return { nodes: rows.nodes, rels: rows.rels, manifest, concepts, pairs };
+}

@@ -1,0 +1,52 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { buildLiveSnapshot } from "./live-snapshot.ts";
+import { buildMultiSnapshot, multiPlan } from "./multi-snapshot.ts";
+import { OpenAlexClient } from "../pipeline/openalex.ts";
+import { getCase, RETRIEVAL } from "../pipeline/cases.ts";
+import { fetchBackground } from "../pipeline/corpus.ts";
+
+const ROOT = fileURLToPath(new URL("../", import.meta.url));
+
+test("multiPlan: one count and sampled pages per literature, keywords refused for a past cutoff, 2 to 4 literatures", () => {
+  const p = multiPlan({ topics: ["data center", "waste heat", "district heating"], year: 2026, currentYear: 2026 });
+  assert.equal(p.filters.lits[2], 'title_and_abstract.search:"district heating",publication_year:<2027');
+  for (const i of [0, 1, 2]) {
+    assert.equal(p.requests.filter((r) => r.role === i && r.kind === "count").length, 1);
+    assert.equal(p.requests.filter((r) => r.role === i && r.kind === "page").length, 5);
+  }
+  assert.ok(p.requests.every((r) => !r.url.includes("api_key")));
+  assert.throws(() => multiPlan({ topics: ["a", "b"], year: 2010, currentYear: 2026 }), /refused for a past cutoff/);
+  assert.throws(() => multiPlan({ topics: ["a"], year: 2026, currentYear: 2026 }), /between 2 and 4/);
+  assert.throws(() => multiPlan({ topics: ["a", "b", "c", "d", "e"], year: 2026, currentYear: 2026 }), /between 2 and 4/);
+});
+
+const cached = existsSync(`${ROOT}data/raw`) && existsSync(`${ROOT}data/mesh-categories.json`);
+test("with two literatures, buildMultiSnapshot ranks exactly like buildLiveSnapshot (fish oil / Raynaud, cached)", { skip: !cached && "no data/raw cache" }, async (t) => {
+  const c = getCase("raynaud-fish-oil");
+  const client = new OpenAlexClient({ cacheDir: `${ROOT}data/raw` });
+  const base = RETRIEVAL.baseFilter;
+  const A = await client.fetchAll(`${base},title_and_abstract.search:${c.a.search},publication_year:<${c.cutoff_year + 1}`);
+  const C = await client.fetchAll(`${base},title_and_abstract.search:${c.c.search},publication_year:<${c.cutoff_year + 1}`);
+  const bg = await fetchBackground(client, c.cutoff_year);
+  const categories = JSON.parse(readFileSync(`${ROOT}data/mesh-categories.json`, "utf8"));
+  const a = { topic: "raynaud", works: A, total: A.length, termId: c.a.id, seed: c.a };
+  const cc = { topic: "fish oil", works: C, total: C.length, termId: c.c.id, seed: c.c };
+  const live = buildLiveSnapshot({ year: c.cutoff_year, termSource: "mesh", categories, background: bg, a, c: cc });
+  const multi = buildMultiSnapshot({ year: c.cutoff_year, termSource: "mesh", categories, background: bg, sides: [a, cc] });
+  assert.equal(multi.pairs.length, 1);
+  assert.deepEqual(multi.pairs[0].closed.map((r) => [r.b, r.score, r.n_ab, r.n_bc]), live.closed.map((r) => [r.b, r.score, r.n_ab, r.n_bc]));
+  assert.equal(multi.nodes.length, live.nodes.length);
+  assert.equal(multi.rels.length, live.rels.length);
+  t.diagnostic(`top 3: ${multi.pairs[0].closed.slice(0, 3).map((r) => r.name).join("; ")}`);
+});
+
+test("buildMultiSnapshot refuses two literatures that resolve to the same concept", () => {
+  const w = (id: string) => ({ id, title: "t", publication_year: 2020, doi: null, keywords: [{ id: "https://openalex.org/keywords/heat", display_name: "Heat", score: 0.5 }] });
+  assert.throws(() => buildMultiSnapshot({
+    year: 2026, termSource: "keywords", categories: {}, background: [],
+    sides: [{ topic: "heat a", works: [w("W1")], total: 1 }, { topic: "heat b", works: [w("W2")], total: 1 }],
+  }), /same concept/);
+});
