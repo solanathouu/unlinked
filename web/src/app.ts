@@ -69,6 +69,7 @@ WHERE r1.first_year <= $year AND r2.first_year <= $year AND NOT b.hub AND b.mech
 WITH b, size([y IN r1.years WHERE y <= $year]) AS n_ab, size([y IN r2.years WHERE y <= $year]) AS n_bc
 WHERE n_ab >= 2 AND n_bc >= 2
 RETURN count(b) AS candidates`;
+const qCand = () => method() === "v2d" ? Q_CAND.replace("AND b.mech", "AND b.mech AND NOT b.generic").replace("queries/closed-discovery.cypher", "queries/closed-discovery-v2d.cypher") : Q_CAND;
 const Q_YEARS = `MATCH (t:Term) WHERE t.id IN [$a, $c] RETURN t.id AS id, t.years AS years`;
 const Q_NODES = "MATCH (n:Term|Work) RETURN count(n) AS nodes";
 const Q_RELS = "MATCH ()-[r]->() RETURN count(r) AS relationships";
@@ -99,13 +100,18 @@ const S = {
   custom: null as { a: { id: string; name: string }; c: { id: string; name: string } } | null,
   candidates: 0,
   summary: null as SummaryRow | null,
+  method: "v2c" as "v2c" | "v2d",
   /** Live mode: the pair was fetched from OpenAlex in this tab and built into a fresh store. */
   live: null as null | { calls: number; costUsd: number; ms: number; loadMs: number; termSource: string; cap: number; keyed: boolean; manifest: Record<string, any> },
 };
-type SummaryRow = { case: string; bridges: number; recall_at_10: number; count_recall_at_10: number; plain_recall_at_10: number };
+type Recall = { recall_at_10: number; count_recall_at_10: number; plain_recall_at_10: number; random_recall_at_10?: number };
+type SummaryRow = Recall & { case: string; bridges: number; other_variant?: Record<string, Recall> };
+/** The closed method: v2c (frozen, the headline) or v2d (the generic-bridge filter, declared after v2c). Live mode is always v2c. */
+const method = () => (S.live ? "v2c" : S.method);
+const closedQuery = () => (method() === "v2d" ? "closed-discovery-v2d" : "closed-discovery");
 const A = () => S.custom?.a ?? S.m!.a, C = () => S.custom?.c ?? S.m!.c!;
 const EMPTY_VARIANT = { closed: { candidates: 0, recall_at_10: 0, concept_ranks: [] as ConceptRank[] }, open: undefined };
-const variant = () => { const r = S.replay; if (!r) return EMPTY_VARIANT as Replay["variants"][string]; return r.variants[r.frozen?.name ?? Object.keys(r.variants).pop()!]; };
+const variant = () => { const r = S.replay; if (!r) return EMPTY_VARIANT as Replay["variants"][string]; return r.variants[method()] ?? r.variants[r.frozen?.name ?? Object.keys(r.variants).pop()!]; };
 const conceptOf = (name: string) => S.custom || S.live ? undefined : variant().closed.concept_ranks.find((c) => c.term === name);
 const casePair = () => S.custom || S.live ? undefined : S.rk?.pair_by_year?.[String(S.year)];
 /** Expected recall at 10 of a random order of the candidates: the bridges present among them, each in the top 10 with probability 10 / candidates. */
@@ -181,7 +187,7 @@ function closeSheet() { $("sheet").hidden = true; $("backdrop").hidden = true; s
 const closedSpec = (what: string, b: string | null, col: keyof ClosedRow | null, shown: number | null): Spec => ({
   title: b ? (S.closed.find((r) => r.b === b)?.name ?? "Bridge") : "Bridges",
   what,
-  name: "closed-discovery",
+  name: closedQuery(),
   params: { a: A().id, c: C().id, year: S.year },
   check: (r) => {
     if (!b || !col || shown === null) return null;
@@ -282,7 +288,10 @@ function renderGraph() {
     svg("circle", { cx: bx - 1.5, cy: by(i), r: rad, fill: sel ? "var(--sheet)" : "var(--paper)", stroke: "var(--pink)", "stroke-width": sel ? 3.5 : 2.4 }, node);
     svg("circle", { cx: bx + 1.5, cy: by(i) + 1, r: rad, fill: "none", stroke: "var(--blue)", "stroke-width": sel ? 3.5 : 2.4, style: "mix-blend-mode:multiply" }, node);
     const c = conceptOf(r.name);
-    const label = svg("text", { x: bx + rad + 9, y: by(i) + 4, "font-size": (sel ? 14 : 12.5) + (phone ? 1.5 : 0), "font-weight": sel || c ? 700 : 500, fill: S.selB && !sel ? "var(--ink-2)" : "var(--ink)", "paint-order": "stroke", stroke: "var(--paper)", "stroke-width": 4, "stroke-linejoin": "round" }, node);
+    // The selected bridge's label sits above (or below) its node, off its own dotted path to C.
+    const above = by(i) <= midY;
+    const lpos = sel && !phone ? { x: bx, y: above ? by(i) - rad - 8 : by(i) + rad + 16, "text-anchor": "middle" } : { x: bx + rad + 9, y: by(i) + 4, "text-anchor": "start" };
+    const label = svg("text", { ...lpos, "font-size": (sel ? 14 : 12.5) + (phone ? 1.5 : 0), "font-weight": sel || c ? 700 : 500, fill: S.selB && !sel ? "var(--ink-2)" : "var(--ink)", "paint-order": "stroke", stroke: "var(--paper)", "stroke-width": 4, "stroke-linejoin": "round" }, node);
     label.textContent = phone && sel ? `${i + 1}. ${r.name}  ${r.n_ab} | ${r.n_bc}` : `${i + 1}. ${r.name}${c ? "  (Swanson)" : ""}`;
     const was = S.cutRanks.get(r.b);
     if (S.year !== S.m!.cutoff_year && was !== undefined && was !== i + 1) {
@@ -427,11 +436,19 @@ function renderList() {
     $("list-sub").innerHTML = `Terms printed with both ${esc(A().name)} and ${esc(C().name)} up to ${S.year}, at least 2 works on each side, ranked by idf times the weaker of P(B|A) and P(B|C).`;
     const meta = $("list-meta"); meta.replaceChildren();
     const left = document.createElement("span");
-    left.append(`${S.closed.length} shown of `, cy(plural(S.candidates, "candidate"), () => ({ title: "Candidates", what: `Every term printed with both topics in at least 2 works on each side up to ${S.year}. The named query returns the top 30 of them.`, cypher: Q_CAND, params: { a: A().id, c: C().id, year: S.year }, check: (q) => `Engine says ${esc(cell(q.rows[0]?.candidates))}; shown ${S.candidates}.` })));
-    const right = document.createElement("span");
-    right.textContent = "frozen method";
-    right.title = "The ranking method was frozen on this case before the two held-out cases were run.";
-    meta.append(left, right);
+    left.append(`${S.closed.length} shown of `, cy(plural(S.candidates, "candidate"), () => ({ title: "Candidates", what: `Every term printed with both topics in at least 2 works on each side up to ${S.year}. The named query returns the top 30 of them.`, cypher: qCand(), params: { a: A().id, c: C().id, year: S.year }, check: (q) => `Engine says ${esc(cell(q.rows[0]?.candidates))}; shown ${S.candidates}.` })));
+    meta.append(left);
+    if (!S.live) {
+      const tg = document.createElement("span");
+      tg.className = "mtoggle";
+      for (const [mv, label, title] of [["v2c", "v2c frozen (headline)", "The method frozen on the development case before the held-out cases were run."], ["v2d", "v2d generic filter (post hoc)", "v2c plus: terms in the top 1% of the background by document frequency are never bridges. Declared after seeing v2c."]] as const) {
+        const b = document.createElement("button");
+        b.textContent = label; b.title = title; b.setAttribute("aria-pressed", String(S.method === mv));
+        b.addEventListener("click", () => { if (S.method === mv) return; S.method = mv; S.selB = null; void loadPairData().then(() => setYear(S.year)).catch(fail); });
+        tg.append(b);
+      }
+      meta.append(tg);
+    }
     // Swanson's own bridges, as the frozen replay ranked them at the cutoff
     const v = variant().closed;
     if (S.live) {
@@ -448,10 +465,11 @@ function renderList() {
       };
       const shown = v.concept_ranks.filter((c) => c.rank !== null && c.rank <= 30);
       const rest = v.concept_ranks.filter((c) => !shown.includes(c));
-      const sm = S.summary;
-      const rnd = (v as { random_recall_at_10?: number }).random_recall_at_10 ?? randomRecall(v.concept_ranks, v.candidates);
+      const sm0 = S.summary;
+      const sm: Recall | undefined = sm0 ? (method() === "v2d" ? sm0.other_variant?.v2d : sm0) : undefined;
+      const rnd = sm?.random_recall_at_10 ?? (v as { random_recall_at_10?: number }).random_recall_at_10 ?? randomRecall(v.concept_ranks, v.candidates);
       const tail = sm
-        ? `Recall at 10 over Swanson's ${sm.bridges} bridges: <b>Unlinked ${f3(sm.recall_at_10)}</b>, same weakest link without idf ${f3(sm.plain_recall_at_10)}, paper count ${f3(sm.count_recall_at_10)}, random order ${f3(rnd)} (${v.candidates} candidates)${sm.plain_recall_at_10 === sm.recall_at_10 ? ". Here idf adds nothing over the plain weakest link" : ""}. <a href="${REPO}/blob/main/data/swanson-v2-summary.json">swanson-v2-summary.json</a>`
+        ? `Recall at 10 over Swanson's ${sm0!.bridges} bridges (${method()}): <b>Unlinked ${f3(sm.recall_at_10)}</b>, same weakest link without idf ${f3(sm.plain_recall_at_10)}, paper count ${f3(sm.count_recall_at_10)}, random order ${f3(rnd)} (${v.candidates} candidates)${sm.plain_recall_at_10 === sm.recall_at_10 ? ". Here idf adds nothing over the plain weakest link" : ""}.${method() === "v2d" ? " <b>v2d was declared after seeing v2c; v2c stays the headline.</b>" : ""} <a href="${REPO}/blob/main/data/swanson-v2-summary.json">swanson-v2-summary.json</a>`
         : `Recall at 10: ${f3(v.recall_at_10)} vs ${v.baselines?.count ? f3(v.baselines.count.recall_at_10) : "n/a"} by count.`;
       sw.innerHTML = `<b>Swanson's published bridges</b>, frozen replay as of ${m.cutoff_year}: ${shown.map(fmt).join(", ") || "none in the top 30"}${rest.length && rest.length <= 2 ? `, ${rest.map(fmt).join(", ")}` : ""}. ${tail}`
         + (rest.length > 2 ? ` <details><summary>${rest.length} more below the top 30 or not ranked</summary>${rest.map(fmt).join(", ")}.</details>` : "");
@@ -827,7 +845,7 @@ async function setYear(y: number) {
     ? `The graph as of 31 December ${y}. After ${m.cutoff_year} only the papers naming both topics were fetched, so other counts stop growing.`
     : `The graph as it stood on 31 December ${y}. Nothing published later is counted.`;
   const p = { a: A().id, c: C().id, year: y };
-  const [closed, df, link, cand] = await Promise.all([runQuery("closed-discovery", p), runCypher(Q_DF, p), runCypher(Q_LINK, p), runCypher(Q_CAND, p)]);
+  const [closed, df, link, cand] = await Promise.all([runQuery(closedQuery(), p), runCypher(Q_DF, p), runCypher(Q_LINK, p), runCypher(qCand(), p)]);
   if (tok !== S.token) return;
   for (const r of [closed, df, link, cand]) if (r.error) throw new Error(r.error);
   S.candidates = Number(cand.rows[0]?.candidates ?? 0);
@@ -883,7 +901,7 @@ async function loadPairData() {
   const yrs = await runCypher(Q_YEARS, { a: A().id, c: C().id });
   S.years = { a: (yrs.rows.find((r) => r.id === A().id)?.years as number[]) ?? [], c: (yrs.rows.find((r) => r.id === C().id)?.years as number[]) ?? [] };
   // Ranks at the cutoff, so other years can show how a bridge moved.
-  const cut = await runQuery("closed-discovery", { a: A().id, c: C().id, year: m.cutoff_year });
+  const cut = await runQuery(closedQuery(), { a: A().id, c: C().id, year: m.cutoff_year });
   S.cutRanks = new Map((cut.rows as unknown as ClosedRow[]).map((r, i) => [r.b, i + 1]));
   $("lg-a").textContent = A().name; $("lg-c").textContent = C().name;
   $("pairbtn").innerHTML = `<span>Pair</span> ${esc(A().name)} <i>and</i> ${esc(C().name)}${S.custom ? ' <em>custom</em>' : ""}`;
