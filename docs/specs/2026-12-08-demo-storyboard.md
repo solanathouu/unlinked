@@ -1,5 +1,7 @@
 # Demo storyboard (draft, awaiting Nathan's OK)
 
+> **Status (2026-12-09): superseded** by the 6-beat demo of `docs/specs/2026-12-09-graphrag-pivot.md`. Kept for history; the `/story/` page still follows it.
+
 What a judge sees, in order, on the GitHub Pages URL and in the video (<= 2 min).
 
 1. **The hook (0:00-0:20).** A one-line claim on a calm page: "In 1986 Don Swanson found that fish oil could treat Raynaud's disease without running an experiment: the two literatures never cited each other." Below it, one button: "Replay it from 1985".
