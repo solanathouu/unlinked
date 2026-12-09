@@ -1,4 +1,4 @@
-// Unlinked, "one take" cut (concept B, docs/video/2026-12-09-brainstorm.md). Every frame is the real site,
+// Unlinked, "one take" cut. Every frame is the real site,
 // full frame: screen takes of a local build of the deployed commit (tools/record.mjs), re-framed by a virtual
 // camera (crop, zoom, motion blur) and re-timed (speed ramps, rewind). render(t) draws one 1920x1080 frame.
 // Times are on the music's bar grid (music/grid.json, measured on the chosen track by tools/tempo.py).
@@ -29,7 +29,7 @@ const E = {
   cInOut: (t) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
   xOut: (t) => t >= 1 ? 1 : 1 - Math.pow(2, -10 * t),
   xInOut: (t) => t <= 0 ? 0 : t >= 1 ? 1 : t < .5 ? Math.pow(2, 20 * t - 10) / 2 : (2 - Math.pow(2, -20 * t + 10)) / 2,
-  // a "physical" settle: fast, slight overshoot, rest (Screen Studio style)
+  // a "physical" settle: fast, slight overshoot, rest (screen-recording style)
   spring: (t) => t >= 1 ? 1 : 1 - Math.exp(-7 * t) * Math.cos(5.2 * t),
 };
 const seg = (t, a, b, e = E.lin) => e(clamp((t - a) / (b - a)));

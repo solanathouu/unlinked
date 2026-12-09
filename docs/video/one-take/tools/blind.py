@@ -17,9 +17,9 @@ for L, p in zip(letters, cands):
     key[L] = p.name
 (out / "key.json").write_text(json.dumps(key, indent=1))
 rows = "".join(f'<section><h2>{L}</h2><audio controls preload="auto" src="{L}.mp3"></audio></section>' for L in letters)
-(out / "index.html").write_text(f"""<!doctype html><meta charset="utf-8"><title>Unlinked : musiques à l'aveugle</title>
+(out / "index.html").write_text(f"""<!doctype html><meta charset="utf-8"><title>Unlinked: blind listening</title>
 <style>body{{font:18px/1.5 -apple-system,sans-serif;background:#f4efe4;color:#1d1a2b;max-width:760px;margin:48px auto;padding:0 24px}}
 h1{{font-size:26px}}section{{background:#fff;border:2px solid #1d1a2b;padding:16px 20px;margin:18px 0}}h2{{margin:0 0 8px;font-size:22px}}audio{{width:100%}}</style>
-<h1>Trois musiques, même niveau (-14 LUFS), ordre tiré au hasard</h1>
-<p>Prévu dans chaque morceau : teaser filtré 2 mesures, drop à 0:03,6, cassure à 1:05,5, retour à 1:09,1, montée, dernier coup à 1:45,5 puis la traîne. Écoute surtout le drop, la cassure et la fin.</p>{rows}""")
+<h1>Three tracks, same loudness (-14 LUFS), random order</h1>
+<p>Raw tracks, 1:51, all at 132 BPM (measured). Judge the sound, the energy and the ending (last hit near 1:49). The film's structure (filtered teaser, silence before the drop on Enter, break at 1:05, last hit on the name) is cut bar by bar on the chosen track.</p>{rows}""")
 print(json.dumps({"letters": letters}))

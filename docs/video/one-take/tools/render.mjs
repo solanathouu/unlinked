@@ -1,6 +1,6 @@
 // Renders the "one take" cut: a canvas page (one-take/index.html + cut.js) drawn frame by frame by render(t),
-// captured by headless Chromium, assembled by ffmpeg. Adapted from Nathan's motion skill engine
-// (~/.claude/skills/motion/moteur/render.js), with the repository root served at / and the screen takes at /rec/.
+// captured by headless Chromium, assembled by ffmpeg. Adapted from a local motion-design
+// engine, with the repository root served at / and the screen takes at /rec/.
 // usage: REC=<takes_dir> node docs/video/one-take/tools/render.mjs stills 1.0 22.5 ...   -> out/t<time>.png
 //        REC=<takes_dir> node docs/video/one-take/tools/render.mjs audio                  -> out/audio.wav
 //        REC=<takes_dir> node docs/video/one-take/tools/render.mjs video [fps] [from] [to] -> out/video.mp4 (no audio)
@@ -12,7 +12,8 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { spawn } from "node:child_process";
-const require = createRequire(path.join(os.homedir(), ".claude/skills/motion/moteur/package.json"));
+// playwright-core is not a dependency of the project: PLAYWRIGHT_CORE_FROM names a package.json next to an install of it
+const require = createRequire(process.env.PLAYWRIGHT_CORE_FROM || import.meta.url);
 const { chromium } = require("playwright-core");
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);

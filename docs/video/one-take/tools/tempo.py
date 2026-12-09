@@ -55,8 +55,8 @@ def main():
     first = [v for v in envs[0]]
     thr = 0.5 * max(first)
     first_low = next((i for i, v in enumerate(first) if v > thr), None)
-    print(f"tempo {bpm:.2f} bpm (période {lag / fps * 1000:.1f} ms) | premier temps de la grille à {ph / fps:.3f} s"
-          f" | première attaque grave à {first_low / fps:.3f} s | autres pics : "
+    print(f"tempo {bpm:.2f} bpm (period {lag / fps * 1000:.1f} ms) | first beat of the grid at {ph / fps:.3f} s"
+          f" | first low attack at {first_low / fps:.3f} s | other peaks: "
           + ", ".join(f"{60 * fps / L:.1f}" for L in top))
 
 
