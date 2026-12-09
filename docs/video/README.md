@@ -1,40 +1,45 @@
 # Demo video
 
-`unlinked.mp4`: 1:53.9, 1920x1080, H.264, 30 fps, no audio, captions burned in (also in `captions.srt`). Recorded on 2026-12-09 from the deployed site (https://solanathouu.github.io/unlinked/) in Chromium driven by Playwright. `contact-sheet.jpg`: 12 frames of the final file.
+`unlinked.mp4`: 2:04.6, 1920x1080, H.264, 30 fps, no audio, captions burned in (also in `captions.srt`). Recorded on 2026-12-09 from the deployed site (https://solanathouu.github.io/unlinked/) in a headed Google Chrome with its own profile, driven over the Chrome DevTools Protocol. `contact-sheet.jpg`: 16 frames of the final file, one every 7.8 s.
 
 ## What is on screen
 
 | Time | Beat | Footage |
 |---|---|---|
-| 0:00 | Hook | Title card (`src/cards/title.html`) |
-| 0:09 | Landing | Real scroll of the riso scene, 1962 to the 1989 card (last frame held 2.5 s for the caveat caption) |
-| 0:33 | App | Fresh load of `/app/?case=raynaud-fish-oil&year=1985` (OPFS cache cleared first), bridge list, the 1984 BMJ paper on the fish oil side, Show the Cypher on the count 38, Run in page, Play to 1989. One cut of 1.9 s (closing the Cypher panel) |
-| 1:05 | Live pair | Pair panel, "Swanson's pair, re-fetched live as of 1985", Fetch and rank, keyless, from OpenAlex at recording time |
-| 1:20 | Proof | Landing `#benchmark` section (dumbbell chart, then the "Where we lose" line); last frame held 2.5 s |
-| 1:35 | Take it home | `src/cards/term.html` replays, line by line, the captured output of the two commands below |
-| 1:49 | End card | `src/cards/end.html` |
+| 0:00 | Title | `src/cards/title.html`: "Unlinked finds hidden connections between scientific fields that never cite each other." |
+| 0:06 | Home | The home page, then a click on "Could fish oil help people with Raynaud's syndrome?" |
+| 0:12 | The replay, in real time | Planner (4 literatures), researcher (the 3D graph grows, one dot per work, one ink per literature), analyst (Cypher on Relate log, bridges light up), writer, critic ("8 of 8 sentences hold in the graph; 0 struck"), answer with 4 leads. No cut, no speed change |
+| 0:42 | Follow a lead | Click on lead 2, Thromboxanes: the camera flies to its path; then Show the Cypher on that lead |
+| 0:59 | The proof | Scroll to the proof section; Swanson replayed as of 1985 (ranks #2 and #10), the benchmark dumbbell (main benchmark row, then the hard set row) |
+| 1:24 | Outside medicine | Fresh load, click on "How can waste heat from data centers be reused?", a cut of 6.5 s while the works download, then the graph, the analyst and the answer |
+| 1:43 | Take it home | `src/cards/term.html` replays, line by line, the captured output of `npx -y github:solanathouu/unlinked swanson raynaud-fish-oil`, then of `... mcp raynaud-fish-oil` |
+| 1:59 | End card | `src/cards/end.html`: the demo URL, "No install. No key for the examples. Your own Anthropic key to ask anything.", the repository, Built with Relate 1.6.0 |
 
-Every number in a caption comes from the screen at recording time or from a committed file:
+Both examples are recorded runs, replayed (the page says "Recorded run, replayed (claude-haiku-5-5)"): every Cypher query is executed again on the replayed Relate store and every sentence re-verified, in the tab, at recording time.
 
-- Status line: 5,136 nodes, 18,640 relationships, "loaded in 1,879 ms, downloaded" (read from the page during the take). Run in page: "30 rows in 19.6 ms", "n_ab = 38, the number shown is 38" (read from the page).
-- Live take: status line "live: 18 OpenAlex calls, built and loaded in 5,902 ms"; sample line "Sampled 1,000 of 2,086 and 178 of 178 works"; Blood Viscosity #2, Platelet Aggregation #9 (read from the page). Live timings vary per run; `docs/run-times.md` has the earlier measurement.
-- Ranks, recall at 10 (0.667, count 0.333, random 0.208), model score 0.129 [0.098, 0.170], G1 (median held-out recall at 10 0.182, count 0.091, bar 0.25): `data/swanson-v2-summary.json`, `data/snapshots/raynaud-fish-oil/rankings.json` (`pair_by_year.1985`), checked by `npm run check:numbers` for the README.
-- Benchmark: ROC AUC 0.946 [0.944, 0.949] vs preferential attachment 0.886 [0.881, 0.890]; hard set 0.737 vs vector similarity 0.794: `eval/results/scoreboard.json`.
-- Terminal: real stdout and stderr of `npx -y github:solanathouu/unlinked swanson raynaud-fish-oil` (15.8 s wall clock on this run, npx cache already warm) and `npx -y github:solanathouu/unlinked mcp raynaud-fish-oil`, captured to `src/cards/term.json`; the home directory is shown as `~`. The store build line (stderr) is shown before the ranking.
+Every number in a caption is on screen at that moment or comes from a committed file:
 
-Recording artefacts, not part of the app: the violet ring that shows where the script clicks, and the pink tint on the 1984 paper while the caption talks about it.
+- "4 literatures", "8 of 8 hold", "Claude Haiku 5.5": read from the page during the take (planner status, critic status, run tag `claude-haiku-5-5`).
+- "2 of his 3 bridges rank in Unlinked's top 10", as of 1985: `data/swanson-v2-summary.json` (`raynaud-fish-oil`: `bridges` 3, `recall_at_10` 0.667); the page shows Blood Viscosity #2 and Platelet Aggregation #10.
+- Frozen 2015 benchmark, ROC AUC 0.946 vs 0.886 for preferential attachment; hard set, vector similarity 0.794 vs Unlinked 0.737: `eval/results/scoreboard.json` (`main_auc`, `main_pa_auc`, `main_hard_cosine`, `main_hard_full`); the dumbbell on screen shows the same values.
+- Terminal: real stdout and stderr of the two npx commands, captured earlier to `src/cards/term.json` (home directory shown as `~`); not re-run for this cut.
+
+Recording artefacts, not part of the app: the violet ring that shows where the script clicks, and the violet boxes on the proof section. The slow zooms and pans (title, home page before the click, proof, terminal, end card) are camera moves on the real footage, added in `build.py` so the reading holds are not frozen frames.
 
 ## How it was made
 
-1. Recording (`src/record.js`): Playwright MCP `browser_run_code_unsafe`, viewport 1920x960, CDP screencast (`Page.startScreencast`, JPEG q90, every frame). Frames are POSTed with their timestamps to `src/recv.py` because the Playwright sandbox has no file access. Scrolls are `requestAnimationFrame` eases driven inside the page.
-2. Clips: `python3 src/seg.py <frames_dir> <clip.mp4>` resamples each take to constant 30 fps (latest frame at or before each tick; the screencast only sends a frame when the page changes).
-3. Cards and captions: the HTML in `src/cards/` (site tokens: Big Shoulders Display, Hanken Grotesk, Martian Mono, paper and pink/blue/violet inks), screenshotted at 1920x1080 (title, end) and 1920x120 (one PNG per caption in `captions.json`, `window.setCap(label, text)` in `caption.html`).
-4. Assembly: `build.py` trims and holds each clip (`EDITS`), pads it to 1920x1080, overlays the caption PNGs in the bottom band, adds the cards, concatenates and encodes (libx264, CRF 21, preset slow, `+faststart`), and writes `captions.srt` from the same timeline.
+1. Chrome: `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --user-data-dir=<scratch>/prof --remote-debugging-port=9337 --no-first-run --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --window-size=1600,1000 about:blank`. Without the three throttling flags the replay stalls when the window is not in front. Closed afterwards with the CDP `Browser.close` command.
+2. Recording (`src/record.mjs`, Node's built-in WebSocket): viewport 1920x960 (`Emulation.setDeviceMetricsOverride`; the bottom 120 px of the video is the caption band), CDP screencast (`Page.startScreencast`, JPEG q90, every frame) written to disk with their timestamps; clicks are real mouse events (`Input.dispatchMouseEvent`). Takes: `node src/record.mjs fish <dir>`, `node src/record.mjs dc <dir>`, and `node src/record.mjs term <dir>` with `python3 -m http.server 8792 --bind 127.0.0.1` running in `src/cards/`. `meta.json` in each folder holds the time of every scripted event (click, first query, answer...), used to time the captions.
+3. Clips: `python3 src/seg.py <frames_dir> <clip.mp4>` resamples each take to constant 30 fps (latest frame at or before each tick; the screencast only sends a frame when the page changes).
+4. Cards and captions: `node src/render.mjs <png_dir>` screenshots `title.html`, `end.html` (1920x1080) and one `caption.html` PNG per entry of `cards/captions.json` (1920x120) in the same Chrome, with the cards served on port 8792. Site tokens: Big Shoulders Display, Hanken Grotesk, Martian Mono, paper and pink/blue/violet inks.
+5. Assembly: `build.py` cuts the clips into `SHOTS` (clip time ranges, optional pan or zoom), pads them to 1920x1080, adds the cards, concatenates, overlays the caption PNGs in the bottom band (caption times are in clip time and mapped through `SHOTS`), encodes (libx264, CRF 21, preset slow, limited-range BT.709, `+faststart`) and writes `captions.srt` from the same timeline.
 
-Rebuild from the clips and rendered PNGs (not committed: the raw takes are about 1 GB of JPEG):
+Rebuild from the clips and rendered PNGs (not committed: the raw takes are about 2 GB of JPEG):
 
 ```bash
 python3 docs/video/src/build.py <clips_dir> <png_dir> docs/video/unlinked.mp4 docs/video/captions.srt
 ```
 
-`<clips_dir>` holds `landing.mp4`, `app.mp4`, `live.mp4`, `proof.mp4`, `term.mp4`; `<png_dir>` holds `title1.png`, `title2.png`, `end.png`, `cap00.png` to `cap17.png`. Needs ffmpeg with libx264 (no drawtext or libass needed: captions are images).
+`<clips_dir>` holds `fish.mp4`, `dc.mp4`, `term.mp4`; `<png_dir>` holds `title.png`, `end.png`, `cap00.png` to `cap17.png`. Needs ffmpeg with libx264 (no drawtext or libass needed: captions are images).
+
+Checks run on the final file: `freezedetect` (noise 0.0005, 2 s) on the 1920x960 picture area finds no frozen stretch; no black frames; the contact sheet was read frame by frame.

@@ -1,27 +1,45 @@
 """Assemble docs/video/unlinked.mp4 from the recorded screen clips, the rendered cards and the captions.
 
-usage: python3 build.py <segs_dir> <cards_out_dir> <out.mp4> <out.srt>
-segs_dir holds landing.mp4, app.mp4, live.mp4, proof.mp4, term.mp4 (1920x960, 30 fps, from record.md);
-cards_out_dir holds title1.png, title2.png, end.png, cap00.png ... (rendered from cards/*.html).
+usage: python3 build.py <clips_dir> <png_dir> <out.mp4> <out.srt>
+clips_dir holds fish.mp4, dc.mp4, term.mp4 (1920x960, 30 fps, from record.mjs + seg.py);
+png_dir holds title.png, end.png, cap00.png ... (from render.mjs).
+Captions (cards/captions.json) are timed in clip time; SHOTS maps clip time to the output timeline.
 """
 import json, os, subprocess, sys, tempfile
 
-segs, cards, out, srt = sys.argv[1:5]
+clips, pngs, out, srt = sys.argv[1:5]
 here = os.path.dirname(os.path.abspath(__file__))
 caps = json.load(open(os.path.join(here, 'cards', 'captions.json')))
 PAPER = '0xf6f2e7'
-ENC = ['-c:v', 'libx264', '-crf', '14', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-r', '30']
+# Every part is converted to limited-range BT.709 (the screencast clips are full-range JPEG, the cards are PNG),
+# otherwise the concat switches range mid-stream and the end card comes out grey.
+TV = 'scale=out_range=tv:out_color_matrix=bt709,format=yuv420p'
+COLOR = ['-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709']
+ENC = ['-c:v', 'libx264', '-crf', '14', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-r', '30'] + COLOR
+TITLE, END = 6.0, 5.0
 
-# Edits per clip: cut = [start, end) seconds removed, hold = seconds of last frame held, head = seconds dropped at the start.
-EDITS = {
-    'landing': {'head': 0.0, 'cut': None, 'hold': 2.5},
-    'app': {'head': 1.5, 'cut': (25.1, 27.0), 'hold': 0.0},
-    'live': {'head': 0.8, 'cut': None, 'hold': 0.0},
-    'proof': {'head': 0.0, 'cut': None, 'hold': 2.5},
-    'term': {'head': 0.0, 'cut': (5.5, 7.0), 'hold': 0.0},
-}
-TITLE = [('title1.png', 4.0), ('title2.png', 5.0)]
-END = 4.5
+# Shots: (clip, start, end, pan). pan = None (full frame), or (w, h, x0, y0, x1, y1): a w x h window of the
+# 1920x960 frame that drifts from (x0, y0) to (x1, y1) over the shot, scaled back to 1920x960, or
+# ('zoom', z0, z1, cx, cy): an eased zoom from z0 to z1 around (cx, cy). Slow camera moves on the real
+# footage, so the reading holds (home page, proof, terminal, cards) are not frozen frames.
+SHOTS = [
+    ('fish', 0.0, 5.8, ('zoom', 1.12, 1.0, 1125, 380)),     # home page, zooming out onto the click
+    ('fish', 5.8, 56.8, None),                               # the replay, lead 2, Show the Cypher, scroll to the proof
+    ('fish', 56.8, 62.85, (1000, 500, 20, 250, 40, 290)),   # Swanson card, ranks boxed
+    ('fish', 62.85, 76.3, (900, 450, 520, 395, 545, 420)),  # dumbbell: main benchmark row, then the hard set row
+    ('fish', 76.3, 78.4, None),                              # back to the top
+    ('dc', 1.0, 4.0, None),                                   # fresh load, click the data centers example
+    ('dc', 10.5, 26.3, None),                                # graph built, analyst, answer
+    ('term', 0.5, 9.6, (1840, 920, 60, 30, 20, 10)),         # npx swanson
+    ('term', 9.6, 16.9, (1840, 920, 20, 10, 60, 30)),        # npx mcp
+]
+
+def zoom(z0, z1, cx, cy, d, w, h):
+    """Eased zoompan on a 2x upscale (sub-pixel steps, no jitter)."""
+    n = round(d * 30)
+    z = f"{z0}+({z1}-{z0})*(0.5-0.5*cos(PI*on/{n}))"
+    return (f"scale={2 * w}:{2 * h}:flags=lanczos,zoompan=z='{z}':x='max(0,min(iw-iw/zoom,{2 * cx}-iw/zoom/2))'"
+            f":y='max(0,min(ih-ih/zoom,{2 * cy}-ih/zoom/2))':d=1:s={w}x{h}:fps=30")
 
 def run(args):
     subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y'] + args, check=True)
@@ -30,69 +48,63 @@ def probe(path):
     r = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path], capture_output=True, text=True, check=True)
     return float(r.stdout)
 
-def remap(t, e):
-    """Original clip time -> edited clip time."""
-    t -= e['head']
-    if e['cut']:
-        a, b = e['cut'][0] - e['head'], e['cut'][1] - e['head']
-        if t >= b: t -= (b - a)
-        elif t > a: t = a
-    return max(t, 0.0)
-
 tmp = tempfile.mkdtemp()
-parts, timeline, cursor = [], [], 0.0
+parts, starts, cursor = [], [], TITLE
 
-# Title card: two states, cross-faded, faded in from paper.
-t1, t2 = TITLE
 p = os.path.join(tmp, '00-title.mp4')
-run(['-loop', '1', '-t', str(t1[1] + 0.5), '-i', os.path.join(cards, t1[0]), '-loop', '1', '-t', str(t2[1]), '-i', os.path.join(cards, t2[0]),
-     '-filter_complex', f'[0]fps=30,format=yuv420p[a];[1]fps=30,format=yuv420p[b];[a][b]xfade=transition=fade:duration=0.5:offset={t1[1]},fade=in:st=0:d=0.6:color={PAPER}[v]',
-     '-map', '[v]'] + ENC + [p])
+run(['-loop', '1', '-t', str(TITLE), '-i', os.path.join(pngs, 'title.png'), '-vf', f'fps=30,{zoom(1.0, 1.04, 960, 540, TITLE, 1920, 1080)},{TV},fade=in:st=0:d=0.6:color={PAPER}'] + ENC + [p])
 parts.append(p)
-timeline.append((0.0, t1[1], 'Title', '1986: Don Swanson found that fish oil might help Raynaud\'s disease by reading two literatures that never cited each other.'))
-timeline.append((t1[1], t1[1] + t2[1], 'Title', 'Unlinked replays that on a Relate graph, in your browser.'))
-cursor = probe(p)
 
-for i, name in enumerate(['landing', 'app', 'live', 'proof', 'term']):
-    e = EDITS[name]
-    src = os.path.join(segs, name + '.mp4')
-    dur = probe(src)
-    chain = f"[0]trim=start={e['head']},setpts=PTS-STARTPTS"
-    if e['cut']:
-        a, b = e['cut'][0] - e['head'], e['cut'][1] - e['head']
-        chain += f",select='not(between(t\\,{a}\\,{b}))',setpts=N/30/TB"
-    if e['hold']:
-        chain += f",tpad=stop_mode=clone:stop_duration={e['hold']}"
-    chain += f",pad=1920:1080:0:0:color={PAPER}[base]"
-    edited = remap(dur, e) + e['hold']
-    mine = [c for c in caps if c[0] == name]
-    inputs, filt, last = ['-i', src], [chain], 'base'
-    for k, c in enumerate(mine):
-        a = remap(c[1], e)
-        b = min(remap(c[2], e) if c[2] < dur else c[2] - (dur - remap(dur, e)), edited)
-        if k == len(mine) - 1: b = edited + 1
-        idx = caps.index(c)
-        inputs += ['-loop', '1', '-i', os.path.join(cards, f'cap{idx:02d}.png')]
-        filt.append(f"[{last}][{k + 1}]overlay=0:960:enable='between(t,{a:.3f},{b:.3f})':shortest=0[o{k}]")
-        last = f'o{k}'
-        timeline.append((cursor + a, cursor + min(b, edited), c[3], c[4].replace('<em>', '').replace('</em>', '')))
-    p = os.path.join(tmp, f'{i + 1:02d}-{name}.mp4')
-    run(inputs + ['-filter_complex', ';'.join(filt), '-map', f'[{last}]', '-t', f'{edited:.3f}'] + ENC + [p])
+for i, (clip, a, b, pan) in enumerate(SHOTS):
+    d = b - a
+    vf = f'trim=start={a}:end={b},setpts=PTS-STARTPTS'
+    if pan and pan[0] == 'zoom':
+        vf += ',' + zoom(*pan[1:], d, 1920, 960)
+    elif pan:
+        w, h, x0, y0, x1, y1 = pan
+        vf += f",crop={w}:{h}:'{x0}+({x1}-{x0})*t/{d}':'{y0}+({y1}-{y0})*t/{d}',scale=1920:960:flags=lanczos"
+    vf += f',pad=1920:1080:0:0:color={PAPER},{TV}'
+    p = os.path.join(tmp, f'{i + 1:02d}-{clip}.mp4')
+    run(['-i', os.path.join(clips, clip + '.mp4'), '-vf', vf, '-t', f'{d:.3f}'] + ENC + [p])
     parts.append(p)
-    cursor += probe(p)
+    starts.append((clip, a, b, cursor))
+    cursor += d
 
 p = os.path.join(tmp, '99-end.mp4')
-run(['-loop', '1', '-t', str(END), '-i', os.path.join(cards, 'end.png'), '-vf', f'fps=30,format=yuv420p,fade=in:st=0:d=0.4:color={PAPER}'] + ENC + [p])
+run(['-loop', '1', '-t', str(END), '-i', os.path.join(pngs, 'end.png'), '-vf', f'fps=30,{zoom(1.0, 1.04, 960, 540, END, 1920, 1080)},{TV},fade=in:st=0:d=0.4:color={PAPER}'] + ENC + [p])
 parts.append(p)
-timeline.append((cursor, cursor + END, 'End', 'github.com/solanathouu/unlinked. Live demo: solanathouu.github.io/unlinked. Built with Relate 1.6.0.'))
+total = cursor + END
 
+def at(clip, t, end=False):
+    """Clip time -> output time. A time inside a cut maps to the start of the next shot of that clip."""
+    mine = [s for s in starts if s[0] == clip]
+    for c, a, b, o in mine:
+        if (a <= t < b) or (end and a < t <= b): return o + (t - a)
+    later = [s for s in mine if s[1] >= t]
+    return later[0][3] if later else mine[-1][3] + mine[-1][2] - mine[-1][1]
+
+timeline = [(0.0, TITLE, 'Title', 'Unlinked finds hidden connections between scientific fields that never cite each other.')]
 lst = os.path.join(tmp, 'parts.txt')
 open(lst, 'w').write(''.join(f"file '{x}'\n" for x in parts))
-run(['-f', 'concat', '-safe', '0', '-i', lst, '-c:v', 'libx264', '-crf', '21', '-preset', 'slow', '-tune', 'stillimage', '-pix_fmt', 'yuv420p', '-r', '30', '-movflags', '+faststart', '-an', out])
+base = os.path.join(tmp, 'base.mp4')
+run(['-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy', base])
+
+inputs, filt, last = ['-i', base], [], '0'
+for k, c in enumerate(caps):
+    a, b = at(c[0], c[1]), at(c[0], c[2], end=True)
+    timeline.append((a, b, c[3], c[4]))
+    inputs += ['-loop', '1', '-i', os.path.join(pngs, f'cap{k:02d}.png')]
+    filt.append(f"[{last}][{k + 1}]overlay=0:960:enable='between(t,{a:.3f},{b - 0.001:.3f})':shortest=1[o{k}]")
+    last = f'o{k}'
+timeline.append((total - END, total, 'End', 'solanathouu.github.io/unlinked. No install. No key for the examples. Your own Anthropic key to ask anything. Code, data, evaluation: github.com/solanathouu/unlinked. Built with Relate 1.6.0.'))
+run(inputs + ['-filter_complex', ';'.join(filt), '-map', f'[{last}]', '-t', f'{total:.3f}', '-c:v', 'libx264', '-crf', '21', '-preset', 'slow',
+              '-pix_fmt', 'yuv420p', '-r', '30'] + COLOR + ['-movflags', '+faststart', '-an', out])
 
 def ts(x):
     ms = int(round(x * 1000)); return f'{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d},{ms % 1000:03d}'
 with open(srt, 'w') as f:
     for n, (a, b, lab, text) in enumerate(timeline, 1):
         f.write(f'{n}\n{ts(a)} --> {ts(b)}\n{text}\n\n')
+for a, b, lab, text in timeline:
+    print(f'{a:7.2f} {b:7.2f} {b - a:5.2f}  {lab}')
 print(out, probe(out), os.path.getsize(out))

@@ -1,84 +1,80 @@
 1
-00:00:00,000 --> 00:00:04,000
-1986: Don Swanson found that fish oil might help Raynaud's disease by reading two literatures that never cited each other.
+00:00:00,000 --> 00:00:06,000
+Unlinked finds hidden connections between scientific fields that never cite each other.
 
 2
-00:00:04,000 --> 00:00:09,000
-Unlinked replays that on a Relate graph, in your browser.
+00:00:06,000 --> 00:00:11,800
+No key needed for the two examples: each replays a recorded run, and every query runs again, live, in your tab.
 
 3
-00:00:09,000 --> 00:00:16,400
-Each dot is a paper, printed in its year as you scroll. Pink: Raynaud's disease. Blue: fish oil.
+00:00:11,800 --> 00:00:16,800
+The planner, Claude Haiku 5.5, turns the question into 4 literatures to search on OpenAlex.
 
 4
-00:00:16,400 --> 00:00:21,600
-The two plates share findings, platelet aggregation and blood viscosity, yet papers with both inks: 0.
+00:00:16,800 --> 00:00:22,000
+The researcher fetches a random sample of works from OpenAlex. One dot per paper, one ink per literature.
 
 5
-00:00:21,600 --> 00:00:26,600
-1986: Swanson's paper is the first in the graph to name both. 1989: a double-blind trial prints them together.
+00:00:22,000 --> 00:00:27,000
+The analyst runs named Cypher queries on Relate, inside the tab, and picks the bridges. Every query is logged below.
 
 6
-00:00:26,600 --> 00:00:29,600
-Blood Viscosity ranks #2 of 32 bridges. Recall at 10 of Swanson's 3 bridges: 0.667 (count baseline 0.333, random 0.208).
+00:00:27,000 --> 00:00:32,200
+Each bridge lights up as a path: a term studied with one literature and also with the other.
 
 7
-00:00:29,600 --> 00:00:33,467
-Model score 0.129, 90% interval 0.098 to 0.170. Trained and calibrated on another literature: read it as a score here.
+00:00:32,200 --> 00:00:37,200
+The writer, Claude Haiku 5.5 again, drafts the answer. Every sentence must cite a path in the graph.
 
 8
-00:00:33,500 --> 00:00:38,600
-Relate 1.6.0 compiled to WebAssembly loads the 1985 graph in the tab: 5,136 nodes, 18,640 relationships, loaded in 1,879 ms.
+00:00:37,200 --> 00:00:42,000
+The critic replays every sentence with named Cypher. Here 8 of 8 hold; a sentence that fails is stamped Struck.
 
 9
-00:00:38,600 --> 00:00:43,200
-32 candidate bridges, ranked. Every count carries its 95% Wilson interval. Blood Viscosity is #2.
+00:00:42,000 --> 00:00:49,600
+Click a lead: the camera flies to its path, from Raynaud's syndrome through thromboxanes to fish oil.
 
 10
-00:00:43,200 --> 00:00:50,200
-Fish oil side, 1984, BMJ: a double-blind randomised study of fish oil on blood viscosity, its terms marked in the abstract sentence.
+00:00:49,600 --> 00:00:58,700
+Show the Cypher gives the named query that replays this path, with its parameters, so anyone can run it again.
 
 11
-00:00:50,200 --> 00:00:57,100
-Every number opens its named Cypher query. Run in page: 30 rows in 19.6 ms, and the row gives n_ab = 38, the number shown.
+00:00:58,700 --> 00:01:03,000
+Under the demo, the proof. Medicine first: it is the domain we measured.
 
 12
-00:00:57,100 --> 00:01:05,167
-Play to 1989. Papers naming both: 0 through 1985, 1 in 1986 (Swanson), 2 by 1989 (the trial).
+00:01:03,000 --> 00:01:08,850
+Swanson's case, read only up to 1985: 2 of his 3 bridges rank in Unlinked's top 10.
 
 13
-00:01:05,167 --> 00:01:09,967
-Any two topics, fetched from OpenAlex into a fresh Relate store in the tab. No key needed.
+00:01:08,850 --> 00:01:15,400
+On a frozen 2015 benchmark it beats the standard baselines: ROC AUC 0.946 against 0.886 for preferential attachment.
 
 14
-00:01:09,967 --> 00:01:13,767
-Re-fetched as of 1985: 18 OpenAlex calls, built and loaded in 5,902 ms.
+00:01:15,400 --> 00:01:24,400
+On the hard set, where popularity is matched, plain vector similarity wins: 0.794 against our 0.737.
 
 15
-00:01:13,767 --> 00:01:19,733
-A random sample: 1,000 of 2,086 Raynaud works, 178 of 178 fish oil works. Blood Viscosity #2, Platelet Aggregation #9. Live ranks are not evaluated.
+00:01:24,400 --> 00:01:28,900
+The same method, outside medicine: reusing waste heat from data centers. This domain is not measured.
 
 16
-00:01:19,767 --> 00:01:25,767
-70,285 headache and pain papers frozen at 2014. Links that appeared 2015 to 2019: ROC AUC 0.946 [0.944, 0.949] vs 0.886 [0.881, 0.890] for preferential attachment.
+00:01:28,900 --> 00:01:34,400
+Same agents and the same named Cypher. Here the terms are OpenAlex keywords instead of MeSH headings.
 
 17
-00:01:25,767 --> 00:01:30,267
-On the hard set, plain vector similarity beats us: ROC AUC 0.794 vs our 0.737.
+00:01:34,400 --> 00:01:43,200
+No benchmark covers this domain: read these leads as suggestions to check, not as measured results.
 
 18
-00:01:30,267 --> 00:01:35,267
-Gate G1 fails on Swanson's held-out cases: median recall at 10 is 0.182, above count (0.091), below the 0.25 bar set before the runs.
+00:01:43,200 --> 00:01:52,300
+The same named Cypher queries run in your terminal with one npx command. No key needed.
 
 19
-00:01:35,267 --> 00:01:42,367
-Real output of this command, run for this video (15.8 s). Same ranks as the app, Cypher checked against TypeScript.
+00:01:52,300 --> 00:01:59,600
+And over a read-only MCP server: write_cypher is absent, so an assistant like Claude Code can only read the graph.
 
 20
-00:01:42,367 --> 00:01:49,400
-The same store behind relate serve --mcp --read-only: read_cypher and get_schema only, ready for Claude Code.
-
-21
-00:01:49,400 --> 00:01:53,900
-github.com/solanathouu/unlinked. Live demo: solanathouu.github.io/unlinked. Built with Relate 1.6.0.
+00:01:59,600 --> 00:02:04,600
+solanathouu.github.io/unlinked. No install. No key for the examples. Your own Anthropic key to ask anything. Code, data, evaluation: github.com/solanathouu/unlinked. Built with Relate 1.6.0.
 
