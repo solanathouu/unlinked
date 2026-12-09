@@ -1,0 +1,428 @@
+// The five agents of the question-answering run, environment-agnostic: the browser runs them with
+// the user's key (web/src/agent/orchestrator.ts), the Node recorder runs them to record the keyless
+// demo runs (scripts/record-trace.ts). Every step is a real tool call, emitted as it happens:
+//   Planner     question -> 2 to 4 literatures (LLM, structured JSON)
+//   Researcher  fetches each literature from OpenAlex, builds one Relate store (core/multi-snapshot.ts)
+//   Analyst     runs closed-discovery for every pair of literatures (named Cypher), then picks the
+//               bridges that answer the question (LLM, tools: edge_evidence, select_leads; it can only
+//               select bridges the queries returned); evidence of each lead by edge-evidence
+//   Writer      one brief per pair of literatures (core/brief-model.ts, unchanged)
+//   Critic      replays every sentence in the graph (core/brief.ts verifyBrief, unchanged)
+// Without an LLM (no key, or a failed call) the planner cannot run; the analyst and the writer fall
+// back to their deterministic versions, and the page says so.
+import type Anthropic from "@anthropic-ai/sdk";
+import type { AgentEvent, AgentName, LeadPath, Literature, Trace, WorkDot } from "./agent-events.ts";
+import { MULTI, buildMultiSnapshot, multiPlan } from "./multi-snapshot.ts";
+import { LIVE } from "./live-snapshot.ts";
+import { MAX_SENTENCES, briefSchema, buildBriefInput, deterministicBrief, parseBrief, renderPack, verifyBrief, type Brief, type BridgeInput, type BriefPack, type EvidenceWork, type QueryRow, type VerifiedBrief } from "./brief.ts";
+import { BRIEF_MODELS, costUsd } from "./brief-model.ts";
+import type { OAWork } from "../pipeline/oa.ts";
+import { shortId } from "../pipeline/oa.ts";
+
+export type AgentDeps = {
+  llm: Anthropic | null;
+  /** Model id for the three LLM steps (default Claude Haiku 5.5). */
+  model?: string;
+  /** GET a JSON URL; throw an Error with a readable message on failure. */
+  fetchJson: (url: string) => Promise<any>;
+  runQuery: (name: string, params: Record<string, unknown>) => Promise<QueryRow[]>;
+  /** Load the snapshot rows into the store the queries run on. */
+  loadRows: (nodes: Record<string, unknown>[], rels: Record<string, unknown>[]) => Promise<void>;
+  /** MeSH descriptor UI -> tree categories (data/mesh-categories.json); only read for MeSH runs. */
+  categories: () => Promise<Record<string, string>>;
+  /** The Cypher text of a named query, shown on screen. */
+  queryText: (name: string) => Promise<string>;
+  currentYear: number;
+  /** The user's OpenAlex key: lifts the sample from 1,000 to 4,000 works per literature. */
+  openAlexKey?: string;
+  signal?: AbortSignal;
+};
+
+export type Emit = (e: AgentEvent) => void;
+
+const DEFAULT_MODEL = BRIEF_MODELS.haiku;
+const LEADS = { min: 3, max: 5, perPairCandidates: 10, maxTurns: 6 };
+
+// ---------------------------------------------------------------- planner
+
+export const PLAN_SYSTEM = `You are the planner of Unlinked, a literature-based discovery engine (Swanson's ABC model) that runs on OpenAlex.
+Given a user question, choose the 2 to 4 scientific literatures whose hidden connections would answer it. Unlinked fetches each literature by searching titles and abstracts, then looks for bridge concepts B that co-occur with two literatures that rarely cite each other.
+Rules:
+- Each topic is a short search phrase of 1 to 3 words as it would appear in titles and abstracts (for example "waste heat", "district heating", "fish oil"). No boolean operators, no quotes.
+- Literatures must be distinct fields, not synonyms of each other; the first one is the subject of the question.
+- term_source: "mesh" only if every literature is biomedical (PubMed-indexed); otherwise "keywords".
+- label: 1 to 3 words for display. why: one short sentence.
+- rationale: one sentence on how these literatures together can answer the question.`;
+
+const PLAN_SCHEMA = {
+  type: "object",
+  properties: {
+    literatures: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: { topic: { type: "string" }, label: { type: "string" }, why: { type: "string" } },
+        required: ["topic", "label", "why"], additionalProperties: false,
+      },
+    },
+    term_source: { type: "string", enum: ["keywords", "mesh"] },
+    rationale: { type: "string" },
+  },
+  required: ["literatures", "term_source", "rationale"], additionalProperties: false,
+};
+
+export type Plan = { literatures: Literature[]; termSource: "keywords" | "mesh"; rationale: string };
+
+function usageCost(res: { model: string; usage: any }): number {
+  const u = res.usage;
+  return costUsd(res.model, u.input_tokens + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0), u.output_tokens);
+}
+
+function textOf(res: { content: any[] }): string {
+  return res.content.flatMap((b: any) => (b.type === "text" ? [b.text] : [])).join("");
+}
+
+export function parsePlan(text: string): Plan {
+  const j = JSON.parse(text);
+  const seen = new Set<string>();
+  const lits = (j.literatures ?? [])
+    .map((l: any) => ({ topic: String(l.topic ?? "").replace(/["()]/g, " ").replace(/\s+/g, " ").trim(), label: String(l.label ?? "").trim(), why: String(l.why ?? "").trim() }))
+    .filter((l: any) => l.topic && !seen.has(l.topic.toLowerCase()) && seen.add(l.topic.toLowerCase()))
+    .slice(0, MULTI.maxLits)
+    .map((l: any, index: number) => ({ index, ...l, label: l.label || l.topic }));
+  if (lits.length < MULTI.minLits) throw new Error(`the planner proposed ${lits.length} literature(s); at least ${MULTI.minLits} are needed`);
+  return { literatures: lits, termSource: j.term_source === "mesh" ? "mesh" : "keywords", rationale: String(j.rationale ?? "") };
+}
+
+// ---------------------------------------------------------------- writer
+
+/** The verified brief's rules (core/brief.ts BRIEF_SYSTEM), aimed at answering the user's question in two sentences per path. */
+export const ANSWER_SYSTEM = `You are the writer of Unlinked. You answer the user's question (given on the first line of the pack) with leads found in the scientific literature (Swanson's literature-based discovery). You receive an evidence pack: numbered paths A - B - C, each edge with the number of works that co-mention its two concepts up to a cutoff year, and a few evidence works (id, year, title, sometimes one abstract sentence).
+
+For each path write exactly 2 sentences, in path order:
+1. The lead, as an answer to the question: what B makes possible between A and C, presented as a hypothesis suggested by the literature, naming B.
+2. Its strongest support: the counts of both edges (and their first years), or what a cited work says, quoting its title or sentence when you rely on it.
+
+Rules, all checked by a program that replays every path in the graph database and strikes any sentence that breaks one:
+- Plain English, one claim per sentence, at most ${MAX_SENTENCES} sentences in all.
+- Every sentence cites its path in path_ids. Cite in work_ids the works whose title or sentence the claim relies on; only works listed under the cited path.
+- Use only facts in the pack. Copy every number exactly as written in the pack; do not compute new numbers, round, or spell numbers as words.
+- Name concepts exactly as in the pack. Name only the concepts of the path you cite, unless the word appears in the title or sentence of a work you cite.
+- Say nothing about anything after the cutoff year. Do not present the link as an established fact.
+- Do not put path ids or work ids inside the text. No dashes as punctuation (no em dash or en dash).`;
+
+async function draftAnswer(llm: Anthropic, model: string, pack: BriefPack): Promise<{ brief: Brief | null; cost: number; model: string }> {
+  const res = await llm.messages.create({
+    model, max_tokens: 4000, system: ANSWER_SYSTEM,
+    messages: [{ role: "user", content: renderPack(pack) }],
+    output_config: { format: { type: "json_schema", schema: briefSchema(pack) } },
+  } as any) as any;
+  const cost = usageCost(res);
+  if (res.stop_reason === "refusal" || res.stop_reason === "max_tokens") return { brief: null, cost, model: res.model };
+  try { return { brief: parseBrief(textOf(res)).brief, cost, model: res.model }; } catch { return { brief: null, cost, model: res.model }; }
+}
+
+// ---------------------------------------------------------------- the run
+
+export async function runAgents(question: string, deps: AgentDeps, emit: Emit): Promise<void> {
+  const model = deps.model ?? DEFAULT_MODEL;
+  let spent = 0;
+  const year = deps.currentYear;
+  const start = (agent: AgentName) => emit({ type: "agent:start", agent });
+  const status = (agent: AgentName, text: string) => emit({ type: "agent:status", agent, text });
+  const done = (agent: AgentName, text: string) => emit({ type: "agent:done", agent, text });
+  const check = () => { if (deps.signal?.aborted) throw new DOMException("stopped", "AbortError"); };
+  emit({ type: "run:start", question, mode: "live", model: deps.llm ? model : null, at: new Date().toISOString() });
+
+  // 1. Planner
+  start("planner");
+  if (!deps.llm) throw new Error("The planner needs an Anthropic key to read a new question. Without a key, replay one of the recorded runs.");
+  status("planner", "Reading the question");
+  const pres = await deps.llm.messages.create({
+    model, max_tokens: 2000, system: PLAN_SYSTEM,
+    messages: [{ role: "user", content: question }],
+    output_config: { format: { type: "json_schema", schema: PLAN_SCHEMA } },
+  } as any) as any;
+  spent += usageCost(pres);
+  if (pres.stop_reason === "refusal") throw new Error("The planner declined this question.");
+  const plan = parsePlan(textOf(pres));
+  emit({ type: "plan", literatures: plan.literatures, year, termSource: plan.termSource, rationale: plan.rationale });
+  done("planner", `${plan.literatures.length} literatures: ${plan.literatures.map((l) => l.label).join(", ")}`);
+  check();
+
+  // 2. Researcher
+  start("researcher");
+  const lits = plan.literatures;
+  const cap = deps.openAlexKey ? 4000 : LIVE.cap;
+  const mp = multiPlan({ topics: lits.map((l) => l.topic), year, currentYear: deps.currentYear, cap, termSource: plan.termSource, withAbstracts: true });
+  const got: OAWork[][] = lits.map(() => []);
+  const background: OAWork[] = [];
+  const totals: number[] = lits.map(() => 0);
+  let calls = 0, cost = 0;
+  const url = (params: Record<string, string>) => {
+    const u = new URL(LIVE.api);
+    for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
+    if (deps.openAlexKey) u.searchParams.set("api_key", deps.openAlexKey);
+    return u.toString();
+  };
+  status("researcher", `Fetching ${lits.length} literatures from OpenAlex, a random sample of up to ${cap.toLocaleString("en-US")} works each`);
+  await Promise.all([...lits.map((_, i) => i), "background" as const].map(async (role) => {
+    for (const r of mp.requests.filter((x) => x.role === role)) {
+      check();
+      const body = await deps.fetchJson(url(r.params));
+      calls++;
+      cost += role === "background" ? 0.0001 : 0.001;
+      if (role === "background") { background.push(...body.results); if (body.results.length < LIVE.perPage) break; continue; }
+      if (r.kind === "count") { totals[role] = body.meta.count; continue; }
+      got[role].push(...body.results);
+      const works: WorkDot[] = body.results.filter((w: OAWork) => w.publication_year).map((w: OAWork) => ({ id: shortId(w.id), year: w.publication_year!, title: w.title ?? "" }));
+      emit({ type: "fetch:page", lit: role, page: r.page!, works, total: totals[role] || null, calls, costUsd: Math.round(cost * 10000) / 10000 });
+      if (body.results.length < LIVE.perPage) break;
+    }
+  }));
+  const kept = lits.filter((_, i) => got[i].length >= 5);
+  if (kept.length < MULTI.minLits) throw new Error(`Too few works in OpenAlex for ${lits.filter((_, i) => got[i].length < 5).map((l) => `"${l.topic}"`).join(", ")}.`);
+  status("researcher", "Building the graph with the pipeline's rules (terms, co-occurrences, bridges)");
+  const categories = plan.termSource === "mesh" ? await deps.categories() : {};
+  const idx = lits.map((_, i) => i).filter((i) => got[i].length >= 5);
+  const snap = buildMultiSnapshot({
+    year, termSource: plan.termSource, categories, background, plan: mp,
+    sides: idx.map((i) => ({ topic: lits[i].topic, works: got[i], total: totals[i] || got[i].length })),
+  });
+  await deps.loadRows(snap.nodes, snap.rels);
+  const counts = snap.manifest.counts as { works: number; terms: number; mentions: number; co_occurs: number };
+  const concepts = snap.concepts.map((c, k) => ({ lit: idx[k], id: c.id, name: c.name }));
+  emit({ type: "store:ready", counts, concepts });
+  done("researcher", `${got.reduce((s, g) => s + g.length, 0).toLocaleString("en-US")} works fetched in ${calls} OpenAlex calls; store: ${counts.terms.toLocaleString("en-US")} concepts, ${counts.co_occurs.toLocaleString("en-US")} co-occurrence edges`);
+  check();
+
+  // 3. Analyst
+  start("analyst");
+  let qn = 0;
+  const query = (agent: AgentName) => async (name: string, params: Record<string, unknown>) => {
+    const id = `q${++qn}`;
+    emit({ type: "query:start", id, agent, name, params, cypher: await deps.queryText(name) });
+    const t0 = Date.now();
+    const rows = await deps.runQuery(name, params);
+    emit({ type: "query:rows", id, rows: rows.slice(0, 30), ms: Date.now() - t0 });
+    return rows;
+  };
+  const aq = query("analyst");
+  const pairs: { k: number; from: number; to: number; a: { id: string; name: string }; c: { id: string; name: string }; rows: QueryRow[] }[] = [];
+  for (let x = 0; x < concepts.length; x++) for (let y = x + 1; y < concepts.length; y++) {
+    const a = concepts[x], c = concepts[y];
+    status("analyst", `Bridges between ${lits[a.lit].label} and ${lits[c.lit].label}`);
+    const rows = await aq("closed-discovery", { a: a.id, c: c.id, year });
+    pairs.push({ k: pairs.length, from: a.lit, to: c.lit, a: { id: a.id, name: a.name }, c: { id: c.id, name: c.name }, rows });
+    check();
+  }
+  if (pairs.every((p) => p.rows.length === 0)) throw new Error("No bridge concept links these literatures in the sample: try other words or a broader question.");
+
+  type Pick = { pair: number; b: string; why: string };
+  let picks: Pick[] | null = null;
+  if (deps.llm) {
+    status("analyst", "Choosing the bridges that answer the question");
+    const r = await pickLeads(deps.llm, model, question, year, lits, pairs, aq).catch(() => null);
+    if (r) { spent += r.cost; picks = r.picks; }
+  }
+  if (!picks) {
+    // Deterministic analyst: the best-scored bridges, alternating between pairs.
+    const queues = pairs.map((p) => p.rows.slice(0, 2).map((row) => ({ pair: p.k, b: String(row.b), why: "top score for this pair" })));
+    picks = [];
+    for (let round = 0; picks.length < 4 && queues.some((q) => q.length); round++) for (const q of queues) if (q.length && picks.length < 4) picks.push(q.shift()!);
+  }
+
+  // Evidence of each lead (two edge-evidence queries), then the 3D path.
+  const toWork = (r: QueryRow): EvidenceWork => ({ id: r.id, year: Number(r.year), title: r.title, sentence: r.sentence ?? null });
+  const leads: { pick: Pick; row: QueryRow; ab: EvidenceWork[]; bc: EvidenceWork[]; path: LeadPath }[] = [];
+  for (const pick of picks) {
+    const p = pairs[pick.pair];
+    const row = p.rows.find((x) => x.b === pick.b)!;
+    const ab = (await aq("edge-evidence", { from: p.a.id, to: pick.b, year })).map(toWork);
+    const bc = (await aq("edge-evidence", { from: pick.b, to: p.c.id, year })).map(toWork);
+    const path: LeadPath = {
+      pathId: `L${leads.length + 1}`, from: p.from, to: p.to, a: p.a, c: p.c, bridge: { id: pick.b, name: String(row.name) },
+      n_ab: Number(row.n_ab), n_bc: Number(row.n_bc), works: [...ab, ...bc].map((w) => w.id),
+    };
+    leads.push({ pick, row, ab, bc, path });
+    emit({ type: "path:highlight", path });
+  }
+  done("analyst", `${qn} Cypher queries; ${leads.length} leads across ${new Set(picks.map((x) => x.pair)).size} pairs of literatures`);
+  check();
+
+  // 4. Writer: one brief per pair that has leads.
+  start("writer");
+  const drafts: { pack: BriefPack; brief: Brief; ids: Record<string, string> }[] = [];
+  for (const p of pairs) {
+    const mine = leads.filter((l) => l.pick.pair === p.k);
+    if (!mine.length) continue;
+    status("writer", `Writing on ${lits[p.from].label} and ${lits[p.to].label}`);
+    const bridges: BridgeInput[] = [];
+    for (const l of mine) {
+      const [r] = await aq("path-replay", { a: p.a.id, b: l.pick.b, c: p.c.id, year });
+      bridges.push({
+        b: l.pick.b, name: String(l.row.name), df_a: Number(r.df_a), df_c: Number(r.df_c), n_ac: Number(r.n_ac),
+        n_ab: Number(r.n_ab), n_bc: Number(r.n_bc), first_year_ab: Number(r.first_year_ab), first_year_bc: Number(r.first_year_bc),
+        works_ab: l.ab, works_bc: l.bc,
+      });
+    }
+    const pack = buildBriefInput({ id: "live-multi", title: `Question: ${question} Literatures: ${p.a.name} (A) and ${p.c.name} (C)`, a: p.a, c: p.c }, year, bridges);
+    const ids: Record<string, string> = {};
+    pack.paths.forEach((pp, i) => { ids[pp.id] = mine[i].path.pathId; });
+    let brief: Brief | null = null, used: string | null = null, c = 0;
+    if (deps.llm) {
+      const d = await draftAnswer(deps.llm, model, pack).catch(() => null);
+      if (d) { c = d.cost; spent += c; brief = d.brief; used = d.model; }
+    }
+    brief ??= deterministicBrief(pack);
+    drafts.push({ pack, brief, ids });
+    emit({ type: "draft", pair: p.k, from: p.from, to: p.to, pack, brief, pathIds: ids, model: used, costUsd: Math.round(c * 1e5) / 1e5 });
+  }
+  done("writer", `${drafts.reduce((s, d) => s + d.brief.sentences.length, 0)} sentences, each citing its paths`);
+
+  // 5. Critic
+  start("critic");
+  const verified = await critique(drafts, query("critic"), emit);
+
+  // 6. Answer
+  emitAnswer(drafts, verified, leads.map((l) => l.path), emit, spent,
+    deps.llm ? null : "No Anthropic key: deterministic analyst and template sentences.");
+}
+
+/** The LLM analyst: reads the ranked bridges of every pair and selects the leads, with a tool to read evidence titles. */
+async function pickLeads(llm: Anthropic, model: string, question: string, year: number, lits: Literature[], pairs: { k: number; from: number; to: number; a: { id: string; name: string }; c: { id: string; name: string }; rows: QueryRow[] }[],
+  aq: (name: string, params: Record<string, unknown>) => Promise<QueryRow[]>): Promise<{ picks: { pair: number; b: string; why: string }[]; cost: number } | null> {
+  const table = pairs.map((p) => [
+    `Pair ${p.k}: ${lits[p.from].label} (${p.a.name}, id ${p.a.id}) and ${lits[p.to].label} (${p.c.name}, id ${p.c.id})`,
+    ...(p.rows.length ? p.rows.slice(0, LEADS.perPairCandidates).map((r, i) => `  ${i + 1}. ${r.name} (id ${r.b}): ${r.n_ab} works with A, ${r.n_bc} with C, score ${Number(r.score).toPrecision(3)}`) : ["  no bridge"]),
+  ].join("\n")).join("\n");
+  const tools = [
+    { name: "edge_evidence", description: "Titles and years of the works that co-mention two concepts (ids) in the graph.", input_schema: { type: "object", properties: { from: { type: "string" }, to: { type: "string" } }, required: ["from", "to"] } },
+    { name: "select_leads", description: `Select ${LEADS.min} to ${LEADS.max} bridges, by pair number and bridge id, that best answer the question. Only bridges listed for that pair are accepted.`, input_schema: { type: "object", properties: { leads: { type: "array", items: { type: "object", properties: { pair: { type: "integer" }, bridge_id: { type: "string" }, why: { type: "string" } }, required: ["pair", "bridge_id", "why"] } } }, required: ["leads"] } },
+  ];
+  const system = `You are the graph analyst of Unlinked. The question: "${question}". For each pair of literatures, the closed-discovery query returned the bridge concepts B ranked by score (B co-occurs with both literatures). Pick the bridges that best answer the question: prefer specific mechanisms, methods or materials over generic words; prefer pairs that include the first literature (the subject of the question); 3 or 4 leads are best. You may read evidence titles with edge_evidence (at most 4 calls), then call select_leads once.`;
+  const messages: any[] = [{ role: "user", content: table }];
+  let cost = 0;
+  for (let turn = 0; turn < LEADS.maxTurns; turn++) {
+    const res = await llm.messages.create({ model, max_tokens: 1500, system, tools, messages } as any) as any;
+    cost += usageCost(res);
+    messages.push({ role: "assistant", content: res.content });
+    const uses = res.content.filter((b: any) => b.type === "tool_use");
+    if (!uses.length) return null;
+    const results: any[] = [];
+    for (const u of uses) {
+      if (u.name === "edge_evidence") {
+        const rows = await aq("edge-evidence", { from: u.input.from, to: u.input.to, year });
+        results.push({ type: "tool_result", tool_use_id: u.id, content: rows.slice(0, 6).map((r) => `${r.year}: ${r.title}`).join("\n") || "no work" });
+      } else if (u.name === "select_leads") {
+        const picks: { pair: number; b: string; why: string }[] = [];
+        const errors: string[] = [];
+        for (const l of u.input.leads ?? []) {
+          const p = pairs[l.pair];
+          if (!p || !p.rows.some((r) => r.b === l.bridge_id)) { errors.push(`pair ${l.pair} has no bridge ${l.bridge_id}`); continue; }
+          if (!picks.some((x) => x.pair === l.pair && x.b === l.bridge_id)) picks.push({ pair: l.pair, b: l.bridge_id, why: String(l.why ?? "") });
+        }
+        if (picks.length >= LEADS.min && !errors.length) return { picks: picks.slice(0, LEADS.max), cost };
+        results.push({ type: "tool_result", tool_use_id: u.id, is_error: true, content: errors.length ? errors.join("; ") : `select at least ${LEADS.min} leads` });
+      }
+    }
+    messages.push({ role: "user", content: results });
+  }
+  return null;
+}
+
+/** Replays every draft sentence in the graph and emits one claim event per sentence (global index and path ids). */
+async function critique(drafts: { pack: BriefPack; brief: Brief; ids: Record<string, string> }[], runQuery: (name: string, params: Record<string, unknown>) => Promise<QueryRow[]>, emit: Emit): Promise<VerifiedBrief[]> {
+  const out: VerifiedBrief[] = [];
+  let index = 0;
+  for (const d of drafts) {
+    const v = await verifyBrief(d.brief, d.pack, runQuery);
+    out.push(v);
+    for (const s of v.sentences) {
+      const pathIds = s.path_ids.map((p) => d.ids[p] ?? p);
+      emit(s.status === "verified"
+        ? { type: "claim:verified", index: index++, text: s.text, pathIds }
+        : { type: "claim:struck", index: index++, text: s.text, pathIds, reasons: s.reasons });
+    }
+  }
+  const all = out.flatMap((v) => v.sentences);
+  emit({ type: "agent:done", agent: "critic", text: `${all.filter((s) => s.status === "verified").length} of ${all.length} sentences hold in the graph; ${all.filter((s) => s.status === "struck").length} struck` });
+  return out;
+}
+
+function emitAnswer(drafts: { brief: Brief; ids: Record<string, string> }[], verified: VerifiedBrief[], paths: LeadPath[], emit: Emit, spent: number, notice: string | null) {
+  const sentences = verified.flatMap((v, k) => v.sentences.map((s) => ({ text: s.text, pathIds: s.path_ids.map((p) => drafts[k].ids[p] ?? p), status: s.status, reasons: s.reasons })));
+  emit({ type: "answer", sentences, paths, notice, costUsd: Math.round(spent * 1e5) / 1e5 });
+}
+
+// ---------------------------------------------------------------- replay
+
+/**
+ * Plays a recorded run without any key. The store is rebuilt from the recorded rows, every recorded
+ * query is executed again on it (its rows on screen come from this replay, not from the recording),
+ * and the critic re-verifies the recorded drafts live.
+ */
+export async function replayAgents(trace: Trace, rows: { nodes: Record<string, unknown>[]; rels: Record<string, unknown>[] },
+  deps: Pick<AgentDeps, "runQuery" | "loadRows" | "signal">, emit: Emit, opts: { speed?: number; maxGapMs?: number; sleep?: (ms: number) => Promise<void> } = {}): Promise<void> {
+  const speed = opts.speed ?? 1;
+  const maxGap = opts.maxGapMs ?? 1400;
+  const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  let loaded: Promise<void> | null = null;
+  const drafts: { pack: BriefPack; brief: Brief; ids: Record<string, string> }[] = [];
+  let live: CheckedClaims | null = null;
+  let paths: LeadPath[] = [];
+  for (let i = 0; i < trace.events.length; i++) {
+    if (deps.signal?.aborted) throw new DOMException("stopped", "AbortError");
+    const e = trace.events[i];
+    const gap = i ? Math.min(maxGap, trace.times[i] - trace.times[i - 1]) / speed : 0;
+    if (gap > 0) await sleep(gap);
+    switch (e.type) {
+      case "run:start": emit({ ...e, mode: "replay" }); break;
+      case "store:ready":
+        loaded ??= deps.loadRows(rows.nodes, rows.rels);
+        await loaded;
+        emit(e);
+        break;
+      case "query:start": {
+        await (loaded ??= deps.loadRows(rows.nodes, rows.rels));
+        emit(e);
+        const t0 = Date.now();
+        const got = await deps.runQuery(e.name, e.params);
+        emit({ type: "query:rows", id: e.id, rows: got.slice(0, 30), ms: Date.now() - t0 });
+        break;
+      }
+      case "query:rows": break; // replaced by the live rows above
+      case "path:highlight": paths.push(e.path); emit(e); break;
+      case "draft": drafts.push({ pack: e.pack, brief: e.brief, ids: e.pathIds }); emit(e); break;
+      case "claim:verified": case "claim:struck": {
+        live ??= await liveClaims(drafts, deps.runQuery);
+        const c = live.claims[e.index];
+        if (c) emit(c);
+        break;
+      }
+      case "answer": {
+        live ??= await liveClaims(drafts, deps.runQuery);
+        emit({ ...e, sentences: live.sentences, paths: paths.length ? paths : e.paths, notice: e.notice });
+        break;
+      }
+      default: emit(e);
+    }
+  }
+}
+
+type CheckedClaims = { claims: AgentEvent[]; sentences: { text: string; pathIds: string[]; status: "verified" | "struck"; reasons: string[] }[] };
+
+async function liveClaims(drafts: { pack: BriefPack; brief: Brief; ids: Record<string, string> }[], runQuery: (name: string, params: Record<string, unknown>) => Promise<QueryRow[]>): Promise<CheckedClaims> {
+  const claims: AgentEvent[] = [];
+  const sentences: CheckedClaims["sentences"] = [];
+  for (const d of drafts) {
+    const v = await verifyBrief(d.brief, d.pack, runQuery);
+    for (const s of v.sentences) {
+      const pathIds = s.path_ids.map((p) => d.ids[p] ?? p);
+      const index = sentences.length;
+      sentences.push({ text: s.text, pathIds, status: s.status, reasons: s.reasons });
+      claims.push(s.status === "verified" ? { type: "claim:verified", index, text: s.text, pathIds } : { type: "claim:struck", index, text: s.text, pathIds, reasons: s.reasons });
+    }
+  }
+  return { claims, sentences };
+}
