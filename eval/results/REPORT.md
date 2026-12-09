@@ -354,13 +354,13 @@ The prior shift failed in the era test: it moved mean predicted / observed from 
 
 ## Swanson cases: closed discovery against count, plain and random baselines
 
-From `data/swanson-v2-summary.json` (pipeline lane, `node pipeline/cli.ts summary`); candidate counts from `data/snapshots/<case>/replay.json`. The random baseline is computed here: a random ranking of N candidates puts each bridge in the top 10 with probability min(10, N) / N, so that is its expected recall@10 (an upper bound when some bridges are not candidates).
+From `data/swanson-v2-summary.json` (pipeline lane, `node pipeline/cli.ts summary`); candidate counts from `data/snapshots/<case>/replay.json`. The random baseline is computed here: a random ranking of N candidates puts each published bridge that is a candidate in the top 10 with probability min(10, N) / N and never recalls the others, so its expected recall@10 is (candidate bridges / published bridges) x min(10, N) / N.
 
 | Case | Role | Swanson bridges | Candidates | Recall@10 | Count baseline | Plain baseline | Random baseline |
 |---|---|---|---|---|---|---|---|
-| raynaud-fish-oil | development | 3 | 32 | 0.667 | 0.333 | 0.667 | 0.313 |
-| migraine-magnesium | held-out | 11 | 358 | 0.182 | 0.091 | 0.182 | 0.028 |
-| somatomedin-arginine | held-out | 2 | 426 | 0.500 | 0.500 | 0.500 | 0.023 |
+| raynaud-fish-oil | development | 3 | 32 | 0.667 | 0.333 | 0.667 | 0.208 |
+| migraine-magnesium | held-out | 11 | 358 | 0.182 | 0.091 | 0.182 | 0.020 |
+| somatomedin-arginine | held-out | 2 | 426 | 0.500 | 0.500 | 0.500 | 0.012 |
 
 ## Limits
 

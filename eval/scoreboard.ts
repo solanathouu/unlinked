@@ -96,10 +96,10 @@ interface Claim {
   ci95: [number, number] | null;
 }
 
-/** Expected recall@10 of a random ranking of N candidates (each bridge is in the top 10 with probability min(10, N) / N). */
-export const randomRecallAt10 = (n: number): number => Math.min(10, n) / n;
+/** Expected recall@10 of a random ranking of N candidates: each published bridge that is a candidate is in the top 10 with probability min(10, N) / N; the others never are. */
+export const randomRecallAt10 = (n: number, present = 1, total = 1): number => (present / total) * (Math.min(10, n) / n);
 
-function swansonSetting(sw: { summary: R; candidates: Record<string, number> }) {
+function swansonSetting(sw: { summary: R; candidates: Record<string, number>; present: Record<string, [number, number]> }) {
   const cases = sw.summary.cases
     .filter((c: R) => c.recall_at_10 !== undefined)
     .map((c: R) => ({
@@ -110,20 +110,20 @@ function swansonSetting(sw: { summary: R; candidates: Record<string, number> }) 
       recall_at_10: c.recall_at_10,
       count_recall_at_10: c.count_recall_at_10,
       plain_recall_at_10: c.plain_recall_at_10,
-      random_recall_at_10: randomRecallAt10(sw.candidates[c.case]),
+      random_recall_at_10: randomRecallAt10(sw.candidates[c.case], ...(sw.present[c.case] ?? [1, 1])),
     }));
   return {
     label: "Swanson cases, closed discovery: rank the B terms between A and C as of the cutoff year",
     source_file: "data/swanson-v2-summary.json (pipeline lane) and data/snapshots/<case>/replay.json for candidate counts",
     command: sw.summary.command,
     protocol: sw.summary.protocol,
-    random_baseline: "expected recall@10 of a random ranking = min(10, candidates) / candidates; an upper bound when some bridges are not candidates",
+    random_baseline: "expected recall@10 of a random ranking = (published bridges that are candidates / published bridges) x min(10, candidates) / candidates",
     cases,
     gate_g1_v2: sw.summary.gate_g1_v2,
   };
 }
 
-export function buildScoreboard(files: { main: R; transfer?: R; robustness?: R; era?: R; swanson?: { summary: R; candidates: Record<string, number> } }) {
+export function buildScoreboard(files: { main: R; transfer?: R; robustness?: R; era?: R; swanson?: { summary: R; candidates: Record<string, number>; present: Record<string, [number, number]> } }) {
   const r = files.main;
   const mainModels = ["full", "full_cos", "no_path", "no_idf"];
   const settings: Record<string, R> = {

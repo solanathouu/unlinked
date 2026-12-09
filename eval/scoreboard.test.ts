@@ -10,6 +10,7 @@ const read = (p: string) => (existsSync(p) ? JSON.parse(readFileSync(p, "utf8"))
 test("random recall@10 baseline", () => {
   assert.equal(randomRecallAt10(32), 10 / 32);
   assert.equal(randomRecallAt10(4), 1);
+  assert.equal(randomRecallAt10(32, 2, 3), (2 / 3) * (10 / 32));
 });
 
 test("resolvePath", () => {

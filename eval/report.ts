@@ -72,7 +72,7 @@ function lightSection(x: R, p: (s?: string) => void): void {
 
 const CODE = (x: string) => "\u0060" + x + "\u0060";
 
-export function writeReport(r: R, path: string, extra: { transfer?: R; robustness?: R; era?: R; swanson?: { summary: R; candidates: Record<string, number> } } = {}): void {
+export function writeReport(r: R, path: string, extra: { transfer?: R; robustness?: R; era?: R; swanson?: { summary: R; candidates: Record<string, number>; present: Record<string, [number, number]> } } = {}): void {
   const nat = r.test_natural;
   const hard = r.test_hard;
   const L: string[] = [];
@@ -291,14 +291,14 @@ export function writeReport(r: R, path: string, extra: { transfer?: R; robustnes
     const sw = extra.swanson;
     p("## Swanson cases: closed discovery against count, plain and random baselines");
     p();
-    p(`From ${CODE("data/swanson-v2-summary.json")} (pipeline lane, ${CODE(sw.summary.command)}); candidate counts from ${CODE("data/snapshots/<case>/replay.json")}. The random baseline is computed here: a random ranking of N candidates puts each bridge in the top 10 with probability min(10, N) / N, so that is its expected recall@10 (an upper bound when some bridges are not candidates).`);
+    p(`From ${CODE("data/swanson-v2-summary.json")} (pipeline lane, ${CODE(sw.summary.command)}); candidate counts from ${CODE("data/snapshots/<case>/replay.json")}. The random baseline is computed here: a random ranking of N candidates puts each published bridge that is a candidate in the top 10 with probability min(10, N) / N and never recalls the others, so its expected recall@10 is (candidate bridges / published bridges) x min(10, N) / N.`);
     p();
     p("| Case | Role | Swanson bridges | Candidates | Recall@10 | Count baseline | Plain baseline | Random baseline |");
     p("|---|---|---|---|---|---|---|---|");
     for (const c of sw.summary.cases) {
       if (c.recall_at_10 === undefined) continue;
       const n = sw.candidates[c.case];
-      p(`| ${c.case} | ${c.role} | ${c.bridges} | ${int(n)} | ${f(c.recall_at_10)} | ${f(c.count_recall_at_10)} | ${f(c.plain_recall_at_10)} | ${f(randomRecallAt10(n))} |`);
+      p(`| ${c.case} | ${c.role} | ${c.bridges} | ${int(n)} | ${f(c.recall_at_10)} | ${f(c.count_recall_at_10)} | ${f(c.plain_recall_at_10)} | ${f(randomRecallAt10(n, ...(sw.present[c.case] ?? [1, 1])))} |`);
     }
     p();
   }
