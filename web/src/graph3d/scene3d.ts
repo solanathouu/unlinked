@@ -14,7 +14,8 @@ const GREY: V3 = [0.58, 0.56, 0.53];
 
 const DOT_VERT = `
 attribute vec3 from; attribute float moveAt; attribute float birth; attribute float size; attribute vec3 color; attribute float hot;
-uniform float uTime; uniform float uScale; varying vec3 vColor; varying float vSeed;
+uniform float uTime; uniform float uScale; uniform float uFogNear; uniform float uFogFar;
+varying vec3 vColor; varying float vSeed; varying float vFog;
 void main() {
   float age = uTime - birth;
   float k = clamp(age / 0.45, 0.0, 1.0);
@@ -22,22 +23,26 @@ void main() {
   float m = clamp((uTime - moveAt) / 0.9, 0.0, 1.0); m = 1.0 - pow(1.0 - m, 3.0);
   vec3 p = mix(from, position, m);
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
-  float s = size * (1.0 + 0.9 * hot);
+  // depth: far dots print smaller and lighter, their ink fading toward the paper (not toward black)
+  float fog = clamp((-mv.z - uFogNear) / (uFogFar - uFogNear), 0.0, 1.0);
+  float s = size * (1.0 + 0.9 * hot) * (1.15 - 0.4 * fog);
   gl_PointSize = age < 0.0 ? 0.0 : min(s * k * pop * uScale * (260.0 / -mv.z), 18.0 * uScale);
+  vFog = 0.78 * fog * (1.0 - hot);
   vColor = color; vSeed = fract(sin(dot(position.xy, vec2(12.9898, 78.233))) * 43758.5453);
   gl_Position = projectionMatrix * mv;
 }`;
 
 // ink coverage: a solid dot with a grainy, slightly uneven edge, like a riso halftone cell
 const FRAG = `
-varying vec3 vColor; varying float vSeed;
+varying vec3 vColor; varying float vSeed; varying float vFog;
 void main() {
   vec2 p = gl_PointCoord - 0.5; float r = length(p);
   float edge = 0.5 - 0.06 * vSeed;
   float grain = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
   float cov = smoothstep(edge, edge - 0.08, r) * (0.82 + 0.18 * grain);
   if (cov < 0.02) discard;
-  gl_FragColor = vec4(mix(vec3(1.0), vColor, cov), 1.0);
+  vec3 ink = mix(vColor, vec3(1.0), vFog);
+  gl_FragColor = vec4(mix(vec3(1.0), ink, cov), 1.0);
 }`;
 
 // kind 0: the path curve; 1: thin threads from evidence works; 2: the bridge node.
@@ -45,7 +50,8 @@ void main() {
 const PATH_VERT = `
 attribute float order; attribute float idx; attribute float base; attribute float kind;
 uniform float uTime; uniform float uScale; uniform float uStart; uniform float uState; uniform float uStateAt; uniform float uFocus;
-uniform vec3 uCol; uniform vec3 uGrey; varying vec3 vColor; varying float vSeed;
+uniform vec3 uCol; uniform vec3 uGrey; uniform float uFogNear; uniform float uFogFar;
+varying vec3 vColor; varying float vSeed; varying float vFog;
 void main() {
   float prog = clamp((uTime - uStart) / 1.1, 0.0, 1.0);
   bool on = order <= prog;
@@ -61,6 +67,7 @@ void main() {
   s *= 1.0 + 0.3 * uFocus;
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   gl_PointSize = on ? min(s * uScale * (260.0 / -mv.z), 30.0 * uScale) : 0.0;
+  vFog = 0.45 * (1.0 - uFocus) * clamp((-mv.z - uFogNear) / (uFogFar - uFogNear), 0.0, 1.0);
   vColor = st > 1.5 ? uGrey : uCol; vSeed = 0.5;
   gl_Position = projectionMatrix * mv;
 }`;
@@ -140,8 +147,8 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
   const labels = new Labels(overlay);
 
   const multiply = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor };
-  const uTime = { value: 0 }, uScale = { value: 1 };
-  const dotMat = new THREE.ShaderMaterial({ uniforms: { uTime, uScale }, vertexShader: DOT_VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, depthTest: false, ...multiply });
+  const uTime = { value: 0 }, uScale = { value: 1 }, uFogNear = { value: 10 }, uFogFar = { value: 40 };
+  const dotMat = new THREE.ShaderMaterial({ uniforms: { uTime, uScale, uFogNear, uFogFar }, vertexShader: DOT_VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, depthTest: false, ...multiply });
   const dots = new Dots(dotMat);
   scene.add(dots.points);
   const pathObjs = new Map<string, { obj: any; u: Record<string, { value: any }> }>();
@@ -151,39 +158,72 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
   let skew = 0;
   const now = () => (performance.now() - t0) / 1000 + skew;
 
-  // camera: an orbit around a target, tweened between the overview and a path
-  let insetR = 0, insetB = 0, W = 1, H = 1;
-  const overview = (): Cam => {
+  // camera: an orbit around a target, tweened between the overview and a path. On top of the tween, while
+  // nobody drags: a slow orbit (overview) or a gentle sway (a path in focus), a slight rise and fall, and a
+  // dolly-in as the works arrive. None of it under prefers-reduced-motion.
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const HALF_FOV = (42 / 2) * Math.PI / 180;
+  const CENTRE: V3 = [0, 0.5, 0];
+  let insetR = 0, insetB = 0, insetT = 0, W = 1, H = 1;
+  /** The virtual frame the canvas is cut from, so the camera axis falls in the middle of the uncovered part. */
+  const fullH = () => H + Math.abs(insetB - insetT);
+  const overview = (ang = 0.4 + Math.PI / Math.max(model.labels.length, 1), target: V3 = CENTRE): Cam => {
     const e = Math.max(model.layout.extent(), 10);
-    // look between two clusters, not over one (the nearest would fill the foreground)
-    const n = Math.max(model.labels.length, 1);
     // step back when an overlay covers part of the canvas (the graph then centres in the rest)
     const k = Math.min(1.8, W / Math.max(1, W - insetR));
-    return { target: [0, 0.5, 0], dist: e * 1.95 * k, height: e * 1.15 * k, ang: 0.4 + Math.PI / n };
+    return { target, dist: e * 1.95 * k, height: e * 1.15 * k, ang };
   };
-  let camFrom: Cam = overview(), camGoal: Cam = overview(), camAt = -10;
+  let camFrom: Cam = overview(), camGoal: Cam = overview(), camAt = -10, camDur = 1.6;
   let spin = 0, lastDrag = -10, elev = 1;
+  let idle = 0, free = 1, swayPh = 0, zoom = 1;
   let focused: string | null = null;
   const camNow = (): Cam => {
-    const f = ease((now() - camAt) / 1.6);
+    const f = ease((now() - camAt) / camDur);
     return {
       target: lerp3(camFrom.target, camGoal.target, f), dist: camFrom.dist + (camGoal.dist - camFrom.dist) * f,
       height: camFrom.height + (camGoal.height - camFrom.height) * f, ang: camFrom.ang + wrap(camGoal.ang - camFrom.ang) * f,
     };
   };
-  const flyTo = (c: Cam) => { camFrom = camNow(); camFrom.ang += spin; spin = 0; camGoal = c; camAt = now(); };
+  const flyTo = (c: Cam, dur = 1.6) => { camFrom = camNow(); camFrom.ang += spin; spin = 0; camGoal = c; camAt = now(); camDur = dur; };
+  const curAng = () => camNow().ang + spin;
+  /** How far in the camera has come: 0 with no works, toward 1 as the clusters fill. */
+  const zoomGoal = () => (focused ? 1 : 1.3 - 0.3 * (1 - Math.exp(-model.works.size / (Math.max(1, model.labels.length) * 350))));
+  /** The side of a path, seen from outside the ring. */
+  const broadside = (g: PathGeo) => {
+    const c = mean([g.start, g.bridge, g.end]);
+    const a = Math.atan2(g.end[2] - g.start[2], g.end[0] - g.start[0]) + Math.PI / 2;
+    return Math.cos(a) * c[0] + Math.sin(a) * c[2] < 0 ? a + Math.PI : a;
+  };
+  /** Near a heading, the angle that shows the lit paths broadside while keeping the clusters apart on
+   *  screen (several paths can light within a second: each call starts from the same heading, so the
+   *  turns do not add up). */
+  function bestAngle(from: number): number {
+    const L = model.layout, cs = model.labels.map((_, i) => L.clusterMid(i)), ps = [...model.paths.values()];
+    let best = from, top = -Infinity;
+    for (let k = -12; k <= 12; k++) {
+      const a = from + k * 0.05, rx = -Math.sin(a), rz = Math.cos(a); // the screen's horizontal axis
+      let side = 0;
+      for (const g of ps) { const dx = g.end[0] - g.start[0], dz = g.end[2] - g.start[2]; side += Math.abs(dx * rx + dz * rz) / Math.max(1e-6, Math.hypot(dx, dz)); }
+      let apart = 1;
+      for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) apart = Math.min(apart, Math.abs((cs[i][0] - cs[j][0]) * rx + (cs[i][2] - cs[j][2]) * rz) / (L.radius * 0.8));
+      const score = side / Math.max(1, ps.length) + 0.8 * apart - 0.25 * Math.abs(k * 0.05);
+      if (score > top) { top = score; best = a; }
+    }
+    return best;
+  }
   function resize() {
     W = Math.max(1, canvas.clientWidth); H = Math.max(1, canvas.clientHeight);
     renderer.setSize(W, H, false);
-    camera.aspect = (W + insetR) / (H + insetB);
-    camera.setViewOffset(W + insetR, H + insetB, insetR, insetB, W, H);
+    camera.aspect = (W + insetR) / fullH();
+    camera.setViewOffset(W + insetR, fullH(), insetR, Math.max(0, insetB - insetT), W, H);
+    labels.bounds = { left: 0, top: insetT, right: W - insetR, bottom: H };
     camera.updateProjectionMatrix();
     uScale.value = H / 520;
   }
 
   // drag to orbit
   let drag: { x: number; y: number } | null = null;
-  canvas.addEventListener("pointerdown", (e: PointerEvent) => { drag = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener("pointerdown", (e: PointerEvent) => { drag = { x: e.clientX, y: e.clientY }; lastDrag = now(); canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener("pointermove", (e: PointerEvent) => {
     if (!drag) return;
     spin += (e.clientX - drag.x) * 0.006;
@@ -200,18 +240,28 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
   function frame() {
     const t = now();
     const dt = Math.min(0.1, t - last); last = t;
-    if (t - lastDrag > 4 && !focused) spin += dt * 0.05;
+    // idle resumes 3 s after the last drag, easing in; orbit in the overview, sway around a path in focus
+    const ease1 = (x: number, goal: number, tau: number) => x + (goal - x) * (1 - Math.exp(-dt / tau));
+    idle = ease1(idle, !still && !drag && t - lastDrag > 3 ? 1 : 0, 1.2);
+    free = ease1(free, focused ? 0 : 1, 0.8);
+    zoom = ease1(zoom, zoomGoal(), 1.6);
+    spin += dt * 0.085 * idle * free;
+    swayPh += dt * 0.38;
     uTime.value = t;
     const c = camNow();
-    const a = c.ang + spin;
-    camera.position.set(c.target[0] + Math.cos(a) * c.dist, c.target[1] + c.height * elev, c.target[2] + Math.sin(a) * c.dist);
+    const a = c.ang + spin + 0.2 * idle * (1 - free) * Math.sin(swayPh);
+    const z = zoom, rise = 1 + 0.08 * idle * Math.sin(t * 0.27);
+    camera.position.set(c.target[0] + Math.cos(a) * c.dist * z, c.target[1] + c.height * elev * z * rise, c.target[2] + Math.sin(a) * c.dist * z);
     camera.lookAt(c.target[0], c.target[1], c.target[2]);
+    // fog band: from just in front of the graph to just behind it
+    const e = Math.max(model.layout.extent(), 10), cd = camera.position.distanceTo(v.set(c.target[0], c.target[1], c.target[2]));
+    uFogNear.value = cd - e * 0.4; uFogFar.value = cd + e * 1.0;
     renderer.render(scene, camera);
     labels.place((at) => {
       v.set(at[0], at[1], at[2]).project(camera);
       if (v.z > 1) return null;
       return [(v.x * 0.5 + 0.5) * W, (-v.y * 0.5 + 0.5) * H];
-    }, t);
+    }, t, true, opts.capture ? 60 : 6);
   }
 
   let raf = 0;
@@ -246,7 +296,7 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
     geo.setAttribute("base", new THREE.Float32BufferAttribute(base, 1));
     geo.setAttribute("kind", new THREE.Float32BufferAttribute(kind, 1));
     const u = {
-      uTime, uScale, uStart: { value: start }, uState: { value: stateNum(g.state) }, uStateAt: { value: start }, uFocus: { value: 0 },
+      uTime, uScale, uFogNear, uFogFar, uStart: { value: start }, uState: { value: stateNum(g.state) }, uStateAt: { value: start }, uFocus: { value: 0 },
       uCol: { value: new THREE.Vector3(...VIOLET) }, uGrey: { value: new THREE.Vector3(...GREY) },
     };
     const mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: PATH_VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, depthTest: false, ...multiply });
@@ -265,7 +315,7 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
       model.plan(lits);
       const t = now();
       lits.forEach((l, i) => labels.lit(i, l.label, l.why, model.layout.anchor(i), t + i * 0.2));
-      spin = 0; camFrom = camGoal = overview(); camAt = t;
+      spin = 0; zoom = 1.3; camFrom = camGoal = overview(); camAt = t;
     },
     addWorks(lit: number, works: WorkDot[]) {
       if (lit < 0 || lit >= model.labels.length) return;
@@ -276,9 +326,13 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
       dots.flush();
     },
     addPath(p: LeadPath) {
+      const fresh = !model.paths.has(p.pathId);
       const g = model.addPath(p);
       const t = now();
       buildPath(g, t);
+      // turn toward the path as it lights, a partial turn so the whole graph stays in view and no
+      // cluster swings into the foreground
+      if (fresh && !focused) flyTo(overview(bestAngle(camGoal.ang + spin), lerp3(CENTRE, mean([g.start, g.bridge, g.end]), 0.12)), 2.6);
       labels.bridge(p.pathId, p.bridge.name, `${p.n_ab} · ${p.n_bc} papers`, g.bridge, t + 0.5);
       labels.state(p.pathId, g.state);
     },
@@ -297,23 +351,37 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
       const g = pathId ? model.paths.get(pathId) : null;
       dots.hot(new Set(g ? g.path.works : []));
       dots.flush();
-      if (!g) { flyTo(overview()); return; }
-      const centre = mean([g.start, g.bridge, g.end]);
-      const span = Math.max(dist(g.start, g.end), dist(mid(g.start, g.end), g.bridge) * 2);
-      const d = span * 1.6 + 9;
-      // see the path broadside, from the outer side of the ring
-      const phi = Math.atan2(g.end[2] - g.start[2], g.end[0] - g.start[0]);
-      let a = phi + Math.PI / 2;
-      if (Math.cos(a) * centre[0] + Math.sin(a) * centre[2] < 0) a += Math.PI;
-      flyTo({ target: [centre[0], centre[1] - 0.5, centre[2]], dist: d, height: d * 0.55, ang: a });
+      if (!g) { flyTo(overview(curAng()), 1.8); return; }
+      // frame both literature clusters (with their names) and the bridge, seen broadside
+      const L = model.layout, lits = [g.path.from, g.path.to];
+      const balls: [V3, number][] = [...lits.map((i): [V3, number] => [L.clusterMid(i), 3.6]), ...lits.map((i): [V3, number] => [L.anchor(i), 1.6]), [g.bridge, 2.4]];
+      const lo = [0, 1, 2].map((k) => Math.min(...balls.map(([p, r]) => p[k] - r))), hi = [0, 1, 2].map((k) => Math.max(...balls.map(([p, r]) => p[k] + r)));
+      const centre: V3 = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
+      // fit every ball in the uncovered part of the canvas (the answer panel covers the right), seen
+      // broadside from a little above: the distance at which the widest one just touches the edge
+      const fpx = fullH() / 2 / Math.tan(HALF_FOV);
+      const tanH = (W - insetR) / 2 / fpx, tanV = (H - insetB - insetT) / 2 / fpx;
+      // leads alternate between two sides and heights, so a click from one lead to the next always moves
+      const a = broadside(g) + (g.ord % 2 ? 0.32 : -0.32), el = g.ord % 2 ? 0.3 : 0.5;
+      const back = new THREE.Vector3(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el));
+      const right = new THREE.Vector3(0, 1, 0).cross(back).normalize(), up = back.clone().cross(right).normalize();
+      let D = 0;
+      for (const [p, r] of balls) {
+        const q = new THREE.Vector3(p[0] - centre[0], p[1] - centre[1], p[2] - centre[2]);
+        const near = q.dot(back) + r; // how much closer to the camera than the target this ball reaches
+        D = Math.max(D, (Math.abs(q.dot(right)) + r) / tanH + near, (Math.abs(q.dot(up)) + r) / tanV + near);
+      }
+      D *= 1.08; // room for the sway
+      swayPh = 0;
+      flyTo({ target: centre, dist: D * Math.cos(el), height: D * Math.sin(el), ang: a }, 1.9);
     },
-    setInsets(r, b) {
+    setInsets(r, b, top = 0) {
       const changed = r !== insetR;
-      insetR = r; insetB = b; resize();
-      if (changed && !focused && model.labels.length) flyTo(overview());
+      insetR = r; insetB = b; insetT = top; resize();
+      if (changed && !focused && model.labels.length) flyTo(overview(curAng(), camGoal.target));
     },
     resize,
-    settle() { skew += 60; camAt = -1e9; },
+    settle() { skew += 60; camAt = -1e9; zoom = zoomGoal(); },
     clear() {
       model.clear();
       labels.clear();

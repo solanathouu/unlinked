@@ -90,8 +90,8 @@ export interface GraphView {
   setPathState(pathId: string, s: PathState): void;
   /** Fly to a path (null: back to the whole graph). */
   focus(pathId: string | null): void;
-  /** Space covered by overlays on the right and at the bottom, in CSS px, so the graph centres in the rest. */
-  setInsets(right: number, bottom: number): void;
+  /** Space covered by overlays on the right, at the bottom and at the top, in CSS px, so the graph centres in the rest. */
+  setInsets(right: number, bottom: number, top?: number): void;
   resize(): void;
   /** Ends every running animation (capture mode). */
   settle(): void;

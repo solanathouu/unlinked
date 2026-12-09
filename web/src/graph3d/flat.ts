@@ -13,18 +13,18 @@ export function makeFlat(canvas: HTMLCanvasElement, overlay: HTMLElement): Graph
   const ctx = canvas.getContext("2d")!;
   const model = new GraphModel();
   const labels = new Labels(overlay);
-  let insetR = 0, insetB = 0, W = 1, H = 1, focused: string | null = null, queued = 0;
+  let insetR = 0, insetB = 0, insetT = 0, W = 1, H = 1, focused: string | null = null, queued = 0;
   const A = 0.6;
 
   const proj = (p: V3): [number, number] => {
     const e = Math.max(model.layout.extent(), 10);
-    const k = Math.min((W - insetR) / (e * 2.3), (H - insetB) / (e * 1.6));
-    const cx = (W - insetR) / 2, cy = (H - insetB) / 2;
+    const k = Math.min((W - insetR) / (e * 2.3), (H - insetB - insetT) / (e * 1.6));
+    const cx = (W - insetR) / 2, cy = insetT + (H - insetB - insetT) / 2;
     const x = p[0] * Math.cos(A) - p[2] * Math.sin(A);
     const d = p[0] * Math.sin(A) + p[2] * Math.cos(A);
     return [cx + x * k, cy + (d * 0.42 - p[1] * 0.9) * k];
   };
-  const unit = () => { const e = Math.max(model.layout.extent(), 10); return Math.min((W - insetR) / (e * 2.3), (H - insetB) / (e * 1.6)); };
+  const unit = () => { const e = Math.max(model.layout.extent(), 10); return Math.min((W - insetR) / (e * 2.3), (H - insetB - insetT) / (e * 1.6)); };
 
   function draw() {
     queued = 0;
@@ -60,7 +60,8 @@ export function makeFlat(canvas: HTMLCanvasElement, overlay: HTMLElement): Graph
       ctx.beginPath(); ctx.arc(bx, by, on ? 8 : 6, 0, Math.PI * 2); ctx.fill();
     }
     ctx.globalCompositeOperation = "source-over";
-    labels.place((at) => proj(at), 1e9, false);
+    labels.bounds = { left: 0, top: insetT, right: W - insetR, bottom: H };
+    labels.place((at) => proj(at), 1e9, false, 60);
   }
   const redraw = () => { if (!queued) queued = requestAnimationFrame(draw); };
   new ResizeObserver(redraw).observe(canvas);
@@ -93,7 +94,7 @@ export function makeFlat(canvas: HTMLCanvasElement, overlay: HTMLElement): Graph
       redraw();
     },
     focus(pathId) { focused = pathId; labels.lead(pathId); redraw(); },
-    setInsets(r, b) { insetR = r; insetB = b; redraw(); },
+    setInsets(r, b, top = 0) { insetR = r; insetB = b; insetT = top; redraw(); },
     resize: redraw,
     settle() {},
     clear() { model.clear(); labels.clear(); focused = null; redraw(); },
