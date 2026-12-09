@@ -44,15 +44,16 @@ Unlinked finds hidden connections between scientific literatures that never cite
 Note vault à créer en fin de chantier (`/obsi`), sous `projets/_actifs/`.
 
 ## Current Project State
-| Area | State (2026-12-09, 02:30 Paris) |
+| Area | State (2026-12-09, afternoon Paris) |
 |---|---|
-| Pipeline | 4 Swanson cases (fish oil/Raynaud dev; magnesium/migraine, somatomedin/arginine, estrogen/Alzheimer held out). Frozen v2c: G1 v2 FAILS on 3 held-out (median recall@10 0.182 vs count 0.091, bar 0.25); post hoc v2d (generic filter) reported beside it. Live closed discovery for any A/C in core/live-snapshot.ts. Embeddings committed, vector + full-text hybrid |
-| Eval | T=2015 benchmark AUC 0.946 vs 0.886 PA; T=2010 robustness; vascular transfer; era 1980 model; keyless `npm run eval -- verify` from eval/frozen/ (in CI) |
-| Web | Pages live: landing (direction B) + app (cases, any pair, live OpenAlex mode, v2c/v2d toggle, verified brief, scoreboard). Blind judge 9.0 global / 8.8 wow |
-| CLI / MCP | `npx -y github:solanathouu/unlinked swanson` (14.7 s cold here), read-only MCP smoke in CI on pinned Relate 1.6.0 |
-| Docs | README (207 lines), docs/devpost.md, docs/video/unlinked.mp4 (1:54), check:numbers |
-| Jury agent | 7.9/10, then 8/10 (81/100) |
-| Spend | LLM about 0.2 USD (brief lane) ; kie.ai 0.25 USD ; OpenAlex within the 1 USD/day key |
+| Pivot | Question-answering demo with five visible agents (spec `docs/specs/2026-12-09-graphrag-pivot.md`); A1 (Riso), A2, A3 approved by Nathan. Handoff for the next session: `docs/plans/2026-12-09-handoff.md` |
+| Agents | `core/agents.ts` (planner names only the question's fields, "as of <year>" = MeSH graph frozen then, declines non-science; analyst on named Cypher, max 3 leads per pair; writer; critic = verifier), `core/multi-snapshot.ts` (2 to 4 literatures), keyless replay re-runs queries and re-verifies (tested in CI). Traces: fish-oil-raynaud-1985, data-center-heat |
+| Stress | `eval/results/agents-stress.json`: 12 questions, 10 answered, 2 declined, 60 of 60 replayed |
+| Pipeline / Eval | Unchanged: 4 Swanson cases, G1 v2 fails on held-out (0.182 vs 0.091, bar 0.25); T=2015 benchmark AUC 0.946 vs 0.886 PA; keyless `npm run eval -- verify` in CI |
+| Web | Home = agents demo + proof; `/story/` old scroll; `/app/` case app; deployed up to `c3ab027`, later commits local |
+| Docs | README and `docs/devpost.md` rewritten (check:numbers OK); video being re-shot with the 1985 example |
+| Independent jury | 78/100 before the fixes of `fb7502a` |
+| Spend | Claude about 0.40 USD in all (0.2 brief lane + about 0.2 pivot); kie.ai 0.60 USD of 5; OpenAlex within the keys' daily budgets |
 
 ## Next Immediate Action
-Checkpoint 4 with Nathan: README, video and Devpost text; he submits on Devpost (Friday 11 Dec, before 03:00 Paris Saturday).
+Finish A4 from `docs/plans/2026-12-09-handoff.md` § Left for A4: check the re-shot video, push, re-measure the 1985 example on the deployed site, refresh the README hero image, then show Nathan README + video + Devpost text; his OK = he submits (Fri 11 Dec, before 03:00 Paris Saturday).
