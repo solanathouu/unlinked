@@ -95,7 +95,7 @@ Indexes: full-text `term_name` and `work_text` (title, sentence), cosine vector 
 
 **One set of named queries, three runtimes, five agents.** Each query lives once in [`queries/`](queries/) (`closed-discovery`, `open-discovery`, `edge-evidence`, `path-replay`, `terms-in-text`, `term-search`, `similar-works`, `hybrid-evidence`). The exact text runs in the browser worker (`@relate/relate-wasm`, rows loaded by `UNWIND` batches of 1000), in the CLI (`node bin/unlinked.js query <case> <name> k=v` prints rows and Cypher), over MCP, and as the agents' only tools: the page shows each one with its parameters, row count and time.
 
-**A store per question, in the tab.** [`core/multi-snapshot.ts`](core/multi-snapshot.ts) turns 2 to 4 fetched literatures into one store and ranks bridges for every pair with the pipeline's own rules (method v2c). With two literatures it ranks exactly like the evaluated live mode ([`core/live-snapshot.ts`](core/live-snapshot.ts)); `core/multi-snapshot.test.ts` checks that on the cached fish oil and Raynaud literatures.
+**A store per question, in the tab.** [`core/multi-snapshot.ts`](core/multi-snapshot.ts) turns 2 to 4 fetched literatures into one store and ranks bridges for every pair with the pipeline's own rules (method v2c). With two literatures it ranks exactly like the evaluated live mode ([`core/live-snapshot.ts`](core/live-snapshot.ts)); `core/multi-snapshot.test.ts` checks that on the cached fish oil and Raynaud literatures (it needs the local OpenAlex cache `data/raw/`, which is not committed: in CI and in a fresh clone the test is skipped).
 
 **The time machine is a filter, not a copy per year** ([`closed-discovery.cypher`](queries/closed-discovery.cypher)):
 
@@ -211,7 +211,7 @@ npm run eval -- verify
 npm run dev
 ```
 
-`npm test` includes the keyless replay of the three recorded runs. `npm run eval` reruns everything from the OpenAlex cache (about 9 min); `npm run build:data` refetches from OpenAlex with `OPENALEX_API_KEY` in `.env`. With `ANTHROPIC_API_KEY` in `.env`, `node scripts/record-trace.ts <slug> "<question>"` records a new run and `node scripts/stress-agents.ts` runs the stress questions. CI ([ci.yml](.github/workflows/ci.yml)) runs the tests, the typecheck, this number check, the stores, the replay, the MCP smoke test and `eval -- verify` on every push.
+`npm test` includes the keyless replay of the three recorded runs. `npm run eval` reruns everything from the local OpenAlex cache (about 9 min); the cache (`data/raw/`) is not committed, so in a fresh clone it first refetches the benchmark corpora from OpenAlex (`OPENALEX_API_KEY` in `.env`), while `npm run eval -- verify` needs neither; `npm run build:data` refetches from OpenAlex with `OPENALEX_API_KEY` in `.env`. With `ANTHROPIC_API_KEY` in `.env`, `node scripts/record-trace.ts <slug> "<question>"` records a new run and `node scripts/stress-agents.ts` runs the stress questions. CI ([ci.yml](.github/workflows/ci.yml)) runs the tests, the typecheck, this number check, the stores, the replay, the MCP smoke test and `eval -- verify` on every push.
 
 **Costs, as recorded.** OpenAlex, complete bridge literatures: 0.091 USD (fish oil), 0.085 (migraine), 0.326 (somatomedin, inflated by retries counted as billed), 0.0321 (estrogen) (`replay.json`, `b_step_cost_usd`). Claude, gate G4 measurement: 0.0305 USD for 10 briefs. Images: kie.ai, ledger in [`docs/design/kie-ledger.md`](docs/design/kie-ledger.md).
 
