@@ -100,8 +100,11 @@ body.ask::after {
 .lbl.brg.struck::after { content: "STRUCK"; position: absolute; left: calc(100% + 6px); top: 2px; font-family: var(--mono); font-stretch: 80%; font-size: 11px; letter-spacing: .08em; padding: 1px 6px; background: var(--struck); color: #fff; transform: rotate(-4deg); }
 .lbl.brg.islead { background: var(--violet); color: #fff; }
 .lbl.brg { pointer-events: auto; cursor: pointer; }
+/* once a lead is selected, the other bridges keep their name only (counts come back on hover) */
+.ov:has(.lbl.brg.islead) .lbl.brg:not(.islead):not(.hov) small { display: none; }
+.ov:has(.lbl.brg.islead) .lbl.brg:not(.islead):not(.hov) { background: oklch(0.985 0.01 90 / .7); }
 /* the gap between two literatures: graphite when no work names both, violet when some do */
-.lbl.gap { font-family: var(--mono); font-stretch: 80%; font-size: 12px; font-weight: 500; letter-spacing: .02em; padding: 2px 7px; color: var(--graphite); background: oklch(0.985 0.01 90 / .82); border: 1px dashed currentColor; }
+.lbl.gap { font-family: var(--display); font-weight: 800; text-transform: uppercase; font-size: 17px; letter-spacing: .02em; padding: 3px 10px; color: var(--ink); background: oklch(0.985 0.01 90 / .9); border: 2px dashed currentColor; }
 .lbl.gap.met { color: var(--violet); border-style: solid; }
 .lbl.brg.hov:not(.islead) { box-shadow: 0 0 0 2px oklch(0.40 0.16 300), 3px 3px 0 2px oklch(0.68 0.235 355 / .8); }
 .lbl.brg.islead small { color: oklch(0.9 0.03 300); }
@@ -143,6 +146,7 @@ body.ask::after {
 .legend p.key { display: flex; gap: 4px 16px; flex-wrap: wrap; margin-top: 3px; }
 .legend p.key span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .legend .k-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: linear-gradient(90deg, oklch(0.68 0.235 355) 50%, oklch(0.55 0.15 250) 50%); }
+.legend .k-ring { flex: none; width: 16px; height: 8px; border-radius: 50%; border: 1.5px dashed oklch(0.55 0.15 250); }
 .legend .k-node { flex: none; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle, oklch(0.40 0.16 300) 0 3px, transparent 3.5px 4.5px, oklch(0.40 0.16 300) 5px 6px, transparent 6.5px); }
 .tag { position: absolute; right: 16px; top: 14px; z-index: 2; font-family: var(--mono); font-stretch: 80%; font-size: 11.5px; color: var(--ink); }
 .tag.fixture { color: #fff; background: var(--struck); padding: 4px 9px; transform: rotate(-2deg); letter-spacing: .04em; }
@@ -170,6 +174,7 @@ body.ask::after {
 /* ---------- critic's desk and answer ---------- */
 .answer { position: absolute; right: 0; top: 36px; bottom: 0; width: 410px; z-index: 4; overflow-y: auto; padding: 8px 22px 16px 14px; background: linear-gradient(90deg, rgb(243 238 226 / 0), rgb(243 238 226 / .86) 14px); }
 .answer h2 { font-family: var(--display); font-weight: 900; font-size: 24px; text-transform: uppercase; color: var(--violet); display: flex; flex-direction: column; margin-bottom: 8px; }
+.answer .wait { font-family: var(--mono); font-stretch: 80%; font-size: 11.5px; line-height: 1.45; color: var(--ink-2); padding: 10px 12px; border: 1.5px dashed oklch(0.66 0.13 235 / .7); }
 .answer h2 span { font-family: var(--mono); font-stretch: 80%; font-weight: 400; font-size: 10.5px; color: var(--ink-2); text-transform: none; }
 .answer ol { list-style: none; display: grid; gap: 14px; }
 .stamp { font-family: var(--mono); font-stretch: 80%; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; padding: 1px 6px; background: var(--violet); color: #fff; }
@@ -238,9 +243,9 @@ body.ask::after {
   .main:has(.empty.gone) .ag.done h2::before { content: "\2713"; font-family: var(--mono); font-size: 10px; }
   .main:has(.empty.gone) .ag small, .main:has(.empty.gone) .ag .plan, .main:has(.empty.gone) .ag em { display: none; }
   .main:has(.empty.gone) .ag.now em, .main:has(.empty.gone) .ag.err em { display: block; position: absolute; left: 10px; right: 10px; bottom: 6px; margin: 0; text-align: left; -webkit-line-clamp: 2; }
-  .legend p:nth-child(3) { display: none; } /* the terms line: the graph labels and the answer name them */
+  .legend p:not(.on-graph) { display: none; } /* on a phone the graph keeps its room: the count only */
   .stage { display: flex; flex-direction: column; }
-  .viz { position: relative; inset: auto; height: 400px; }
+  .viz { position: relative; inset: auto; height: min(560px, 64vh); }
   .empty { position: relative; inset: auto; padding: 22px 16px; height: auto; }
   .empty.gone { display: none; }
   .viz:has(.empty:not(.gone)) { height: auto; }

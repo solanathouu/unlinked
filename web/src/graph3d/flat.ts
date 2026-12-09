@@ -49,7 +49,7 @@ export function makeFlat(canvas: HTMLCanvasElement, overlay: HTMLElement): Graph
     }
     for (const g of gaps) {
       const [ax, ay] = proj(model.layout.clusterMid(g.from)), [bx, by] = proj(model.layout.clusterMid(g.to));
-      ctx.strokeStyle = g.n > 0 ? VIOLET : GREY; ctx.lineWidth = 1.6; ctx.setLineDash(g.n > 0 ? [] : [6, 6]);
+      ctx.strokeStyle = g.n > 0 ? VIOLET : "rgb(80,76,72)"; ctx.lineWidth = 2.4; ctx.setLineDash(g.n > 0 ? [] : [8, 7]);
       ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); ctx.setLineDash([]);
     }
     for (const g of model.paths.values()) {

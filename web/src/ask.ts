@@ -125,7 +125,7 @@ function legend() {
     + (store ? `<p>Relate store: ${fmt(store.terms)} terms, ${fmt(store.co_occurs)} co-occurrence edges, ${fmt(store.works)} of those works kept as evidence</p>` : "")
     + (concepts.length ? `<p>Terms: ${concepts.map((c) => `<span class="ink${c.lit}">${esc(c.name)}</span>`).join(", ")}</p>` : "")
     // how to read the picture, once there is something to read
-    + (total ? `<p class="key"><span><i class="k-dot"></i>one work, coloured by literature${view.kind === "webgl" ? " (larger: cited by a lit path)" : ""}</span><span><i class="k-node"></i>a bridge concept on a lit path</span></p>` : "");
+    + (total ? `<p class="key"><span><i class="k-dot"></i>one work, coloured by literature${view.kind === "webgl" ? " (larger: cited by a lit path)" : ""}</span><span><i class="k-node"></i>a bridge concept on a lit path</span>${view.kind === "webgl" ? `<span><i class="k-ring"></i>a literature's place</span>` : ""}</p>` : "");
 }
 
 /** The line between the two literatures of a pair, captioned with n_ac from the path-replay rows (works in this
@@ -304,6 +304,12 @@ function handle(e: AgentEvent) {
       tag.className = FIXTURE ? "tag fixture" : "tag";
       tag.textContent = FIXTURE ? "Development fixture, not real data" : replaying || e.mode === "replay" ? `Recorded run, replayed${e.model ? ` (${e.model})` : ""}` : `Live run${e.model ? `, ${e.model}` : ""}`;
       $("empty").classList.add("gone"); $("empty").classList.remove("boot");
+      // on a wide screen the answer column is there from the start, so the graph does not jump when it fills
+      if (desktop.matches && !answered && $("answer").hidden) {
+        $("answer").hidden = false;
+        $("answer").innerHTML = `<h2>Answer</h2><p class="wait">The writer drafts the leads from the paths the analyst lights; the critic replays each sentence in the graph before it is shown here.</p>`;
+        insets();
+      }
       break;
     }
     case "agent:start": agentState(e.agent, "start"); break;

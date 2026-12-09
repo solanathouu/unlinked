@@ -272,7 +272,7 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
     const e = Math.max(model.layout.extent(), 10);
     // step back when an overlay covers part of the canvas (the graph then centres in the rest)
     // and on a narrow canvas (a phone), where the ring would not fit across
-    const k = Math.min(1.8, W / Math.max(1, W - insetR)) * Math.max(1, 1.25 / Math.max(0.5, (W - insetR) / Math.max(1, H - insetT)));
+    const k = Math.min(1.35, Math.sqrt(W / Math.max(1, W - insetR))) * Math.max(1, 1.4 / Math.max(0.5, (W - insetR) / Math.max(1, H - insetT)));
     return { target, dist: e * 1.95 * k, height: e * 1.15 * k, ang };
   };
   let camFrom: Cam = overview(), camGoal: Cam = overview(), camAt = -10, camDur = 1.6;
@@ -289,7 +289,7 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
   const flyTo = (c: Cam, dur = 1.6) => { camFrom = camNow(); camFrom.ang += spin; spin = 0; camGoal = c; camAt = now(); camDur = dur; };
   const curAng = () => camNow().ang + spin;
   /** How far in the camera has come: 0 with no works, toward 1 as the clusters fill. */
-  const zoomGoal = () => (focused ? 1 : 1.3 - 0.3 * (1 - Math.exp(-model.works.size / (Math.max(1, model.labels.length) * 350))));
+  const zoomGoal = () => (focused ? 1 : 1.15 - 0.2 * (1 - Math.exp(-model.works.size / (Math.max(1, model.labels.length) * 350))));
   /** The side of a path, seen from outside the ring. */
   const broadside = (g: PathGeo) => {
     const c = mean([g.start, g.bridge, g.end]);
@@ -448,7 +448,7 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
       const t = now();
       lits.forEach((l, i) => labels.lit(i, l.label, l.why, model.layout.anchor(i), t + i * 0.2));
       // a crane move: the camera starts low and close to the plates, then rises to the overview as the works arrive
-      spin = 0; orbPh = 0; zoom = 1.3; camGoal = overview();
+      spin = 0; orbPh = 0; zoom = 1.15; camGoal = overview();
       camFrom = still ? camGoal : { ...camGoal, dist: camGoal.dist * 0.62, height: camGoal.height * 0.18, ang: camGoal.ang - 0.5 };
       camAt = t; camDur = 3.4;
     },
@@ -522,9 +522,9 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
       const a = model.layout.clusterMid(from), b = model.layout.clusterMid(to), pts: number[] = [];
       const len = dist(a, b), steps = Math.round(len / 0.12);
       for (let k = 0; k <= steps; k++) if (n > 0 || k % 10 < 5) pts.push(...lerp3(a, b, k / steps));
-      mark(pts, n > 0 ? VIOLET : [0.45, 0.43, 0.41], 0.2, 0.8);
+      mark(pts, n > 0 ? VIOLET : [0.3, 0.29, 0.28], 0.34, 0.9);
       const m = lerp3(a, b, 0.5);
-      labels.gap(`${from}-${to}`, text, m, now(), n > 0);
+      labels.gap(`${from}-${to}`, text, [m[0], m[1] - 1.6, m[2]], now(), n > 0);
     },
     setInsets(r, b, top = 0) {
       const changed = r !== insetR;
