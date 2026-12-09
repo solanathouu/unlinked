@@ -2,13 +2,15 @@
 
 Two pushed directions, built and judged blind. Recommended: **A, The Aisle**, with B's ink logic already folded in. Nathan decides.
 
-Files:
+Status (2026-12-09): B "Overprint" was chosen and became the riso direction of the live site (`web/src/tokens.css`); the pivot added the riso printers (`directions/pivot-a1/`). The A and B mockups and the comparison page moved to `../archive/2026-12-08-v1/design/`.
+
+Files (paths as of 2026-12-08, now under `../archive/2026-12-08-v1/design/`):
 - `directions/a-aisle/index.html`: landing, a scroll-driven 3D scene (three.js 0.187.0 from a CDN at view time, same version as the app).
 - `directions/a-aisle/app.html`: main screen.
 - `directions/b-overprint/index.html`: landing, a two-ink generative canvas.
 - `directions/b-overprint/app.html`: main screen.
 - `image-prompts.md`, `tools/kie-images.py`, `kie-ledger.md`: images, written but not generated (0 USD spent).
-- `archive/2026-12-08-v1/`: the first sober mockups, rated 5/10 by Nathan. Kept for history.
+- `../archive/2026-12-08-v1/design/mockup-*.html`: the first sober mockups, rated 5/10 by Nathan. Kept for history.
 
 Capture hook: `?p=0..1` freezes the scroll scene at a given progress, for screenshots. Headless Chrome does not composite canvas or WebGL, so capture mode pins the frame as an image.
 

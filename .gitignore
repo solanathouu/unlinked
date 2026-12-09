@@ -16,3 +16,4 @@ docs/design/images/*.png
 docs/video/a2/
 docs/video/a3/
 CLAUDE.md
+docs/archive/**/*.png
