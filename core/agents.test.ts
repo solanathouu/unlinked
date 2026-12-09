@@ -19,6 +19,12 @@ test("parsePlan keeps 2 to 4 distinct literatures and refuses fewer", () => {
   assert.throws(() => parsePlan(JSON.stringify({ term_source: "mesh", rationale: "", literatures: [{ topic: "x", label: "x", why: "" }] })), /at least 2/);
 });
 
+test("parsePlan keeps a loaded premise restated as an open question, null otherwise", () => {
+  const lits = [{ topic: "vaccine", label: "Vaccines", why: "" }, { topic: "autism", label: "Autism", why: "" }];
+  assert.equal(parsePlan(JSON.stringify({ term_source: "mesh", rationale: "", year: null, refuse: null, premise: "Is there a link between vaccines and autism?", literatures: lits })).premise, "Is there a link between vaccines and autism?");
+  assert.equal(parsePlan(JSON.stringify({ term_source: "mesh", rationale: "", year: null, refuse: null, premise: null, literatures: lits })).premise, null);
+});
+
 test("parsePlan: a past year forces MeSH; a refusal has no literatures", () => {
   const p = parsePlan(JSON.stringify({ term_source: "keywords", rationale: "r", year: 1985, refuse: null, literatures: [{ topic: "fish oil", label: "Fish oil", why: "" }, { topic: "Raynaud", label: "Raynaud", why: "" }] }), 2026);
   assert.equal(p.year, 1985); assert.equal(p.termSource, "mesh");

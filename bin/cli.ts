@@ -114,6 +114,8 @@ queries: ${queries}`);
   process.exit(code);
 }
 
+// a user error (unknown case, bad argument) prints one line, not a stack trace; DEBUG=1 keeps the trace
+if (!process.env.DEBUG) process.on("uncaughtException", (e) => { err(`unlinked: ${e.message}`); process.exit(1); });
 const [cmd, ...args] = process.argv.slice(2);
 if (cmd === "swanson") {
   for (const c of args.length ? args.map(getCase) : BUILT) swanson(c);
@@ -126,9 +128,15 @@ if (cmd === "swanson") {
 } else if (cmd === "query") {
   const [caseId, name, ...kv] = args;
   if (!caseId || !name) usage(2);
+  if (!existsSync(`${QUERIES_DIR}${name}.cypher`)) { err(`unknown query "${name}"`); usage(2); }
   const params = parseParams(kv);
   const { db, conn, path } = open(getCase(caseId).id);
-  const rows = runQuery(conn, name, params);
+  let rows: Record<string, unknown>[];
+  try { rows = runQuery(conn, name, params); } catch (e) {
+    // a missing or misspelled parameter: say which ones the query takes instead of a stack trace
+    err(`${e instanceof Error ? e.message : String(e)}\n${loadQuery(name).split("\n").filter((l) => l.startsWith("//")).join("\n")}`);
+    process.exit(2);
+  }
   for (const r of rows) console.log(JSON.stringify(r));
   err(`\n${rows.length} rows from ${path}. The Cypher (queries/${name}.cypher), params ${JSON.stringify(params)}:\n`);
   err(loadQuery(name).trimEnd());

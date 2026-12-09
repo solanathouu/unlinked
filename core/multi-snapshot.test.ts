@@ -69,3 +69,15 @@ test("a term carrying the topic's words is preferred to the literature's most fr
   });
   assert.deepEqual(snap.concepts.map((c) => c.name), ["Estrogens", "Alzheimer Disease"]);
 });
+
+test("a rare term carrying the topic's word does not beat a frequent one (cancer -> Neoplasms, not Early Detection of Cancer)", () => {
+  // Counts as in the 2026 OpenAlex sample of "cancer" (audit 2026-12-09): Neoplasms 109 works, Early Detection of Cancer 11.
+  const kw = (id: string, name: string) => ({ id: `https://openalex.org/keywords/${id}`, display_name: name, score: 0.5 });
+  const neo = kw("neo", "Neoplasms"), early = kw("early", "Early Detection of Cancer"), fish = kw("fish", "Fish Oils");
+  const works = [...Array(109)].map((_, i) => ({ id: `W${i}`, title: "t", publication_year: 2020, doi: null, keywords: i < 11 ? [neo, early] : [neo] }));
+  const snap = buildMultiSnapshot({
+    year: 2026, termSource: "keywords", categories: {}, background: [],
+    sides: [{ topic: "fish oil", works: [{ id: "F1", title: "t", publication_year: 2020, doi: null, keywords: [fish] }], total: 1 }, { topic: "cancer", works, total: 109 }],
+  });
+  assert.deepEqual(snap.concepts.map((c) => c.name), ["Fish Oils", "Neoplasms"]);
+});

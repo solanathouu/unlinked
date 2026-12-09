@@ -106,10 +106,13 @@ export function buildMultiSnapshot(input: {
   const concepts = sides.map((s, i) => {
     if (s.termId) { taken.set(s.termId, i); return { id: s.termId, name: s.seed?.name ?? s.termId, rule: "given" }; }
     // A term that carries the topic's own words comes first ("estrogen" -> Estrogens, not Breast Neoplasms,
-    // the estrogen literature's most frequent major topic); otherwise the most frequent term.
+    // the estrogen literature's most frequent major topic), if it weighs at least a quarter of the most
+    // frequent term ("cancer" -> Neoplasms 109, not Early Detection of Cancer 11); otherwise the most frequent term.
     const words = topicWords(s.topic);
     const all = rankTopicTerms(s.works, termSource);
-    const own = all.filter((r) => [...topicWords(r.name)].some((w) => words.has(w)));
+    const weight = (r: Resolution) => (termSource === "mesh" ? r.major : r.total);
+    const floor = all.length ? weight(all[0]) / 4 : 0;
+    const own = all.filter((r) => weight(r) >= floor && [...topicWords(r.name)].some((w) => words.has(w)));
     const ranked = [...own.map((r) => ({ ...r, rule: `${r.rule}; first among the terms that share a word with the topic` })), ...all.filter((r) => !own.includes(r))];
     if (!ranked.length) throw new Error(`no ${termSource === "mesh" ? "MeSH descriptor" : "keyword"} in literature ${i + 1} ("${s.topic}")`);
     const free = ranked.find((r) => !taken.has(r.id));

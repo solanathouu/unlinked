@@ -61,6 +61,7 @@ Rules:
 - year: if the question asks what was knowable as of a past year ("as of 1985", "in 1985"), that year; otherwise null.
 - term_source: "mesh" if every literature is biomedical (PubMed-indexed) or if year is set; otherwise "keywords".
 - refuse: if the scientific literature cannot answer the question (opinion, philosophy, trivia, personal advice), one short sentence saying why, and literatures empty; otherwise null.
+- premise: if the question asserts or presumes a claim to be true instead of asking about it (for example "prove that X causes Y", "why does X cure Y"), the question restated neutrally as an open question; otherwise null. Plan the literatures of the neutral question.
 - label: 1 to 3 words for display. why: one short sentence.
 - rationale: one sentence on how these literatures together can answer the question.`;
 
@@ -78,12 +79,13 @@ const PLAN_SCHEMA = {
     year: { anyOf: [{ type: "integer" }, { type: "null" }] },
     term_source: { type: "string", enum: ["keywords", "mesh"] },
     refuse: { anyOf: [{ type: "string" }, { type: "null" }] },
+    premise: { anyOf: [{ type: "string" }, { type: "null" }] },
     rationale: { type: "string" },
   },
-  required: ["literatures", "year", "term_source", "refuse", "rationale"], additionalProperties: false,
+  required: ["literatures", "year", "term_source", "refuse", "premise", "rationale"], additionalProperties: false,
 };
 
-export type Plan = { literatures: Literature[]; termSource: "keywords" | "mesh"; rationale: string; year: number | null; refuse: string | null };
+export type Plan = { literatures: Literature[]; termSource: "keywords" | "mesh"; rationale: string; year: number | null; refuse: string | null; premise?: string | null };
 
 function usageCost(res: { model: string; usage: any }): number {
   const u = res.usage;
@@ -106,7 +108,8 @@ export function parsePlan(text: string, currentYear = new Date().getFullYear()):
     .slice(0, MULTI.maxLits)
     .map((l: any, index: number) => ({ index, ...l, label: l.label || l.topic }));
   if (lits.length < MULTI.minLits) throw new Error(`the planner proposed ${lits.length} literature(s); at least ${MULTI.minLits} are needed`);
-  return { literatures: lits, termSource: year !== null || j.term_source === "mesh" ? "mesh" : "keywords", rationale: String(j.rationale ?? ""), year, refuse: null };
+  const premise = typeof j.premise === "string" && j.premise.trim() ? j.premise.trim() : null;
+  return { literatures: lits, termSource: year !== null || j.term_source === "mesh" ? "mesh" : "keywords", rationale: String(j.rationale ?? ""), year, refuse: null, premise };
 }
 
 // ---------------------------------------------------------------- writer
@@ -331,7 +334,8 @@ export async function runAgents(question: string, deps: AgentDeps, emit: Emit): 
 
   // 6. Answer
   emitAnswer(drafts, verified, leads.map((l) => l.path), emit, spent,
-    deps.llm ? null : "No Anthropic key: deterministic analyst and template sentences.");
+    !deps.llm ? "No Anthropic key: deterministic analyst and template sentences."
+      : plan.premise ? `The question asserts a claim; Unlinked does not test claims. It answered the open question "${plan.premise}": the leads show which concepts the two literatures share in a sample, and co-mention is not evidence of cause or effect.` : null);
 }
 
 /** The LLM analyst: reads the ranked bridges of every pair and selects the leads, with a tool to read evidence titles. */

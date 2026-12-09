@@ -11,5 +11,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["pipeline", "core", "eval", "mcp", "bin"]
+  "include": ["pipeline", "core", "eval", "mcp", "bin", "scripts"]
 }
