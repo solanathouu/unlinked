@@ -10,6 +10,7 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const BASE = import.meta.env.BASE_URL;
 const KEY = "unlinked.anthropic_key";
 const OA_KEY = "unlinked.openalex_key"; // read by the orchestrator (and by the app's live mode)
+const RELOADED = "unlinked.reloaded", PENDING = "unlinked.pending"; // one reload after a redeploy (sessionStorage)
 const params = new URLSearchParams(location.search);
 const FIXTURE = params.get("fixture") === "1";
 const CAPTURE_T = params.has("t") ? parseFloat(params.get("t")!) : null;
@@ -296,6 +297,7 @@ $("ov").addEventListener("hoverpath", (ev) => { const id = (ev as CustomEvent<st
 function handle(e: AgentEvent) {
   switch (e.type) {
     case "run:start": {
+      sessionStorage.removeItem(RELOADED);
       $<HTMLInputElement>("q").value = e.question;
       const tag = $("tag");
       tag.hidden = false;
@@ -503,6 +505,13 @@ async function ask(question: string) {
   } catch (err) {
     if (signal.aborted) return;
     const msg = err instanceof Error ? err.message : String(err);
+    // a tab opened before a redeploy asks for a code chunk that no longer exists: reload once, then ask again
+    if (/dynamically imported module|Importing a module script failed|error loading dynamically imported module/i.test(msg) && !sessionStorage.getItem(RELOADED)) {
+      sessionStorage.setItem(RELOADED, "1");
+      sessionStorage.setItem(PENDING, question);
+      location.reload();
+      return;
+    }
     if (!getKey() && !lits.length && !replaying) {
       // no key and no two topics: nothing ran, the agents go back to waiting and the message is guidance
       for (const r of rows.values()) { r.el.className = "ag"; r.em.textContent = ""; r.em.title = ""; }
@@ -577,5 +586,8 @@ async function capture(t: number) {
   view.pin();
 }
 
+const pending = sessionStorage.getItem(PENDING);
+sessionStorage.removeItem(PENDING);
 if (CAPTURE_T !== null) void capture(CAPTURE_T);
+else if (pending !== null) { $<HTMLInputElement>("q").value = pending; void ask(pending); }
 else if (FIXTURE && params.get("auto") !== "0") void ask("");
