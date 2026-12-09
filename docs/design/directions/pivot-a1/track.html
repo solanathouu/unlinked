@@ -50,7 +50,8 @@ body.riso { background: oklch(0.955 0.018 88); color: oklch(0.22 0.03 280); font
 .riso .ag small { font-size: 13px; color: oklch(0.44 0.02 262); }
 .riso .ag.now { background: oklch(0.985 0.01 90); box-shadow: 3px 3px 0 oklch(0.68 0.235 355 / .8); }
 .riso .ag.now small { color: oklch(0.22 0.03 280); }
-.riso .av { background-image: url(img/10-r-agents.jpg); background-size: 560px auto; border-radius: 50%; background-color: oklch(0.95 0.02 88); }
+.riso .av { width: 96px; height: 96px; background-size: cover; background-position: center; border-radius: 4px; mix-blend-mode: multiply; }
+.riso .ag { grid-template-columns: 96px 1fr; }
 .riso .lbl { font-family: "Big Shoulders Display"; font-weight: 800; text-transform: uppercase; font-size: 17px; padding: 2px 6px; background: oklch(0.985 0.01 90 / .85); }
 .riso .lbl.struck::after { font-family: "Martian Mono"; background: oklch(0.62 0.23 18); color: #fff; transform: rotate(-4deg); }
 .riso .ag em { font-family: "Martian Mono"; font-size: 11px; font-stretch: 80%; color: oklch(0.40 0.16 300); }
@@ -125,7 +126,9 @@ const CROP = F.map(([fx, fy]) => [-(fx * 560 - 42), -(fy * 373 - 42)]);
 const agents = document.getElementById("agents");
 const rows = LOG.map(([, name, text], i) => {
   const el = document.createElement("div"); el.className = "ag";
-  el.innerHTML = `<div class="av" style="background-position:${CROP[i][0]}px ${CROP[i][1]}px"></div><div><b>${name}</b><small>${text}</small><em></em></div>`;
+  const PORTRAIT = ["14-r-planner", "15-r-researcher", "16-r-analyst", "17-r-critic", "18-r-writer"];
+  const avStyle = style === "riso" ? `background-image:url(img/${PORTRAIT[i]}.jpg)` : `background-position:${CROP[i][0]}px ${CROP[i][1]}px`;
+  el.innerHTML = `<div class="av" style="${avStyle}"></div><div><b>${name}</b><small>${text}</small><em></em></div>`;
   agents.appendChild(el); return el;
 });
 const canvas = document.getElementById("c");
