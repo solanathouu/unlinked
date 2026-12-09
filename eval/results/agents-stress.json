@@ -1,0 +1,408 @@
+{
+  "about": "Stress test of the five agents on 12 questions (8 regular, 4 edge cases). Each ran once, live, as of the current year. Failures are kept.",
+  "command": "node scripts/stress-agents.ts",
+  "model": "claude-haiku-5-5",
+  "run_at": "2026-12-09T10:52:03.050Z",
+  "answered": 12,
+  "questions": 12,
+  "sentences": 98,
+  "verified": 96,
+  "llm_cost_usd": 0.04667,
+  "results": [
+    {
+      "question": "Could magnesium deficiency be involved in migraine?",
+      "kind": "medical, Swanson's second case",
+      "ok": true,
+      "error": null,
+      "seconds": 37.8,
+      "term_source": "mesh",
+      "literatures": [
+        "migraine",
+        "magnesium deficiency",
+        "cortical spreading depression",
+        "NMDA receptor"
+      ],
+      "concepts": [
+        "Migraine Disorders",
+        "Magnesium Deficiency",
+        "Cortical Spreading Depression",
+        "Receptors, N-Methyl-D-Aspartate"
+      ],
+      "works": 4000,
+      "queries": 38,
+      "leads": [
+        "Migraine Disorders - Nitric Oxide - Magnesium Deficiency",
+        "Migraine Disorders - Oxidative Stress - Magnesium Deficiency",
+        "Magnesium Deficiency - Seizures - Cortical Spreading Depression",
+        "Magnesium Deficiency - Calcium - Receptors, N-Methyl-D-Aspartate"
+      ],
+      "sentences": 8,
+      "verified": 8,
+      "struck": [],
+      "llm_cost_usd": 0.00408
+    },
+    {
+      "question": "What links estrogen to Alzheimer's disease?",
+      "kind": "medical, Swanson-style",
+      "ok": true,
+      "error": null,
+      "seconds": 34.7,
+      "term_source": "mesh",
+      "literatures": [
+        "estrogen",
+        "Alzheimer's disease",
+        "neuroinflammation",
+        "amyloid beta"
+      ],
+      "concepts": [
+        "Estrogens",
+        "Alzheimer Disease",
+        "Microglia",
+        "Amyloid beta-Peptides"
+      ],
+      "works": 4000,
+      "queries": 40,
+      "leads": [
+        "Estrogens - Amyloid beta-Peptides - Alzheimer Disease",
+        "Estrogens - Apoptosis - Alzheimer Disease",
+        "Estrogens - Reactive Oxygen Species - Alzheimer Disease",
+        "Estrogens - Nitric Oxide - Microglia"
+      ],
+      "sentences": 8,
+      "verified": 7,
+      "struck": [
+        {
+          "text": "Estrogens co-occur with Amyloid beta-Peptides in 5 works from 1999, and Amyloid beta-Peptides co-occur with Alzheimer Disease in 553 works from 1990, including a 2006 study titled Estrogen protects neuronal cells from amyloid beta-induced apoptosis via regulation of mitochondrial proteins and function.",
+          "reasons": [
+            "names Apoptosis, the bridge of P2, next to counts of a cited path; cite P2"
+          ]
+        }
+      ],
+      "llm_cost_usd": 0.00427
+    },
+    {
+      "question": "Why might gut bacteria influence Parkinson's disease?",
+      "kind": "medical, recent",
+      "ok": true,
+      "error": null,
+      "seconds": 47,
+      "term_source": "mesh",
+      "literatures": [
+        "Parkinson's disease",
+        "gut microbiota",
+        "alpha-synuclein",
+        "short-chain fatty acids"
+      ],
+      "concepts": [
+        "Parkinson Disease",
+        "Microbiota",
+        "alpha-Synuclein",
+        "Fatty Acids, Volatile"
+      ],
+      "works": 4000,
+      "queries": 46,
+      "leads": [
+        "Parkinson Disease - Inflammation - Fatty Acids, Volatile",
+        "Microbiota - Gastrointestinal Microbiome - Fatty Acids, Volatile",
+        "Microbiota - Fermentation - Fatty Acids, Volatile",
+        "Parkinson Disease - Oxidative Stress - Microbiota",
+        "Microbiota - Oxidative Stress - alpha-Synuclein"
+      ],
+      "sentences": 10,
+      "verified": 9,
+      "struck": [
+        {
+          "text": "Parkinson Disease and Fatty Acids, Volatile are already studied together in 1 works, and Inflammation may be a mechanism that explains or extends this link, since gut-derived fatty acids could act on Parkinson Disease through inflammatory pathways.",
+          "reasons": [
+            "names Fatty Acids, which is not in the cited paths or works"
+          ]
+        }
+      ],
+      "llm_cost_usd": 0.00601
+    },
+    {
+      "question": "Can exercise reduce the symptoms of depression?",
+      "kind": "medical, broad",
+      "ok": true,
+      "error": null,
+      "seconds": 33.2,
+      "term_source": "mesh",
+      "literatures": [
+        "depression symptoms",
+        "physical exercise",
+        "hippocampal neurogenesis"
+      ],
+      "concepts": [
+        "Depression",
+        "Exercise",
+        "Neurogenesis"
+      ],
+      "works": 3000,
+      "queries": 32,
+      "leads": [
+        "Depression - Brain-Derived Neurotrophic Factor - Exercise",
+        "Depression - Neurogenesis - Exercise",
+        "Depression - Antidepressive Agents - Neurogenesis",
+        "Depression - Exercise - Neurogenesis"
+      ],
+      "sentences": 8,
+      "verified": 8,
+      "struck": [],
+      "llm_cost_usd": 0.00332
+    },
+    {
+      "question": "What could make lithium-ion batteries safer?",
+      "kind": "engineering",
+      "ok": true,
+      "error": null,
+      "seconds": 34.7,
+      "term_source": "keywords",
+      "literatures": [
+        "lithium-ion battery",
+        "thermal runaway",
+        "flame retardant",
+        "phase change"
+      ],
+      "concepts": [
+        "lithium-ion batteries",
+        "thermal runaway",
+        "flame retardancy",
+        "phase change materials"
+      ],
+      "works": 4000,
+      "queries": 36,
+      "leads": [
+        "lithium-ion batteries - internal short circuit - thermal runaway",
+        "lithium-ion batteries - battery thermal management - thermal runaway",
+        "lithium-ion batteries - phase change materials - flame retardancy",
+        "lithium-ion batteries - thermal stability - flame retardancy"
+      ],
+      "sentences": 8,
+      "verified": 8,
+      "struck": [],
+      "llm_cost_usd": 0.0033
+    },
+    {
+      "question": "Can urban trees reduce heat waves in cities?",
+      "kind": "environment",
+      "ok": true,
+      "error": null,
+      "seconds": 39.2,
+      "term_source": "keywords",
+      "literatures": [
+        "urban trees",
+        "heat waves",
+        "urban heat island",
+        "evapotranspiration"
+      ],
+      "concepts": [
+        "urban trees",
+        "heat waves",
+        "urban heat island",
+        "evapotranspiration"
+      ],
+      "works": 4000,
+      "queries": 36,
+      "leads": [
+        "urban trees - urban heat island - heat waves",
+        "urban trees - cooling - heat waves",
+        "urban trees - leaf area index - evapotranspiration",
+        "urban trees - urban microclimate - urban heat island"
+      ],
+      "sentences": 8,
+      "verified": 8,
+      "struck": [],
+      "llm_cost_usd": 0.00375
+    },
+    {
+      "question": "How can machine learning help predict earthquakes?",
+      "kind": "cross-field, computing",
+      "ok": true,
+      "error": null,
+      "seconds": 30.8,
+      "term_source": "keywords",
+      "literatures": [
+        "earthquake prediction",
+        "machine learning",
+        "seismic waves",
+        "fault slip"
+      ],
+      "concepts": [
+        "earthquake prediction",
+        "machine learning",
+        "seismic wave propagation",
+        "fault slip"
+      ],
+      "works": 4000,
+      "queries": 35,
+      "leads": [
+        "earthquake prediction - random forest - machine learning",
+        "earthquake prediction - LSTM - machine learning",
+        "earthquake prediction - convolutional neural networks - machine learning",
+        "machine learning - earthquake precursors - fault slip"
+      ],
+      "sentences": 8,
+      "verified": 8,
+      "struck": [],
+      "llm_cost_usd": 0.00307
+    },
+    {
+      "question": "How could microplastics affect soil fertility?",
+      "kind": "environment, recent",
+      "ok": true,
+      "error": null,
+      "seconds": 33.9,
+      "term_source": "keywords",
+      "literatures": [
+        "microplastics",
+        "soil fertility",
+        "soil microbiome",
+        "soil aggregation"
+      ],
+      "concepts": [
+        "microplastics",
+        "soil fertility",
+        "soil microbiome",
+        "soil aggregation"
+      ],
+      "works": 4000,
+      "queries": 37,
+      "leads": [
+        "microplastics - soil aggregation - soil fertility",
+        "microplastics - soil microbial communities - soil fertility",
+        "microplastics - heavy metals - soil fertility",
+        "microplastics - sewage sludge - soil aggregation"
+      ],
+      "sentences": 8,
+      "verified": 8,
+      "struck": [],
+      "llm_cost_usd": 0.00349
+    },
+    {
+      "question": "fish oil",
+      "kind": "edge: one topic, no question",
+      "ok": true,
+      "error": null,
+      "seconds": 35.2,
+      "term_source": "mesh",
+      "literatures": [
+        "fish oil",
+        "omega-3",
+        "cognitive decline",
+        "platelet aggregation"
+      ],
+      "concepts": [
+        "Fish Oils",
+        "Fatty Acids, Omega-3",
+        "Cognitive Dysfunction",
+        "Platelet Aggregation"
+      ],
+      "works": 4000,
+      "queries": 37,
+      "leads": [
+        "Fish Oils - Arachidonic Acid - Platelet Aggregation",
+        "Fish Oils - Thromboxane B2 - Platelet Aggregation",
+        "Fish Oils - Oxidative Stress - Cognitive Dysfunction",
+        "Fish Oils - Docosahexaenoic Acids - Fatty Acids, Omega-3"
+      ],
+      "sentences": 8,
+      "verified": 8,
+      "struck": [],
+      "llm_cost_usd": 0.00379
+    },
+    {
+      "question": "Comment réduire l'empreinte carbone du ciment ?",
+      "kind": "edge: question in French",
+      "ok": true,
+      "error": null,
+      "seconds": 47,
+      "term_source": "keywords",
+      "literatures": [
+        "cement clinker",
+        "carbon capture",
+        "fly ash",
+        "geopolymer"
+      ],
+      "concepts": [
+        "cement clinker",
+        "carbon capture and storage",
+        "fly ash",
+        "geopolymer"
+      ],
+      "works": 4000,
+      "queries": 37,
+      "leads": [
+        "cement clinker - slag - fly ash",
+        "cement clinker - fly ash - geopolymer",
+        "cement clinker - CO2 capture - carbon capture and storage",
+        "carbon capture and storage - adsorption - geopolymer"
+      ],
+      "sentences": 8,
+      "verified": 8,
+      "struck": [],
+      "llm_cost_usd": 0.00464
+    },
+    {
+      "question": "What is the meaning of life?",
+      "kind": "edge: not a scientific question",
+      "ok": true,
+      "error": null,
+      "seconds": 33.2,
+      "term_source": "keywords",
+      "literatures": [
+        "meaning of life",
+        "well-being",
+        "existential philosophy",
+        "neuroscience"
+      ],
+      "concepts": [
+        "meaning of life",
+        "well-being",
+        "existential psychotherapy",
+        "neuroscience"
+      ],
+      "works": 4000,
+      "queries": 37,
+      "leads": [
+        "meaning of life - Viktor Frankl - existential psychotherapy",
+        "meaning of life - fear of death - existential psychotherapy",
+        "meaning of life - self-transcendence - well-being",
+        "meaning of life - happiness - well-being"
+      ],
+      "sentences": 8,
+      "verified": 8,
+      "struck": [],
+      "llm_cost_usd": 0.00333
+    },
+    {
+      "question": "Is there a link between blockchain and quantum gravity?",
+      "kind": "edge: unrelated fields",
+      "ok": true,
+      "error": null,
+      "seconds": 35.3,
+      "term_source": "keywords",
+      "literatures": [
+        "blockchain",
+        "quantum gravity",
+        "consensus algorithm"
+      ],
+      "concepts": [
+        "blockchain",
+        "quantum gravity",
+        "consensus algorithms"
+      ],
+      "works": 3000,
+      "queries": 36,
+      "leads": [
+        "blockchain - quantum computing - quantum gravity",
+        "blockchain - information - quantum gravity",
+        "quantum gravity - time - consensus algorithms",
+        "blockchain - smart contracts - consensus algorithms"
+      ],
+      "sentences": 8,
+      "verified": 8,
+      "struck": [],
+      "llm_cost_usd": 0.00362
+    }
+  ]
+}

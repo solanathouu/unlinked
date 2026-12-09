@@ -11,14 +11,30 @@ import { ROOT } from "../pipeline/store.ts";
 export function nodeAgentDeps(): AgentDeps & { rows: () => { nodes: Record<string, unknown>[]; rels: Record<string, unknown>[] } } {
   try { process.loadEnvFile(`${ROOT}.env`); } catch { /* no .env */ }
   if (!process.env.ANTHROPIC_API_KEY) throw new Error("ANTHROPIC_API_KEY missing in .env");
+  const oaKeys = [process.env.OPENALEX_API_KEY, process.env.OPENALEX_API_KEY_2].filter((k): k is string => !!k);
+  let oaKey = 0;
+  let rateWaits = 0;
   let conn: any = null;
   let rows = { nodes: [] as Record<string, unknown>[], rels: [] as Record<string, unknown>[] };
   return {
     llm: new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY }),
     fetchJson: async (url) => {
-      const res = await fetch(url, { headers: { "User-Agent": "unlinked-recorder" } });
-      if (!res.ok) throw new Error(`OpenAlex HTTP ${res.status}`);
-      return res.json();
+      // On a 429 (daily budget spent), switch to the next OpenAlex key of .env and retry the same request.
+      for (;;) {
+        const u = new URL(url);
+        const used = oaKey; // requests run in parallel: another one may already have switched keys
+        if (u.searchParams.has("api_key") && oaKeys[used]) u.searchParams.set("api_key", oaKeys[used]);
+        const res = await fetch(u, { headers: { "User-Agent": "unlinked-recorder" } });
+        if (res.status === 429) {
+          const body = await res.json().catch(() => ({})) as { reason?: string; retryAfter?: number };
+          if (body.reason === "daily_budget" && u.searchParams.has("api_key") && (used < oaKey || oaKey + 1 < oaKeys.length)) { if (used === oaKey) oaKey++; continue; }
+          // a burst limit, not the daily budget: wait and retry the same request
+          if (body.reason !== "daily_budget" && (rateWaits += 1) <= 20) { await new Promise((r) => setTimeout(r, 1000 * Math.min(5, Math.max(1, body.retryAfter ?? 1)))); continue; }
+          throw new Error(`OpenAlex HTTP 429 (${body.reason ?? "rate limit"})`);
+        }
+        if (!res.ok) throw new Error(`OpenAlex HTTP ${res.status}`);
+        return res.json();
+      }
     },
     runQuery: async (name, params) => runQuery(conn, name, params),
     loadRows: async (nodes, rels) => {

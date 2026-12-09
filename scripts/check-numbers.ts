@@ -18,6 +18,7 @@ const SOURCES = [
   "eval/results/REPORT.md",
   "eval/results/scoreboard.json",
   "eval/results/brief-g4.json",
+  "eval/results/agents-stress.json",
   "data/swanson-v2-summary.json",
   "data/snapshots/raynaud-fish-oil/replay.json",
   "data/snapshots/raynaud-fish-oil/manifest.json",
