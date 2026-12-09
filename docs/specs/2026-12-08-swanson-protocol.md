@@ -125,3 +125,19 @@ By rule 2, even the development case's lower bound exceeds $0.45, so v3 is not r
 - Result (frozen v2c, closed discovery, literature up to 1995): antioxidant activity ranks 257. recall@10 is 0 for the method, 0 for the count baseline, 0 for the plain baseline and 0.019 expected at random. Estrogens were already linked to Alzheimer's disease before the cutoff (23 works, first in 1962).
 - Gate G1 v2, now over 3 held-out cases: median recall@10 is 0.182 against 0.091 for the count baseline. It is above the baseline but below 0.25, so the gate is NOT passed. The earlier 2-case result (0.341 against 0.295, passed) stays in data/swanson-v2-summary.json under `history`.
 - Size guard: the closed part of this snapshot alone is about 7.6 MB, so the snapshot keeps the full edges of 0 open candidates. Its open-discovery ranking lives in rankings.json only.
+
+## Variant v2d: generic-bridge filter (declared 2026-12-09, before computing it; post hoc with respect to v2c)
+
+**Why.** The jury's main complaint about the method: generic bridges such as Blood Pressure, Pressure, Temperature and Viscosity in the cases, and Metabolism, Phosphorylation, Oxidative Stress, RNA Messenger, Signal Transduction in live mode.
+
+**Status.** This variant is post hoc. The v2c ranks of all 4 cases have already been seen, so **v2c stays the headline** and v2d is reported next to it, never in its place. The gate G1 v2 result is unchanged.
+
+**Rule (uses no knowledge of the answers).**
+- A term is *generic* if its background document frequency (bg_df) puts it in the top 1% of the background vocabulary. The background is the seeded random sample already fetched for IDF and the hub cap; its vocabulary is every term with bg_df >= 1. Ties at the threshold are generic too: a term is generic if its bg_df is at least the bg_df of the term at rank ceil(0.01 x V).
+- v2d = v2c plus the rule that a generic term is never a bridge: not a B in closed discovery, and not a B on an open-discovery path.
+- q = 1% is a round value fixed here, before looking at where any B term falls. It is the classic "drop the most frequent head of the vocabulary" cut-off used for stop words in information retrieval. No other value of q is tried or reported.
+
+**Reporting.**
+- On all 4 cases: recall@10, recall@20 and MRR of v2d, with the count, plain and random baselines computed on the same filtered candidate set.
+- Also the live lists, as they come out: curcumin / alzheimer 2000 (MeSH) and data center / waste heat 2026 (keywords).
+- The same rule is available in core/live-snapshot.ts as an option. Its default is decided by the orchestrator after these numbers.
