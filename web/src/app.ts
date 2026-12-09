@@ -240,7 +240,7 @@ function renderGraph() {
   const top = S.closed.slice(0, phone ? 8 : 12);
   // A and C carry their labels on the outer side, so no edge or arc crosses them.
   const ax = phone ? 40 : Math.max(140, W * 0.2), cxp = W - (phone ? 46 : Math.max(140, W * 0.2)), bx = phone ? W * 0.42 : W * 0.44;
-  const y0 = phone ? 130 : 178, y1 = H - (phone ? 90 : 100);
+  const y0 = phone ? 168 : 200, y1 = H - (phone ? 90 : 100);
   const midY = (y0 + y1) / 2;
   const by = (i: number) => top.length <= 1 ? midY : y0 + (i * (y1 - y0)) / (top.length - 1);
   const linked = S.link.n > 0;
@@ -283,7 +283,7 @@ function renderGraph() {
     svg("circle", { cx: bx + 1.5, cy: by(i) + 1, r: rad, fill: "none", stroke: "var(--blue)", "stroke-width": sel ? 3.5 : 2.4, style: "mix-blend-mode:multiply" }, node);
     const c = conceptOf(r.name);
     const label = svg("text", { x: bx + rad + 9, y: by(i) + 4, "font-size": (sel ? 14 : 12.5) + (phone ? 1.5 : 0), "font-weight": sel || c ? 700 : 500, fill: S.selB && !sel ? "var(--ink-2)" : "var(--ink)", "paint-order": "stroke", stroke: "var(--paper)", "stroke-width": 4, "stroke-linejoin": "round" }, node);
-    label.textContent = `${i + 1}. ${r.name}${c ? "  (Swanson)" : ""}`;
+    label.textContent = phone && sel ? `${i + 1}. ${r.name}  ${r.n_ab} | ${r.n_bc}` : `${i + 1}. ${r.name}${c ? "  (Swanson)" : ""}`;
     const was = S.cutRanks.get(r.b);
     if (S.year !== S.m!.cutoff_year && was !== undefined && was !== i + 1) {
       const t = svg("tspan", { dx: 8, "font-family": "Martian Mono, monospace", "font-size": 10.5, "font-weight": 500, fill: was > i + 1 ? "var(--violet)" : "var(--ink-2)" }, label);
@@ -319,9 +319,12 @@ function renderGraph() {
       const d = 16 + 34 * Math.abs(nx); // more room when the line is steep (the label is wide)
       return [x1 + dx * t + nx * d, y1 + dy * t + ny * d];
     };
-    const [x1, y1] = at(ax, midY, bx, by(si), 0.4), [x2, y2] = at(bx, by(si), cxp, midY, 0.8);
-    chip(x1, y1, `${r.n_ab} papers`, "var(--pink)");
-    chip(x2, y2, `${r.n_bc} papers`, "var(--blue)");
+    // On a phone the counts go in the bridge's label (a chip would cover a neighbouring label).
+    if (!phone) {
+      const [x1, y1] = at(ax, midY, bx, by(si), 0.4), [x2, y2] = at(bx, by(si), cxp, midY, 0.8);
+      chip(x1, y1, `${r.n_ab} papers`, "var(--pink)");
+      chip(x2, y2, `${r.n_bc} papers`, "var(--blue)");
+    }
     // Dots last, so no label or chip ever hides one: the count on the chip is the number of dots.
     row(ax, midY, bx, by(si), r.n_ab, "var(--pink)");
     row(bx, by(si), cxp, midY, r.n_bc, "var(--blue)");
@@ -832,6 +835,8 @@ async function setYear(y: number) {
   S.df = { a: Number(df.rows.find((r) => r.id === A().id)?.df ?? 0), c: Number(df.rows.find((r) => r.id === C().id)?.df ?? 0) };
   S.link = { first_year: (link.rows[0]?.first_year as number | undefined) ?? null, n: Number(link.rows[0]?.n ?? 0) };
   $("g-year").className = "y" + (S.link.n > 0 ? " ink" : "");
+  $("g-both").textContent = String(S.link.n);
+  $("g-both").className = S.link.n > 0 ? "ink" : "";
   if (!S.selB || !S.closed.some((r) => r.b === S.selB)) S.selB = S.closed.find((r) => conceptOf(r.name))?.b ?? S.closed[0]?.b ?? null;
   const open = S.rk!.by_year[String(y)]?.open;
   if (open && (!S.selC || !open.some((r) => r.c === S.selC))) S.selC = open[0]?.c ?? null;

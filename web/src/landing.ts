@@ -173,7 +173,7 @@ function frame(now = performance.now()) {
   const minX = Math.min(0, IW * 0.52 + cdx), maxX = Math.max(IW * 0.5, IW * 0.99 + cdx), minY = -IH * 0.1, maxY = Math.max(IH, IH + cdy) + (phone ? IH * 0.26 : IH * 0.16);
   const cw = maxX - minX, ch = maxY - minY;
   const leadIn = reduce && forced === null ? 0 : ss(year, 1990.1, 1990.35);
-  const box0 = phone ? { x: 6, y: lerp(H * 0.47, H * 0.13, out), w: W - 12, h: lerp(H * 0.53, H * 0.64, out) } // on a phone the print starts under the headline and grows as you scroll
+  const box0 = phone ? { x: 6, y: lerp(H * 0.44, H * 0.13, out), w: W - 12, h: lerp(H * 1.1, H * 0.64, out) } // on a phone the print starts under the headline and grows as you scroll
     : { x: lerp(W * 0.42, W * 0.05, out), y: lerp(108, 96, out), w: lerp(W * 0.56, W * 0.74, out), h: lerp(H - 170, H - 200, out) };
   const box = phone ? box0 : { x: lerp(box0.x, W * 0.03, leadIn), y: box0.y, w: lerp(box0.w, W * 0.58, leadIn), h: box0.h };
   const hold = ss(year, 1989.5, 1990.1);
@@ -264,21 +264,25 @@ function frame(now = performance.now()) {
   // 1986: Swanson's inference, a keyline from the fingertips along the fish's path; behind the fish it prints violet in 1989.
   const key = ss(year, 1986.2, 1987.4), trail = 1 - ss(year, 1989.6, 1990.0);
   const M = [IW * 0.555, IH * 0.64];
-  const P = (t: number) => [M[0] + qb(t, cStart[0], cCtl[0], cEnd[0]), M[1] + qb(t, cStart[1], cCtl[1], cEnd[1])];
+  // On a phone the plates are stacked: the keyline is a short arc from the hands to the fish, beside them.
+  const PH = { a: [IW * 0.20, IH * 0.70], ctl: [IW * 0.62, IH * 0.80], b: [IW * 0.32, IH * 0.98] };
+  const P = phone
+    ? (t: number) => [qb(1 - t, PH.a[0], PH.ctl[0], PH.b[0]), qb(1 - t, PH.a[1], PH.ctl[1], PH.b[1])]
+    : (t: number) => [M[0] + qb(t, cStart[0], cCtl[0], cEnd[0]), M[1] + qb(t, cStart[1], cCtl[1], cEnd[1])];
   if (key > 0 && trail > 0) {
     const n = 90;
     cx.globalCompositeOperation = "multiply"; cx.setLineDash([22, 13]); cx.lineWidth = Math.max(7, 3 * u); cx.strokeStyle = "rgba(50,40,60,.85)";
     cx.beginPath(); let first = true;
-    for (let i = 0; i <= n; i++) { const t = 1 - i / n; if (i / n > key || t < meet) break; const [x, y] = P(t); if (first) cx.moveTo(x, y); else cx.lineTo(x, y); first = false; }
+    for (let i = 0; i <= n; i++) { const t = 1 - i / n; if (i / n > key || (!phone && t < meet) || (phone && meet > 0.3)) break; const [x, y] = P(t); if (first) cx.moveTo(x, y); else cx.lineTo(x, y); first = false; }
     cx.stroke(); cx.setLineDash([]);
-    if (meet > 0) {
+    if (meet > 0 && !phone) {
       cx.lineWidth = Math.max(9, 4 * u); cx.lineCap = "round"; cx.strokeStyle = rgba(VIOLET, .9 * trail); cx.beginPath();
       for (let i = 0; i <= n; i++) { const t = i / n; if (t > meet) break; const [x, y] = P(t); if (i) cx.lineTo(x, y); else cx.moveTo(x, y); }
       cx.stroke();
     }
     if (key > .9 && meet < .05) {
       const pair = D.pair_by_year[String(D.cutoff)];
-      const tx0 = phone ? IW * 0.26 : IW * 0.20, ty0 = phone ? IH * 0.02 : IH * 0.06;
+      const tx0 = phone ? IW * 0.26 : IW * 0.20, ty0 = phone ? IH * 1.72 : IH * 0.06;
       const lines = ["INFERRED, NOT YET A TRIAL"];
       if (pair?.p != null) lines.push(`AS OF ${D.cutoff}: MODEL SCORE ${f3(pair.p)}`, `90% INTERVAL ${f3(pair.lo!)} TO ${f3(pair.hi!)}`);
       const fsz = (phone ? 11.5 : 13.5) * u, lh = fsz * 1.45;
@@ -294,8 +298,8 @@ function frame(now = performance.now()) {
   // Violet dots: the papers that name both, above the fingertips, each in its year.
   D.reveal.forEach((w, k) => {
     const a = ss(year, w.year + 0.2, w.year + 0.6); if (!a) return;
-    const [x, y] = P(0);
-    const dx = x - 70 * u + k * 46 * u, dy = y - 120 * u;
+    const [x, y] = phone ? P(0.5) : P(0);
+    const dx = phone ? x + 18 * u + k * 46 * u : x - 70 * u + k * 46 * u, dy = phone ? y : y - 120 * u;
     cx.globalCompositeOperation = "multiply"; cx.fillStyle = rgba(VIOLET, .95 * a);
     cx.beginPath(); cx.arc(dx, dy, 8 * u, 0, Math.PI * 2); cx.fill();
     cx.globalCompositeOperation = "source-over"; cx.fillStyle = `rgba(246,241,229,${.92 * a})`;
