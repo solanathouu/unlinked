@@ -80,6 +80,7 @@ let litWorks: number[] = [], litTotal: (number | null)[] = [];
 let store: { works: number; terms: number; co_occurs: number } | null = null;
 let concepts: { lit: number; name: string }[] = [];
 const queries = new Map<string, HTMLElement>();
+const ranked = new Map<string, { b: string; name: string }[]>(); // closed-discovery query id -> its top rows
 const paths = new Map<string, LeadPath>();
 const verified = new Set<string>(), struck = new Set<string>();
 let claims: { index: number; text: string; status: "verified" | "struck"; reasons: string[]; pathIds: string[] }[] = [];
@@ -90,7 +91,7 @@ let replaying = false;
 
 function reset() {
   lits = []; year = null; litWorks = []; litTotal = []; store = null; concepts = [];
-  queries.clear(); paths.clear(); verified.clear(); struck.clear(); claims = []; answered = false;
+  queries.clear(); ranked.clear(); paths.clear(); verified.clear(); struck.clear(); claims = []; answered = false;
   for (const r of rows.values()) { r.el.className = "ag"; r.em.textContent = ""; r.em.title = ""; r.plan.hidden = true; r.plan.innerHTML = ""; }
   $("loglist").innerHTML = ""; $("logcount").textContent = "";
   $("log").hidden = true; $("answer").hidden = true; $("answer").innerHTML = "";
@@ -156,6 +157,13 @@ function renderClaims() {
   insets();
 }
 
+/** What the query ranked first, next to what the analyst picked: the reader sees the choice (an LLM's, with a key). */
+function rankedLine(picked: LeadPath[]) {
+  const ids = new Set(picked.map((p) => p.bridge.id));
+  return [...ranked.values()].filter((rows) => rows.length).map((rows) =>
+    `<p class="ranked">Ranked first by <code>closed-discovery</code>: ${rows.map((r, i) => ids.has(r.b) ? `<b>${i + 1}. ${esc(r.name)}</b>` : `${i + 1}. ${esc(r.name)}`).join(", ")}. In bold, the bridges the analyst picked.</p>`).join("");
+}
+
 function pathLine(p: LeadPath) {
   return `<div class="pp"><span class="ink${p.from}">${esc(p.a.name)}</span> &rarr; <b>${esc(p.bridge.name)}</b> &rarr; <span class="ink${p.to}">${esc(p.c.name)}</span></div>`
     + `<div class="nn">${fmt(p.n_ab)} works co-mention ${esc(p.a.name)} and ${esc(p.bridge.name)}; ${fmt(p.n_bc)} co-mention ${esc(p.bridge.name)} and ${esc(p.c.name)}${year ? `, up to ${year}` : ""}.</div>`;
@@ -177,6 +185,7 @@ function renderAnswer(e: Extract<AgentEvent, { type: "answer" }>) {
   el.innerHTML = `<h2>Answer <span>${n} ${n === 1 ? "lead" : "leads"}, ${ok} of ${total} sentences replayed in the graph (counts, years, citations, concepts)</span></h2>`
     + (e.notice ? `<p class="notice">${esc(e.notice)}</p>` : "")
     + `<ol class="leads"></ol>`
+    + rankedLine(e.paths)
     + (e.costUsd > 0 ? `<p class="cost">LLM cost ${replaying ? "when this run was recorded" : "of this run"}: ${e.costUsd.toFixed(4)} USD</p>` : "");
   const ol = el.querySelector(".leads")!;
   groups.forEach((g, i) => {
@@ -270,8 +279,12 @@ function handle(e: AgentEvent) {
       concepts = e.concepts;
       legend();
       break;
-    case "query:start": logQuery(e); break;
+    case "query:start":
+      logQuery(e);
+      if (e.agent === "analyst" && e.name === "closed-discovery") ranked.set(e.id, []);
+      break;
     case "query:rows": {
+      if (ranked.has(e.id)) ranked.set(e.id, e.rows.slice(0, 5).map((r) => ({ b: String(r.b), name: String(r.name) })));
       const li = queries.get(e.id);
       if (!li) break;
       li.className = "ran";
@@ -371,6 +384,7 @@ let recorded: Promise<Recorded[]> | null = null;
  *  outside it; any other recorded run after those. */
 const EXAMPLES: Record<string, string> = {
   "fish-oil-raynaud-1985": "Medicine, as of 1985: the two literatures had never met; Swanson linked them in 1986",
+  "magnesium-migraine-1987": "Medicine, held out: Swanson's second case, as of 1987; he linked them in 1988",
   "data-center-heat": "The same method, outside medicine (not measured)",
 };
 const rank = (slug: string) => { const i = Object.keys(EXAMPLES).indexOf(slug); return i < 0 ? 99 : i; };

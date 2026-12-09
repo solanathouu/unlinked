@@ -33,9 +33,9 @@ Unlinked finds hidden connections between scientific fields that never cite each
 - **Writer** writes two sentences per lead, each citing its path.
 - **Critic** replays every sentence in the graph (paths, counts, years, cited papers, named concepts). A sentence that fails is shown struck, with its reasons, never as a fact.
 
-The answer lists 3 to 5 leads with their path, counts and "Show the Cypher"; click one and the camera flies to it. The two example questions replay recorded runs with no key: every query is executed again and every sentence verified again in your tab. With your own Anthropic key (kept in your browser), any question runs live.
+The answer lists 3 to 5 leads with their path, counts and "Show the Cypher"; click one and the camera flies to it. Three example questions (fish oil and Raynaud as of 1985, magnesium and migraine as of 1987, data centers today) replay recorded runs with no key: every query is executed again and every sentence verified again in your tab. With your own Anthropic key (kept in your browser), any question runs live.
 
-The proof is in medicine. Given two topics, it finds Swanson's bridges on its own, and on a frozen 2015 benchmark it beats the standard baselines:
+The proof is in medicine. Given fish oil and Raynaud's disease as printed by 1985, it ranks Swanson's bridges 2nd and 10th; on a frozen 2015 benchmark it beats the standard baselines; on three held-out cases it falls short of the bar we set:
 
 - With the literature frozen at the end of 1985, Blood Viscosity is the number 2 bridge between Raynaud's disease and fish oil and Platelet Aggregation number 10: recall at 10 of Swanson's three bridges is 0.667, against 0.333 for a count baseline.
 - Asked "As of 1985, could fish oil help people with Raynaud's syndrome?", the agents read only what was printed by the end of 1985, when no paper of the sample co-mentions the two; they propose Epoprostenol, Prostaglandins and Platelet Aggregation (one of Swanson's bridges), 6 of 6 sentences replayed. They do not pick Blood Viscosity, which the query ranks 3rd.

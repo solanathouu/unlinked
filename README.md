@@ -2,7 +2,9 @@
 
 **Unlinked finds hidden connections between scientific fields that never cite each other.** Ask a question; five agents split it into literatures, fetch them from OpenAlex, build a Relate graph in your browser, query it in Cypher, and answer with leads whose every sentence is replayed in the graph.
 
-**The proof is in medicine. Given two topics, it finds Swanson's bridges on its own, and on a frozen 2015 benchmark it beats the standard baselines.**
+**The proof is in medicine. Given fish oil and Raynaud's disease as printed by 1985, it ranks Swanson's bridges 2nd and 10th; on a frozen 2015 benchmark it beats the standard baselines; on three held-out cases it falls short of the bar we set.**
+
+**In 30 seconds.** Open the live demo and click an example: five agents split the question into two literatures, build a Relate graph of them in your tab, rank the bridge concepts with named Cypher, and answer with leads whose every sentence is replayed against the graph. No install, no key. Everything below says what was measured, how, and where it failed.
 
 **Live demo, no install, no key for the examples: https://solanathouu.github.io/unlinked/** · [demo video](https://solanathouu.github.io/unlinked/video/unlinked.mp4) · [full evaluation report](eval/results/REPORT.md)
 
@@ -19,8 +21,8 @@
 
 ## Try it
 
-1. **Open https://solanathouu.github.io/unlinked/ and click "As of 1985, could fish oil help people with Raynaud's syndrome?"** The agents read the two literatures only as they stood at the end of 1985, when no paper had yet linked them. Without a key this replays a recorded run; every Cypher query is executed again on the replayed store and every sentence is replayed again, so the numbers on screen come from the graph in your tab. Measured on the deployed site in a fresh browser profile: first works on the graph 3.4 s after the click, the answer at 16.0 s on a first visit, 12.3 s on a repeat visit ([docs/run-times.md](docs/run-times.md)).
-2. **Ask your own question**: press **Your key**, paste an Anthropic API key, type any question and press Ask. The agents run live from your tab. Without a key, type two topics joined by "and" (for example "as of 1985, fish oil and Raynaud"): no planner, the analyst keeps the top-ranked bridges and the sentences come from a template, still replayed.
+1. **Open https://solanathouu.github.io/unlinked/ and click "As of 1985, could fish oil help people with Raynaud's syndrome?"** The agents read the two literatures only as they stood at the end of 1985, when no paper had yet linked them. Without a key this replays a recorded run; every Cypher query is executed again on the replayed store and every sentence is replayed again, so the numbers on screen come from the graph in your tab. Measured on the deployed site in a fresh browser profile: first works on the graph 3.4 s after the click, the answer at 16.0 s on a first visit, 12.3 s on a repeat visit ([docs/run-times.md](docs/run-times.md)). Two more examples replay the same way: magnesium and migraine as of 1987 (Swanson's second case, held out) and data centers today (outside medicine, not measured). Under each answer, the page lists what `closed-discovery` ranked first next to the bridges the analyst picked.
+2. **Ask your own question**: press **Your key**, paste an Anthropic API key, type any question and press Ask. The agents run live from your tab. Without a key, type two topics joined by "and" (for example "as of 1985, fish oil and Raynaud"): no planner, the analyst keeps the top-ranked bridges and the sentences come from a template, still replayed. Without an OpenAlex key this depends on OpenAlex's keyless allowance, shared by everyone on your network: if it answers 429, paste a free OpenAlex key in the same panel or replay an example.
 3. **One command** (Node >= 22.18, no build step, no key): `npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz swanson raynaud-fish-oil` replays Swanson's case on the committed snapshot (13.0 s measured with an empty npm cache, 1.8 s the next time). The archive URL makes npm download one tarball; the shorter `github:solanathouu/unlinked` also works but makes npm clone the repository with git, about 60 s.
 4. **MCP in Claude Code** (needs the [Relate CLI 1.6.0](https://github.com/relatedb/relate/releases/tag/v1.6.0)): `npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz mcp raynaud-fish-oil` builds the store and prints the exact `claude mcp add unlinked -- relate serve --mcp stdio --database "<path>" --read-only` line. Guide: [docs/mcp.md](docs/mcp.md); skill: [.claude/skills/unlinked/SKILL.md](.claude/skills/unlinked/SKILL.md).
 
@@ -28,7 +30,7 @@
 
 | You want | Key needed | What happens |
 |---|---|---|
-| The two example questions | none | Recorded runs, replayed: no call to OpenAlex or Anthropic; queries and verification run again in your tab. |
+| The three example questions | none | Recorded runs, replayed: no call to OpenAlex or Anthropic; queries and verification run again in your tab. |
 | Two topics joined by "and" | none | Live from OpenAlex, no LLM: the top-ranked bridges, template sentences, replayed. Subject to OpenAlex's allowance without a key. |
 | Any other question | your Anthropic key | The planner, the analyst's choice and the writer call `claude-haiku-5-5` from your tab. |
 | More than a few live questions a day, a bigger sample | your OpenAlex key (optional, free at openalex.org) | Without it OpenAlex allows a few live runs a day per connection (a jury sharing one network shares that allowance) and the sample is 1,000 works per literature; with it, 4,000. |
@@ -154,7 +156,7 @@ All figures: [`eval/results/scoreboard.json`](eval/results/scoreboard.json), [`d
 | Adamic-Adar | 0.927 [0.924, 0.931] | 0.636 [0.625, 0.645] | 0.313 [0.260, 0.370] |
 | Vector similarity (TF-IDF cosine) | 0.909 [0.905, 0.913] | **0.794** [0.786, 0.803] | 0.313 [0.260, 0.370] |
 
-Unlinked minus preferential attachment: 0.061 [0.057, 0.065] ROC AUC. The ranking holds at an earlier cutoff (0.946 vs 0.887), on a vascular literature with the headache model as is (0.937 vs 0.940 for a model trained there) and on Swanson-era literature, 1966 to 1984 (0.877 vs 0.808); it loses to vector similarity on every hard set. Calibrated at 2010, probabilities are 2.49 times too high at 2015 (0.97 after a prior shift that then fails in the era test). The pre-registered abstention rule failed (it dropped the best candidates); the amended logit-width rule keeps 81.8% of pairs at ROC AUC 0.941.
+Unlinked minus preferential attachment: 0.061 [0.057, 0.065] ROC AUC. ROC AUC ignores how rare positives are; at the natural prevalence (4.33e-4), PR AUC is 0.0164 [0.0150, 0.0190], 38 times a random ranking (preferential attachment: 17 times). The ranking holds at an earlier cutoff (0.946 vs 0.887), on a vascular literature with the headache model as is (0.937 vs 0.940 for a model trained there) and on Swanson-era literature, 1966 to 1984 (0.877 vs 0.808); it loses to vector similarity on every hard set. Calibrated at 2010, probabilities are 2.49 times too high at 2015 (0.97 after a prior shift that then fails in the era test). The pre-registered abstention rule failed (it dropped the best candidates); the amended logit-width rule keeps 81.8% of pairs at ROC AUC 0.941.
 
 **Swanson replays**, closed discovery, frozen method v2c (`data/swanson-v2-summary.json`; reproduce: `npm run swanson`, then `node pipeline/cli.ts summary`):
 

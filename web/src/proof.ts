@@ -35,7 +35,7 @@ export async function mountProof(el: HTMLElement): Promise<void> {
   el.innerHTML = `
   <header class="pf-head">
     <p class="pf-kick">The proof is in medicine</p>
-    <h2>Given two topics, it finds Swanson's bridges on its own. On a frozen benchmark, it beats the standard baselines.</h2>
+    <h2>From the 1985 literature, it ranks Swanson's bridges 2nd and 10th. On a frozen benchmark, it beats the standard baselines.</h2>
   </header>
 
   <div class="pf-grid">
