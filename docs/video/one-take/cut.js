@@ -350,7 +350,7 @@ function build() {
     ];
   DRUMS = [[B(3), B(37)], [B(39), B(61)]];
   // sound: tape stop 0.3 s of silence before the drop; effects on the cuts and camera moves
-  window.MIX = { stopAt: B(3) - .64, dropAt: B(3), breakFrom: B(37), breakTo: B(39), end: 1e9 };
+  window.MIX = { stopAt: B(3) - .64, dropAt: B(3), breakFrom: B(37), breakTo: B(39), hitAt: B(61), hitFrom: B(41) - .005, end: 1e9 };
   window.SFX = [
     { k: 'rewind', t: B(2) + .02, t1: B(3) - .6 },
     { k: 'key', t: B(3) },
@@ -386,7 +386,7 @@ async function render(t) {
   if (sh.draw) {
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = C.paper; ctx.fillRect(0, 0, W, H);
-    const z = 1 + .012 * punch(t); ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2);
+    const z = (1 + .012 * punch(t)) * (1 + .07 * E.cInOut(clamp((t - sh.a) / (sh.b - sh.a)))); ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2);
     sh.draw(ctx, t); ctx.restore();
     if (sh.fx) sh.fx(ctx, t);
     return;

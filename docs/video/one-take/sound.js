@@ -32,7 +32,20 @@ async function buildAudio() {
   gb.gain.setValueAtTime(.8, M.breakTo - .3); gb.gain.linearRampToValueAtTime(1, M.breakTo);
   b.connect(lb); lb.connect(gb); gb.connect(mus);
   b.start(M.dropAt, M.dropAt);
-  // the end: the track's last hit and its tail, then nothing (never cut inside a note)
+  // the last hit: the track ends quietly on the downbeat of bar 61, so a strong downbeat of the same track (the
+  // return, bar 41) is played there for one beat and rings out through a reverb that dies before the last frame
+  if (M.hitAt) {
+    gb.gain.setValueAtTime(gb.gain.value, M.hitAt - .01); gb.gain.linearRampToValueAtTime(0, M.hitAt + .02);
+    const ir = ac.createBuffer(2, sr * 2.2, sr);
+    for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] = (hash(i * 1.37 + ch * 9.1) * 2 - 1) * Math.pow(1 - i / d.length, 4); }
+    const verb = ac.createConvolver(); verb.buffer = ir; const vg = ac.createGain(); vg.gain.value = .55; verb.connect(vg); vg.connect(mus);
+    const h = ac.createBufferSource(); h.buffer = track;
+    const hg = ac.createGain(); hg.gain.setValueAtTime(1.05, M.hitAt); hg.gain.setValueAtTime(1.05, M.hitAt + .28); hg.gain.exponentialRampToValueAtTime(.001, M.hitAt + .75);
+    h.connect(hg); hg.connect(mus); hg.connect(verb);
+    h.start(M.hitAt, M.hitFrom, .8);
+    tone(M.hitAt, 62, 1.4, .5, 'sine', 38); // a low boom under it
+  }
+  // the end: the hit and its tail, then nothing (never cut inside a note)
   mus.gain.setValueAtTime(1, M.end - .25); mus.gain.linearRampToValueAtTime(0, M.end);
 
   // ----- effects -----
