@@ -140,7 +140,7 @@ Unlinked minus preferential attachment: 0.061 [0.057, 0.065] ROC AUC. The rankin
 | Arginine / somatomedin C (1989) | held-out | 2 | 0.5 | 0.5 | 0.5 | 0.012 |
 | Estrogen / Alzheimer (1995) | held-out | 1 | 0 | 0 | 0 | 0.019 |
 
-Random is the expected recall of a random order of the same candidates (`pipeline/replay.ts`, counting every candidate that matches a bridge). `REPORT.md` and `scoreboard.json` use a simpler formula (one candidate per bridge): 0.208, 0.020, 0.012, 0.019. Two further cases were dropped because their bridge lists could not be verified.
+Random is the expected recall of a random order of the same candidates (`pipeline/replay.ts`, counting every candidate that matches a bridge); the app, `REPORT.md` and `scoreboard.json` read this same value. Two further cases were dropped because their bridge lists could not be verified.
 
 **Verified brief** (`eval/results/brief-g4.json`, `node eval/brief.ts`): claude-haiku-5-5 had 49 of 53 sentences verified (raw support 92.5%), claude-sonnet-5-5 5 of 6 (83.3%); struck sentences are shown struck, so every sentence displayed as a fact is replayed. The template brief, built from the paths, is verified by construction. Limit: the checks are mechanical, not entailment.
 
