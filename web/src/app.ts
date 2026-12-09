@@ -1069,6 +1069,16 @@ async function renderScoreboard() {
   let html = `<h1>Scoreboard</h1><p>${esc(sb.about)} Rebuild it with <code>${esc(sb.command)}</code>; the protocol was written before the results: <a href="${REPO}/blob/main/${esc(sb.protocol)}">${esc(sb.protocol)}</a>. Intervals are 95% bootstrap. Where a baseline wins, the line says so; hover a value for its path in the file.</p><h2>Claims</h2>`;
   html += `<div class="claims">${dumbbell(sb.claims as Claim[])}${claimList(sb.claims as Claim[])}</div>`;
   for (const [key, s] of Object.entries(sb.settings)) {
+    const sw = s as unknown as { label: string; source_file: string; command: string; cases?: Array<{ case: string; role: string; bridges: number; candidates: number; recall_at_10: number; count_recall_at_10: number; plain_recall_at_10: number; random_recall_at_10: number }>; gate_g1_v2?: { criterion: string; median_recall_at_10: number; median_count_recall_at_10: number; passed?: boolean } };
+    if (sw.cases) {
+      // Swanson closed discovery: per case recall at 10 next to its baselines (no scorer table, no reliability bins).
+      html += `<h2>${esc(sw.label)}</h2><p>Source: <a href="${REPO}/blob/main/${esc(sw.source_file)}">${esc(sw.source_file)}</a>, <code>${esc(sw.command)}</code>.</p>`;
+      html += `<div class="tablewrap"><table class="sb"><thead><tr><th>Case</th><th>Role</th><th>Bridges</th><th>Candidates</th><th>Recall at 10</th><th>Count</th><th>No idf</th><th>Random</th></tr></thead><tbody>`;
+      for (const c of sw.cases) html += `<tr><td>${esc(c.case)}</td><td>${esc(c.role)}</td><td>${c.bridges}</td><td>${fmtInt(c.candidates)}</td><td>${f3(c.recall_at_10)}</td><td>${f3(c.count_recall_at_10)}</td><td>${f3(c.plain_recall_at_10)}</td><td>${f3(c.random_recall_at_10)}</td></tr>`;
+      html += `</tbody></table></div>`;
+      if (sw.gate_g1_v2) html += `<p>Gate G1, declared before the held-out runs: ${esc(sw.gate_g1_v2.criterion)}. Held-out median ${f3(sw.gate_g1_v2.median_recall_at_10)} against ${f3(sw.gate_g1_v2.median_count_recall_at_10)} for the count baseline: ${sw.gate_g1_v2.median_recall_at_10 >= 0.25 && sw.gate_g1_v2.median_recall_at_10 > sw.gate_g1_v2.median_count_recall_at_10 ? "passed" : "<b>not passed</b>"}.</p>`;
+      continue;
+    }
     html += `<h2>${esc(s.label)}</h2><p>${esc(s.corpus.label)}, ${fmtInt(s.corpus.works)} works. Source: <a href="${REPO}/blob/main/${esc(s.source_file)}">${esc(s.source_file)}</a>, <code>${esc(s.command)}</code>.${s.mean_predicted_over_observed ? ` Mean predicted over observed: ${Object.entries(s.mean_predicted_over_observed).map(([k, v]) => `${esc(SCORER[k] ?? k)} ${f2(v)}`).join(", ")}.` : ""}${s.abstention ? ` Abstention (${esc(s.abstention.rule)}): coverage ${f3(s.abstention.test_at_threshold.coverage)}, ${fmtInt(s.abstention.test_at_threshold.positives_retained)} positives kept.` : ""}</p>`;
     const best: Record<string, number> = {};
     for (const [mk] of METRICS) best[mk] = Math.max(...Object.values(s.scorers).map((x) => x[mk]?.value ?? -1));

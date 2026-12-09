@@ -4,7 +4,7 @@
 
 **Live demo, no install, no key: https://solanathouu.github.io/unlinked/** · [open the app on 1985](https://solanathouu.github.io/unlinked/app/?case=raynaud-fish-oil&year=1985) · [full evaluation report](eval/results/REPORT.md)
 
-<!-- VIDEO-SLOT: replace this comment with the link to the demo video (docs/video/unlinked.mp4) -->
+**Demo video (1:54, no sound, captions):** [docs/video/unlinked.mp4](docs/video/unlinked.mp4), real screen capture of the live site and the terminal ([how it was made](docs/video/README.md)).
 
 [![The app as of 31 Dec 1985: Raynaud Disease (A) and Fish Oils (C), ranked bridges, the papers behind each edge, the model score with its interval, the time machine](docs/img/app-1985.jpg)](https://solanathouu.github.io/unlinked/app/?case=raynaud-fish-oil&year=1985)
 
