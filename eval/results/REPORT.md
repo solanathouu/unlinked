@@ -361,6 +361,7 @@ From `data/swanson-v2-summary.json` (pipeline lane, `node pipeline/cli.ts summar
 | raynaud-fish-oil | development | 3 | 32 | 0.667 | 0.333 | 0.667 | 0.208 |
 | migraine-magnesium | held-out | 11 | 358 | 0.182 | 0.091 | 0.182 | 0.020 |
 | somatomedin-arginine | held-out | 2 | 426 | 0.500 | 0.500 | 0.500 | 0.012 |
+| alzheimer-estrogen | held-out | 1 | 520 | 0.000 | 0.000 | 0.000 | 0.019 |
 
 ## Limits
 
