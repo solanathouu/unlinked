@@ -4,9 +4,11 @@
 //     --remote-debugging-port=9337 --no-first-run --disable-background-timer-throttling \
 //     --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --window-size=1600,1000 about:blank
 // (without the three throttling flags the replay stalls when the window is not in front).
-// usage: node record.mjs <take> <frames_dir>      take = fish | dc | term
-//   fish: home page, "Could fish oil help people with Raynaud's syndrome?", the replay in real time,
-//         lead 2 (camera flies to its path), Show the Cypher, the proof section, back to the top.
+// usage: SITE=<url> node record.mjs <take> <frames_dir>      take = fish | dc | term
+// SITE defaults to the deployed site; the 2026-12-09 cut was recorded from the local dev server
+// (http://localhost:5191/unlinked/, the commit about to be deployed; the screencast shows no URL bar).
+//   fish: home page, "As of 1985, could fish oil help people with Raynaud's syndrome?", the replay in real time,
+//         lead 3, Platelet Aggregation (camera flies to its path), Show the Cypher, the proof section, back to the top.
 //   dc:   fresh load, "How can waste heat from data centers be reused?", the replay to the answer.
 //   term: cards/term.html served at http://127.0.0.1:8792/term.html (python3 -m http.server 8792 in cards/), window.play().
 // Viewport 1920x960 (Emulation.setDeviceMetricsOverride); the bottom 120 px of the video is the caption band.
@@ -16,7 +18,7 @@
 // script; they are recording artefacts, not part of the app.
 import { mkdirSync, writeFileSync } from "node:fs";
 const [take, dir] = process.argv.slice(2);
-const SITE = "https://solanathouu.github.io/unlinked/";
+const SITE = process.env.SITE || "https://solanathouu.github.io/unlinked/";
 mkdirSync(dir, { recursive: true });
 const targets = await (await fetch("http://127.0.0.1:9337/json")).json();
 const page = targets.find((t) => t.type === "page");
@@ -88,18 +90,18 @@ if (take === "fish") {
   await until(`!!document.querySelector('#agents .ag.done') || [...document.querySelectorAll('#agents .ag')][0].className.includes('done')`, 10000); mark("planner_done");
   await ev(`__hideRing()`);
   await until(`document.querySelectorAll('#loglist li').length > 0`, 40000); mark("first_query");
-  await until(`[...document.querySelectorAll('#agents .ag')][4].className.includes('now')`, 40000); mark("writer_on");
+  await until(`[...document.querySelectorAll('#agents .ag')][3].className.includes('now')`, 40000); mark("writer_on");
   await until(`document.querySelectorAll('.lead').length > 0`, 40000); mark("answer");
   // hold on the full answer while the captions explain the writer and the critic
-  await sleep(Math.max(0, tc + 30000 - Date.now()));
-  await click(`[...document.querySelectorAll('.lead')][1].querySelector('h3')`);
-  mark("click_lead2");
+  await sleep(Math.max(0, tc + 30500 - Date.now()));
+  await click(`[...document.querySelectorAll('.lead')][2].querySelector('h3')`);
+  mark("click_lead3");
   await sleep(6500);
-  await click(`[...document.querySelectorAll('.lead')][1].querySelector('.cybtn')`);
+  await click(`[...document.querySelectorAll('.lead')][2].querySelector('.cybtn')`);
   mark("show_cypher");
   await sleep(700);
   await ev(`__hideRing()`);
-  await ev(`(() => { const a = document.getElementById('answer'), pre = [...document.querySelectorAll('.lead')][1].querySelector('pre'); return __scroll(a, pre.getBoundingClientRect().top - a.getBoundingClientRect().top + a.scrollTop - 330, 1500); })()`);
+  await ev(`(() => { const a = document.getElementById('answer'), pre = [...document.querySelectorAll('.lead')][2].querySelector('pre'); return __scroll(a, pre.getBoundingClientRect().top - a.getBoundingClientRect().top + a.scrollTop - 330, 1500); })()`);
   await sleep(6500);
   mark("to_proof");
   await ev(`__scroll(null, document.getElementById('proof').offsetTop + 10, 2400)`);

@@ -23,13 +23,13 @@ TITLE, END = 6.0, 5.0
 # ('zoom', z0, z1, cx, cy): an eased zoom from z0 to z1 around (cx, cy). Slow camera moves on the real
 # footage, so the reading holds (home page, proof, terminal, cards) are not frozen frames.
 SHOTS = [
-    ('fish', 0.0, 5.8, ('zoom', 1.12, 1.0, 1125, 380)),     # home page, zooming out onto the click
-    ('fish', 5.8, 56.8, None),                               # the replay, lead 2, Show the Cypher, scroll to the proof
-    ('fish', 56.8, 62.85, (1000, 500, 20, 250, 40, 290)),   # Swanson card, ranks boxed
-    ('fish', 62.85, 76.3, (900, 450, 520, 395, 545, 420)),  # dumbbell: main benchmark row, then the hard set row
-    ('fish', 76.3, 78.4, None),                              # back to the top
-    ('dc', 1.0, 4.0, None),                                   # fresh load, click the data centers example
-    ('dc', 10.5, 26.3, None),                                # graph built, analyst, answer
+    ('fish', 0.0, 5.85, ('zoom', 1.12, 1.0, 1125, 380)),    # home page, zooming out onto the click
+    ('fish', 5.85, 57.4, None),                              # the replay, lead 3, Show the Cypher, scroll to the proof
+    ('fish', 57.4, 63.41, (1000, 500, 20, 250, 40, 290)),   # Swanson card, ranks boxed
+    ('fish', 63.41, 76.85, (900, 450, 520, 395, 545, 420)), # dumbbell: main benchmark row, then the hard set row
+    ('fish', 76.85, 79.0, None),                             # back to the top
+    ('dc', 1.0, 4.0, None),                                  # fresh load, click the data centers example
+    ('dc', 8.5, 22.5, None),                                 # graph growing, analyst, answer
     ('term', 0.5, 9.6, (1840, 920, 60, 30, 20, 10)),         # npx swanson
     ('term', 9.6, 16.9, (1840, 920, 20, 10, 60, 30)),        # npx mcp
 ]
@@ -96,7 +96,7 @@ for k, c in enumerate(caps):
     inputs += ['-loop', '1', '-i', os.path.join(pngs, f'cap{k:02d}.png')]
     filt.append(f"[{last}][{k + 1}]overlay=0:960:enable='between(t,{a:.3f},{b - 0.001:.3f})':shortest=1[o{k}]")
     last = f'o{k}'
-timeline.append((total - END, total, 'End', 'solanathouu.github.io/unlinked. No install. No key for the examples. Your own Anthropic key to ask anything. Code, data, evaluation: github.com/solanathouu/unlinked. Built with Relate 1.6.0.'))
+timeline.append((total - END, total, 'End', 'solanathouu.github.io/unlinked. No install. No key for the examples, or two topics joined by and. Your own Anthropic key to ask anything. Code, data, evaluation: github.com/solanathouu/unlinked. Built with Relate 1.6.0.'))
 run(inputs + ['-filter_complex', ';'.join(filt), '-map', f'[{last}]', '-t', f'{total:.3f}', '-c:v', 'libx264', '-crf', '21', '-preset', 'slow',
               '-pix_fmt', 'yuv420p', '-r', '30'] + COLOR + ['-movflags', '+faststart', '-an', out])
 

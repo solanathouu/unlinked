@@ -3,78 +3,78 @@
 Unlinked finds hidden connections between scientific fields that never cite each other.
 
 2
-00:00:06,000 --> 00:00:11,800
-No key needed for the two examples: each replays a recorded run, and every query runs again, live, in your tab.
+00:00:06,000 --> 00:00:11,850
+No key needed for the examples: each replays a recorded run, and every query runs again, live, in your tab.
 
 3
-00:00:11,800 --> 00:00:16,800
-The planner, Claude Haiku 5.5, turns the question into 4 literatures to search on OpenAlex.
+00:00:11,850 --> 00:00:16,850
+The planner, Claude Haiku 5.5, reads "as of 1985" and plans 2 literatures: fish oil and Raynaud's syndrome.
 
 4
-00:00:16,800 --> 00:00:22,000
-The researcher fetches a random sample of works from OpenAlex. One dot per paper, one ink per literature.
+00:00:16,850 --> 00:00:21,600
+The researcher fetches their works from OpenAlex, printed up to 1985. One dot per paper, one ink per literature.
 
 5
-00:00:22,000 --> 00:00:27,000
-The analyst runs named Cypher queries on Relate, inside the tab, and picks the bridges. Every query is logged below.
+00:00:21,600 --> 00:00:26,600
+The analyst runs named Cypher queries on Relate, inside the tab, and picks the bridges between the two fields.
 
 6
-00:00:27,000 --> 00:00:32,200
-Each bridge lights up as a path: a term studied with one literature and also with the other.
+00:00:26,600 --> 00:00:31,600
+In this sample up to 1985, no paper mentions both fish oil and Raynaud's disease.
 
 7
-00:00:32,200 --> 00:00:37,200
-The writer, Claude Haiku 5.5 again, drafts the answer. Every sentence must cite a path in the graph.
+00:00:31,600 --> 00:00:36,600
+The writer, Claude Haiku 5.5, drafts 6 sentences citing paths. The critic replays each one in the graph: 6 of 6 hold.
 
 8
-00:00:37,200 --> 00:00:42,000
-The critic replays every sentence with named Cypher. Here 8 of 8 hold; a sentence that fails is stamped Struck.
+00:00:36,600 --> 00:00:42,400
+Reading only what was printed by the end of 1985, the agents propose the link Swanson published in 1986.
 
 9
-00:00:42,000 --> 00:00:49,600
-Click a lead: the camera flies to its path, from Raynaud's syndrome through thromboxanes to fish oil.
+00:00:42,400 --> 00:00:50,400
+Platelet Aggregation is one of the bridges Swanson named. Click it and the camera flies to its path.
 
 10
-00:00:49,600 --> 00:00:58,700
-Show the Cypher gives the named query that replays this path, with its parameters, so anyone can run it again.
+00:00:50,400 --> 00:00:59,300
+Show the Cypher gives the named query that replays this path as of 1985, with its parameters, so anyone can rerun it.
 
 11
-00:00:58,700 --> 00:01:03,000
+00:00:59,300 --> 00:01:03,500
 Under the demo, the proof. Medicine first: it is the domain we measured.
 
 12
-00:01:03,000 --> 00:01:08,850
-Swanson's case, read only up to 1985: 2 of his 3 bridges rank in Unlinked's top 10.
+00:01:03,500 --> 00:01:09,410
+Swanson's case, read only up to 1985: 2 of his 3 bridges rank in Unlinked's top 10. A trial followed in 1989.
 
 13
-00:01:08,850 --> 00:01:15,400
+00:01:09,410 --> 00:01:15,910
 On a frozen 2015 benchmark it beats the standard baselines: ROC AUC 0.946 against 0.886 for preferential attachment.
 
 14
-00:01:15,400 --> 00:01:24,400
+00:01:15,910 --> 00:01:25,000
 On the hard set, where popularity is matched, plain vector similarity wins: 0.794 against our 0.737.
 
 15
-00:01:24,400 --> 00:01:28,900
+00:01:25,000 --> 00:01:29,500
 The same method, outside medicine: reusing waste heat from data centers. This domain is not measured.
 
 16
-00:01:28,900 --> 00:01:34,400
+00:01:29,500 --> 00:01:35,000
 Same agents and the same named Cypher. Here the terms are OpenAlex keywords instead of MeSH headings.
 
 17
-00:01:34,400 --> 00:01:43,200
+00:01:35,000 --> 00:01:42,000
 No benchmark covers this domain: read these leads as suggestions to check, not as measured results.
 
 18
-00:01:43,200 --> 00:01:52,300
+00:01:42,000 --> 00:01:51,100
 The same named Cypher queries run in your terminal with one npx command. No key needed.
 
 19
-00:01:52,300 --> 00:01:59,600
+00:01:51,100 --> 00:01:58,400
 And over a read-only MCP server: write_cypher is absent, so an assistant like Claude Code can only read the graph.
 
 20
-00:01:59,600 --> 00:02:04,600
-solanathouu.github.io/unlinked. No install. No key for the examples. Your own Anthropic key to ask anything. Code, data, evaluation: github.com/solanathouu/unlinked. Built with Relate 1.6.0.
+00:01:58,400 --> 00:02:03,400
+solanathouu.github.io/unlinked. No install. No key for the examples, or two topics joined by and. Your own Anthropic key to ask anything. Code, data, evaluation: github.com/solanathouu/unlinked. Built with Relate 1.6.0.
 
