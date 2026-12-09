@@ -70,7 +70,7 @@ const FRAG_OBS = `
 varying vec3 vColor; varying float vSeed;
 void main() {
   vec2 p = gl_PointCoord - 0.5; float r = length(p) * 2.0;
-  float core = exp(-r * r * 9.0); float halo = exp(-r * r * 2.2) * 0.25;
+  float core = exp(-r * r * 9.0); float halo = 0.0;
   float a = core + halo; if (a < 0.01) discard;
   gl_FragColor = vec4(vColor * a * (0.42 + 0.3 * vSeed), 1.0);
 }`;
@@ -115,7 +115,7 @@ export function makeGraph(canvas, overlay, styleName) {
   DOMAINS.forEach((_, d) => {
     const subs = [0, 1, 2].map(() => centres[d].clone().add(new THREE.Vector3(gauss() * 1.6, gauss() * 1.3, gauss() * 1.6)));
     const top = subs.reduce((m, v) => Math.max(m, v.y), -99);
-    anchors.push(subs[0].clone().add(subs[1]).add(subs[2]).multiplyScalar(1 / 3).setY(top + 3.2));
+    anchors.push(subs[0].clone().add(subs[1]).add(subs[2]).multiplyScalar(1 / 3).setY(top + 2.2));
     subs.forEach((c) => haze.push([c, d]));
     for (let i = 0; i < N; i++) {
       const c = subs[i % 3];
@@ -179,7 +179,7 @@ export function makeGraph(canvas, overlay, styleName) {
   scene.add(new THREE.Points(pg, pmat));
 
   // background star field and nebula haze for the observatory only
-  if (st.blend === "add") {
+  if (false) {
     const hp = [], hc = [], hb = [], hs = [];
     haze.forEach(([c, d]) => {
       for (let i = 0; i < 3; i++) {
@@ -219,7 +219,9 @@ export function makeGraph(canvas, overlay, styleName) {
   BRIDGES.forEach((b, k) => label(b.name, "brg" + (k === STRUCK ? " struck-later" : ""), bridgeNodes[k], starts[k] + 0.55));
 
   const target = new THREE.Vector3(0, 0, 0);
-  const best = bridgeNodes[0];
+  // final framing: the lead path (its two literatures and its bridge) centred and whole
+  const best = anchors[BRIDGES[0].a].clone().add(anchors[BRIDGES[0].c]).add(bridgeNodes[0]).multiplyScalar(1 / 3).setY(bridgeNodes[0].y - 2);
+  const births = birth.slice().sort((x, y) => x - y);
   const ease = (x) => 1 - Math.pow(1 - Math.min(Math.max(x, 0), 1), 3);
   const v = new THREE.Vector3();
 
@@ -235,7 +237,7 @@ export function makeGraph(canvas, overlay, styleName) {
     const ang = 0.6 + t * 0.06;
     const orbit = new THREE.Vector3(Math.cos(ang) * 24, 17 + Math.sin(t * 0.2) * 1.5, Math.sin(ang) * 24);
     const f = ease((t - T.fly) / 1.8);
-    const close = best.clone().add(new THREE.Vector3(Math.cos(ang) * 15, 4, Math.sin(ang) * 15));
+    const close = best.clone().add(new THREE.Vector3(Math.cos(ang) * 21, 19, Math.sin(ang) * 21));
     camera.position.copy(orbit.lerp(close, f));
     camera.lookAt(target.clone().lerp(best, f));
     renderer.render(scene, camera);
@@ -249,7 +251,9 @@ export function makeGraph(canvas, overlay, styleName) {
       L.el.classList.toggle("islead", L.el.textContent === BRIDGES[0].name && t > T.fly);
     }
   }
-  return { render, resize };
+  // papers on screen at time t (simulated run)
+  const count = (t) => { let lo = 0, hi = births.length; while (lo < hi) { const m = (lo + hi) >> 1; if (births[m] <= t) lo = m + 1; else hi = m; } return lo; };
+  return { render, resize, count };
 }
 
 // Agent log lines, honest about being simulated
@@ -257,6 +261,6 @@ export const LOG = [
   [0.0, "Planner", "Splits the question into 4 literatures"],
   [1.2, "Researcher", "Fetching works from OpenAlex, page by page"],
   [6.6, "Analyst", "MATCH (a)-[:CO_OCCURS]-(b)-[:CO_OCCURS]-(c) ..."],
-  [9.6, "Critic", "Replays every claim in the graph: 1 struck"],
+  [9.6, "Critic", "Replays every claim in the graph"],
   [10.8, "Writer", "Lead 1: Heat pumps"],
 ];
