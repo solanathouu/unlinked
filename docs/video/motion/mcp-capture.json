@@ -1,0 +1,88 @@
+{
+ "about": "A real MCP exchange shown in the film: Claude Code (Opus 5.5) calling the project's read-only Relate MCP server, captured on 2026-12-09 while making the video.",
+ "server": "relate serve --mcp stdio --database data/raynaud-fish-oil.rl --read-only (the project's .mcp.json, server name unlinked)",
+ "get_schema": {
+  "sample_size": 200,
+  "Work": {
+   "count": 2954,
+   "rel": "MENTIONS -> Term",
+   "note": "the case store: papers up to 1989 (manifest year_range 1887 to 1989), the 1985 queries read only up to 1985"
+  },
+  "Term": {
+   "count": 2182,
+   "rel": "CO_OCCURS -> Term"
+  }
+ },
+ "read_cypher": {
+  "statement": "the exact text of queries/closed-discovery.cypher (comments removed)",
+  "parameters": {
+   "a": "mesh:D011928",
+   "c": "mesh:D005395",
+   "year": 1985
+  },
+  "rows_returned": 30,
+  "top10": [
+   {
+    "name": "Blood Pressure",
+    "n_ab": 75,
+    "n_bc": 4,
+    "score": 0.102250953823
+   },
+   {
+    "name": "Blood Viscosity",
+    "n_ab": 38,
+    "n_bc": 2,
+    "score": 0.086655353997
+   },
+   {
+    "name": "Epoprostenol",
+    "n_ab": 19,
+    "n_bc": 3,
+    "score": 0.081735267014
+   },
+   {
+    "name": "Prostaglandins",
+    "n_ab": 24,
+    "n_bc": 8,
+    "score": 0.077678419827
+   },
+   {
+    "name": "Viscosity",
+    "n_ab": 16,
+    "n_bc": 2,
+    "score": 0.062236146285
+   },
+   {
+    "name": "Pressure",
+    "n_ab": 19,
+    "n_bc": 2,
+    "score": 0.054358800685
+   },
+   {
+    "name": "Temperature",
+    "n_ab": 40,
+    "n_bc": 2,
+    "score": 0.051758321
+   },
+   {
+    "name": "Prostaglandins E",
+    "n_ab": 10,
+    "n_bc": 4,
+    "score": 0.03436643773
+   },
+   {
+    "name": "Thromboxanes",
+    "n_ab": 7,
+    "n_bc": 5,
+    "score": 0.032441952989
+   },
+   {
+    "name": "Platelet Aggregation",
+    "n_ab": 8,
+    "n_bc": 9,
+    "score": 0.029922760761
+   }
+  ],
+  "elapsed_ms": 8.77
+ }
+}
