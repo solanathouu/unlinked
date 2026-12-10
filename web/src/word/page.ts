@@ -205,7 +205,7 @@ function renderWork(s: RunState) {
   const bits = [
     FIXTURE ? `<span class="src">Development fixture, not real data</span>` : s.replaying ? `<span class="src">Recorded run, replayed in this tab${s.model ? ` (${esc(s.model)})` : ""}</span>` : s.model ? `<span class="src">Live run, ${esc(s.model)}</span>` : "",
     s.lits.length && `${s.lits.length} literatures`,
-    s.works && `${num("w", s.works)} works`,
+    s.works && `${num("w", s.works)} distinct works`,
     s.store && `${num("t", s.store.terms)} concepts`,
     s.queries.length && `${num("q", s.queries.length)} ${s.queries.length === 1 ? "query" : "queries"}`,
     s.claims.length && `${s.claims.filter((c) => c.status === "verified").length} of ${s.claims.length} sentences replayed`,
@@ -227,7 +227,7 @@ function showAnswer(s: RunState) {
   answerShown = true;
   const from = FIXTURE ? "Development fixture, not real data" : s.replaying ? `Recorded run, replayed in this tab${s.model ? ` (${s.model})` : ""}` : `Live run${s.model ? `, ${s.model}` : ""}`;
   $("aq").innerHTML = `${esc(s.question)} <span class="src">${esc(from)}</span>`;
-  const cap = [s.works && works(s.works), s.lits.length && `${s.lits.length} literatures`, s.year && `up to ${s.year}`].filter(Boolean).join(", ");
+  const cap = [s.works && `${works(s.works)} fetched`, s.lits.length && `${s.lits.length} literatures`, s.year && `up to ${s.year}`].filter(Boolean).join(", ");
   const src = FIXTURE ? "Development fixture, not real data. " : s.replaying ? `Recorded run, replayed in this tab${s.model ? ` (${s.model})` : ""}. ` : s.model ? `Live run, ${s.model}. ` : "";
   $("cap").textContent = `${src}${cap}.${engine.view.kind === "webgl" ? " Drag to turn the graph; click a bridge to read it." : ""}`;
   select(0, true);
@@ -300,7 +300,7 @@ function renderLine(L: Lead) {
   }
   const gap = s.gaps.find((g) => (g.from === p.from && g.to === p.to) || (g.from === p.to && g.to === p.from));
   const a = esc(engine.litName(p.from)), c = esc(engine.litName(p.to)), b = esc(L.bridge);
-  const first = !gap ? "" : gap.n === 0 ? `No work in this sample names both ${a} and ${c}${year}. ` : `${works(gap.n)} in this sample name both ${a} and ${c}${year}. `;
+  const first = !gap ? "" : gap.n === 0 ? `No work in this sample names both ${a} and ${c}${year}. ` : `These fields already meet: ${works(gap.n)} in this sample name both ${a} and ${c}${year}. `;
   $("line").innerHTML = `${first}<span class="b">${b}</span> meets both.`;
 }
 
@@ -309,7 +309,9 @@ function renderCounts(L: Lead) {
   const p = L.paths[0], s = engine.state;
   if (!p) { $("counts").textContent = ""; return; }
   const sp = L.concordance && p.spokes ? p.spokes : [{ lit: p.from, n: p.n_ab, first_year: 0 }, { lit: p.to, n: p.n_bc, first_year: 0 }];
-  $("counts").innerHTML = `${esc(L.bridge)} with ` + sp.map((k) => `<span class="ink${k.lit}">${esc(engine.litName(k.lit))}</span> ${works(k.n)}${k.first_year ? ` (first in ${k.first_year})` : ""}`).join(", ") + (s.year ? `, up to ${s.year}` : "") + ".";
+  $("counts").innerHTML = `${esc(L.bridge)} with ` + sp.map((k) => `<span class="ink${k.lit}">${esc(engine.litName(k.lit))}</span> ${works(k.n)}${k.first_year ? ` (first in ${k.first_year})` : ""}`).join(", ") + (s.year ? `, up to ${s.year}` : "") + "."
+    // the answer's notice (no Anthropic key: template sentences; a premise; a concordance note) stays in view
+    + (s.answer?.notice ? `<span class="nt">${esc(s.answer.notice)}</span>` : "");
 }
 
 /** The writer's sentences for this bridge, each with the critic's two readings: replayed in the graph or struck
@@ -381,7 +383,9 @@ const pathLine = (p: LeadPath) => p.spokes?.length
 function renderSheet() {
   const s = engine.state, A = s.answer;
   if (!A) return;
-  const agents = AGENTS.map((a) => `<li class="ag" data-s="${s.agents[a.id].state}">${glyph(a.id)}<p><b>${esc(a.name)}</b> <span class="role">${esc(a.role)}</span><br>${esc(s.agents[a.id].text)}</p></li>`).join("");
+  // the critic's own line counts supported and contradicted only: say its three readings, as the answer counts them
+  const lineOf = (id: AgentName) => id === "critic" ? `${A.ok} of ${A.total} sentences replayed in the graph; ${A.total - A.ok} struck${A.meaning ? `; read against their sources: ${A.meaning}` : ""}` : s.agents[id].text;
+  const agents = AGENTS.map((a) => `<li class="ag" data-s="${s.agents[a.id].state}">${glyph(a.id)}<p><b>${esc(a.name)}</b> <span class="role">${esc(a.role)}</span><br>${esc(lineOf(a.id))}</p></li>`).join("");
   const byLead = A.leads.map((l, i) => `<li class="ld${i === sel ? " on" : ""}">
       <h3><span class="b">${esc(l.bridge)}</span> <small>${l.paths.map(pathLine).join("; ")}</small></h3>
       <p class="sum">${l.sentences.length - l.struck} of ${l.sentences.length} replayed${l.struck ? `, ${l.struck} struck` : ""}${l.meaning ? `; meaning: ${esc(l.meaning)}` : ""}</p>
@@ -394,9 +398,9 @@ function renderSheet() {
     ["Run", s.replaying ? "Recorded, replayed in this tab" : "Live, in this tab"],
     ["Model", s.model ?? "None"],
     ["Literatures", s.lits.map((l) => l.label).join(", ")],
-    ["Works fetched", s.litWorks.map((n, i) => `${engine.litName(i)} ${fmt(n)}`).join(", ")],
-    ...(s.store ? [["Graph", `${fmt(s.store.works)} works, ${fmt(s.store.terms)} concepts, ${fmt(s.store.co_occurs)} co-occurrence edges`] as [string, string]] : []),
-    ["Cypher queries", fmt(s.queries.length)],
+    ["Works fetched", `${s.litWorks.map((n, i) => `${engine.litName(i)} ${fmt(n)}`).join(", ")}; ${fmt(s.works)} distinct (a work found by two searches counts once)`],
+    ...(s.store ? [["Graph", `${fmt(s.store.works)} of those works kept as evidence, ${fmt(s.store.terms)} concepts, ${fmt(s.store.co_occurs)} co-occurrence edges`] as [string, string]] : []),
+    ["Cypher queries", `${fmt(s.queries.length)}: ${AGENTS.map((a) => [a.name.toLowerCase(), s.queries.filter((x) => x.agent === a.id).length] as const).filter(([, n]) => n).map(([n, k]) => `${n} ${k}`).join(", ")}`],
     ["Sentences", `${A.ok} of ${A.total} replayed${A.meaning ? `; meaning: ${A.meaning}` : ""}`],
     ["Cost", `$${A.costUsd.toFixed(4)}`],
     ...(A.notice ? [["Notice", A.notice] as [string, string]] : []),

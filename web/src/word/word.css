@@ -331,3 +331,4 @@ body[data-phase="answer"] .lbl.gap { opacity: 0 !important; }
 @media (prefers-reduced-motion: reduce) { .hint.nudge { animation: none; } }
 .msg a, .keydlg .fine a { color: var(--signal); }
 .msg [data-oakey] { color: var(--signal); text-decoration: underline; text-underline-offset: 3px; font-size: inherit; }
+.counts .nt { display: block; margin-top: 6px; color: oklch(0.45 0.12 60); }
