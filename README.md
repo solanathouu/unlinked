@@ -28,13 +28,15 @@ and answer with leads (concepts that bridge two fields) whose every sentence is 
 
 ## At a glance
 
-| | |
+| Proof | What we measured |
 |---|---|
-| **Swanson, replayed as of 1985** | Fish oil and Raynaud's disease, the literature frozen at the end of 1985 (Swanson published the link in 1986, the trial followed in 1989): his bridge Blood Viscosity ranks 2nd, Platelet Aggregation 10th, and in the recorded example the analyst's first lead is Blood Viscosity. |
+| **Swanson, replayed as of 1985** | Fish oil and Raynaud's disease, the literature frozen at the end of 1985 (Swanson published the link in 1986, the trial followed in 1989): his bridge Blood Viscosity ranks 2nd with the evaluated method (v2c) and 1st with the generic-bridge filter the agents use (v2d); in the recorded example on the site, the analyst's first lead is Blood Viscosity. |
 | **Frozen 2015 benchmark** | 70,285 headache and pain papers frozen at the end of 2014: which never-linked pairs of concepts are first printed together in 2015 to 2019? ROC AUC 0.946, against 0.886 for preferential attachment. |
 | **Where it fails** | Three held-out Swanson cases: median recall at 10 of 0.182, above raw counts (0.091), below the 0.25 bar we set before the test. Said here, in the [report](eval/results/REPORT.md) and in [docs/evaluation.md](docs/evaluation.md). |
 
-Every decimal figure in this README comes from a committed result file, and CI fails if one does not ([`scripts/check-numbers.ts`](scripts/check-numbers.ts)).
+Every decimal figure in this README appears in a committed result or measurement file, and CI fails if one does not ([`scripts/check-numbers.ts`](scripts/check-numbers.ts) lists the files).
+
+**Words used below.** A *lead* is a path A, B, C: two literatures that rarely meet (A, C) and a concept that links them (the *bridge*, B). *Named Cypher* is a query kept as a file in [`queries/`](queries/) and called by name. *Replayed* means a sentence's paths, counts, years and cited works were queried again in Relate and found. *v2c* is the bridge ranking frozen before the evaluation; *v2d* adds a filter on generic bridges (the most frequent 1% of the vocabulary), adopted for the agents by a rule committed before the runs.
 
 ## Why
 
@@ -59,7 +61,7 @@ Each lead comes with its counts, its path and the papers behind each edge, so th
 npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz swanson raynaud-fish-oil
 ```
 
-**Over MCP, in Claude Code or any MCP client:** `npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz mcp raynaud-fish-oil` prints the `claude mcp add` line for a read-only Relate server; a Claude Code skill ships in [`.claude/skills/unlinked`](.claude/skills/unlinked/SKILL.md) ([docs/mcp.md](docs/mcp.md)).
+**Over MCP, in Claude Code or any MCP client** (needs the [Relate CLI](https://relatedb.ai) 1.6.0 on your PATH): `npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz mcp raynaud-fish-oil` prints the `claude mcp add` line for a read-only Relate server; a Claude Code skill ships in [`.claude/skills/unlinked`](.claude/skills/unlinked/SKILL.md) ([docs/mcp.md](docs/mcp.md)).
 
 ### Keys: what needs what
 
@@ -70,36 +72,29 @@ npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz swanson rayna
 | Any other question | your Anthropic key | The planner, the analyst's choice and the writer call `claude-haiku-5-5` from your tab. |
 | More than a few live questions a day, a bigger sample | your OpenAlex key (optional, free at openalex.org) | Without it OpenAlex allows a few live runs a day per connection (a jury sharing one network shares that allowance) and the sample is 1,000 works per literature; with it, 4,000. |
 
+**What to look at in 60 seconds:** click the 1985 example; watch the five agents work and the graph grow; open a lead to see its path light up, the Cypher that found it, and the critic's stamp on each sentence.
+
 Both keys go in the **Your key** panel. They stay in your browser (`localStorage`) and are sent only to `api.anthropic.com` and `api.openalex.org`, from your tab, never to this site. **Forget my keys** erases them. Step by step, with timings: [docs/run.md](docs/run.md).
 
 ## What happens when you ask
 
 ```mermaid
-sequenceDiagram
-  autonumber
-  actor You
-  participant P as Planner
-  participant R as Researcher
-  participant G as Relate store (WASM, in a worker)
-  participant A as Analyst
-  participant W as Writer
-  participant C as Critic
-  You->>P: a question ("as of 1985" allowed)
-  P->>R: 2 to 4 literatures to fetch, a cutoff year
-  R->>G: OpenAlex works from your tab, loaded with UNWIND batches
-  A->>G: closed-discovery-v2d, edge-evidence (named Cypher only)
-  G-->>A: ranked bridges for every pair, with their papers
-  A->>W: the bridges that answer the question
-  W->>C: two sentences per lead, citing paths and works
-  C->>G: path-replay, edge-evidence, terms-in-text
-  C-->>You: every sentence replayed, failures struck with reasons
+flowchart TB
+  Q([Your question]) --> P[Planner: picks 2 to 4 literatures and a cutoff year]
+  P --> R[Researcher: fetches the works from OpenAlex, from your tab]
+  R --> G[(Relate store, WASM, in a worker)]
+  G -->|named Cypher: closed-discovery-v2d, edge-evidence| A[Analyst: ranks and picks the bridges]
+  A --> W[Writer: two sentences per lead, citing paths and works]
+  W --> C[Critic: replays every sentence]
+  C -->|path-replay, edge-evidence, terms-in-text| G
+  C --> ANS([Answer: leads with paths, sources and verdicts])
 ```
 
 Every step on screen is a real tool call, emitted as it happens ([`core/agents.ts`](core/agents.ts), event contract [`core/agent-events.ts`](core/agent-events.ts)):
 
 | Agent | Does | Tool |
 |---|---|---|
-| Planner | names the literatures the question is about (subject and target), never a mechanism that would give the answer away; reads "as of <year>" as a dated graph; declines what the literature cannot answer | `claude-haiku-5-5`, structured JSON |
+| Planner | names the literatures the question is about (subject and target), never a mechanism that would give the answer away; reads "as of 1985" as a graph frozen at that year; declines what the literature cannot answer | `claude-haiku-5-5`, structured JSON |
 | Researcher | fetches each literature (a seeded sample) and builds one Relate store | OpenAlex from the tab, Relate WASM |
 | Analyst | ranks the bridges of every pair with `closed-discovery-v2d`, picks those that answer the question, reads their evidence with `edge-evidence` | named Cypher; `claude-haiku-5-5` can only select bridges a query returned |
 | Writer | two sentences per lead: what the graph shows, then the evidence | `claude-haiku-5-5`, JSON citing paths and works |
@@ -111,7 +106,7 @@ The 3D view draws one dot per fetched work in the ink of its literature, lights 
 
 **What we measured on the agents** (protocols and every run: [docs/agents.md](docs/agents.md)):
 - On Swanson's four cases, as of each cutoff, 12 live runs: a published bridge is among the leads in 8 of 12 runs with the LLM analyst and in 9 of 12 with the top-ranked bridges, after the generic-bridge filter (v2d) was adopted by a rule committed before the runs (7 of 12 before it).
-- 12 stress questions (medicine, engineering, environment, computing, a bare topic, French, not science, two unrelated fields): 9 answered, 2 declined, 1 stopped, 53 of 54 sentences replayed. These are the questions we debugged on, not held out.
+- 12 stress questions (medicine, engineering, environment, computing, a bare topic, French, not science, two unrelated fields): 9 answered, 2 declined, 1 failed (the planner named a single literature for "What could make lithium-ion batteries safer?"), 53 of 54 sentences replayed. These are the questions we debugged on, not held out.
 - A pair needs a bridge with at least 3 works on each side, or the run says the fields share too little; it declined none of these questions, so pairs that share only a word (blockchain and quantum gravity) still get leads.
 - The critic's meaning check ([protocol](docs/specs/2026-12-10-meaning-check-protocol.md), [results](eval/results/meaning-check.json)): on the 12 stress questions, 28 of 54 sentences supported, 26 not addressed, 0 contradicted. Two independent passes agree on 0.796 of the verdicts, under the 0.80 we required before letting a verdict strike a sentence, so the verdicts are shown and strike nothing.
 - The three examples on the site were recorded once each with v2d and the meaning check (2026-12-10) and kept as they came.
@@ -120,10 +115,10 @@ The 3D view draws one dot per fetched work in the ink of its literature, lights 
 
 | Relate feature | Where | Checked by |
 |---|---|---|
-| **WASM in a browser worker**: a fresh store per question, built in the tab from 2 to 4 literatures | [`web/src/graph.worker.ts`](web/src/graph.worker.ts), [`core/multi-snapshot.ts`](core/multi-snapshot.ts) | `core/multi-snapshot.test.ts`, replay of the recorded runs in `core/agents.test.ts` |
+| **WASM in a browser worker**: a fresh store per question, built in the tab from 2 to 4 literatures | [`web/src/graph.worker.ts`](web/src/graph.worker.ts), [`core/multi-snapshot.ts`](core/multi-snapshot.ts) | the live demo shows every query with its row count; CI replays the same rows and named queries on the Node binding (`core/agents.test.ts`) |
 | **Node** (`@relate/relate`): the stores of the Swanson cases and the benchmark | [`pipeline/store.ts`](pipeline/store.ts), [`eval/relate-check.ts`](eval/relate-check.ts) | CI: `pipeline/cli.ts store`, `bin/unlinked.js swanson` |
 | **CLI and read-only MCP**: `relate serve --mcp --read-only`, exposing `get_schema` and `read_cypher` only | [`mcp/smoke.ts`](mcp/smoke.ts), [`.mcp.json`](.mcp.json), [docs/mcp.md](docs/mcp.md) | CI: `npm run mcp:smoke` on the CLI pinned to 1.6.0 with its checksum |
-| **Named Cypher, one file per query**, the same text in the three runtimes and the agents' only tools (no free-form Cypher) | [`queries/`](queries/) | each query shown on the page with its parameters, row count and time |
+| **Named Cypher, one file per query**, the same text in the three runtimes and the agents' only tools: no agent writes Cypher | [`queries/`](queries/), loaded by `deps.queryText(name)` in [`core/agents.ts`](core/agents.ts) | each query shown on the page with its parameters, row count and time |
 | **Time machine as a Cypher filter** on dated `years` lists: one store, every year, no copies | [`closed-discovery.cypher`](queries/closed-discovery.cypher) | Swanson replays as of each cutoff |
 | **Link-prediction metrics in Cypher** with `COUNT {}` (Relate has no GDS) | [`eval/queries/features.cypher`](eval/queries/features.cypher) | `npm run eval`: equal to TypeScript on 200 test pairs |
 | **Vector + full-text hybrid** fused by reciprocal rank in one `CALL () { ... UNION ALL ... }` statement | [`hybrid-evidence.cypher`](queries/hybrid-evidence.cypher) | run by the CLI (`query <case> hybrid-evidence`) and the `/app/` page |
@@ -132,8 +127,9 @@ The 3D view draws one dot per fetched work in the ink of its literature, lights 
 **Graph model** (one store per case or per question, [data contract](docs/specs/2026-12-08-data-contract.md)):
 
 ```
-(:Work {id, title, year, doi, sentence, sentence_terms, embedding})-[:MENTIONS]->(:Term {id, name, kind, years, idf, hub, mech})
-(:Term)-[:CO_OCCURS {n, first_year, years}]-(:Term)      // years: one entry per co-mentioning paper
+(:Work {id, title, year, doi, lits, open, sentence, sentence_terms, embedding})-[:MENTIONS]->(:Term)
+(:Term {id, name, kind, df, first_year, years, open_years, bg_df, idf, hub, mech, generic})
+(:Term)-[:CO_OCCURS {n, first_year, years, open_years}]-(:Term)   // years: one entry per co-mentioning paper
 ```
 
 Indexes: full-text `term_name` and `work_text` (title, sentence), cosine vector index `work_embedding` (384 dimensions, all-MiniLM-L6-v2 computed offline, CLI and MCP only).
@@ -155,14 +151,7 @@ flowchart LR
 
 All queries, their outputs and the measured times: [docs/relate.md](docs/relate.md).
 
-### Notes for the Relate team (learned on 1.6.0)
-
-- Vector scores are cosine mapped to [0, 1], `(1 + cos) / 2`: unrelated texts score about 0.5, not 0.
-- `SEARCH ... IN (VECTOR INDEX ...)` works, with a stored property as query vector; the same form is not supported for full-text, where `db.index.fulltext.queryNodes` works (multi-property included).
-- Properties cannot hold maps: term offsets are stored as `"start:end:termId"` strings.
-- Parameters have a size budget (one `UNWIND` of 2,954 vectors of 384 floats was refused; batches of 1000 pass), and statements stay under 4 MB the same way.
-- `relate serve --mcp --read-only` exposes no write tool and refuses `SET` ("Only MATCH queries are allowed for read-query"), while read queries starting with `CALL` pass.
-- In the browser, a second tab cannot open the same OPFS store; the worker falls back to memory. `free()` releases the OPFS handles before reopening.
+**Notes for the Relate team**, learned on 1.6.0 (vector score scaling, the parameter size budget, `SEARCH` with full-text, read-only MCP and `CALL`, OPFS in a second tab): [docs/relate.md](docs/relate.md#notes-for-the-relate-team-learned-on-160).
 
 ## Evaluation
 
@@ -197,25 +186,12 @@ Random is the expected recall of a random order of the same candidates ([`pipeli
 
 - **No figure without a file.** `npm run check:numbers` fails CI if a decimal figure in the README, the Devpost text or the main docs is not found in a committed result file, or if a dash slipped in.
 - **Protocols before results.** Each test has a protocol in [`docs/specs/`](docs/specs/), committed before its run; the git history shows the order.
-- **CI on every push** ([ci.yml](.github/workflows/ci.yml)): strict typecheck, the `node:test` suites of `core/`, `pipeline/` and `eval/`, the number check, the Relate stores built from the snapshots, the Swanson replay, the Relate CLI downloaded at 1.6.0 and checked against its published SHA256, the MCP smoke test, and every benchmark metric recomputed from the frozen inputs.
+- **CI on every push** ([ci.yml](.github/workflows/ci.yml), Node 24): strict typecheck of the Node code, the `node:test` suites of `core/`, `pipeline/` and `eval/`, the number check, the Relate stores built from the snapshots, the Swanson replay, the Relate CLI downloaded at 1.6.0 and checked against its published SHA256, the MCP smoke test, and every benchmark metric recomputed from the frozen inputs.
 - **No build step for Node.** The CLI and the pipeline are TypeScript run by Node's type stripping (`erasableSyntaxOnly`), so the code you read is the code that runs.
 - **Replays, not recordings.** A recorded agent run stores the rows and the decisions, never the result screen: the site and CI execute it again.
 - **Keys stay with the user.** The site has no backend; keys live in `localStorage` and go only to Anthropic and OpenAlex.
 
-## Architecture
-
-```mermaid
-flowchart LR
-  Q0[Your question] --> PL[Planner: Claude Haiku] --> RS[Researcher]
-  OA[OpenAlex] -->|from your tab| RS --> MS[core/multi-snapshot.ts] --> W[(Relate WASM store in a worker)]
-  Q[queries/*.cypher] --> W
-  W --> AN[Analyst: named queries, Claude Haiku picks] --> WR[Writer: Claude Haiku] --> CR[Critic: verifier, Cypher replay] --> ANS[Answer, struck sentences kept]
-  T[(data/traces, recorded runs)] -->|keyless replay, queries re-run| W
-  OA -->|npm run build:data| S[(data/snapshots, Swanson cases)] --> R[(Relate .rl store)]
-  Q --> C[CLI via npx] & M[relate serve --mcp --read-only]
-  R --> C & M --> CC[Claude Code, any MCP client]
-  E[eval: temporal benchmark] --> ER[(eval/results)]
-```
+## Repository layout
 
 ```
 bin/        CLI entry for npx (native type stripping, no build step)

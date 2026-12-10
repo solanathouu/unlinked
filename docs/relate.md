@@ -36,7 +36,7 @@ RETURN cn, aa,
 
 `npm run eval` loads the benchmark graph (440,497 `CO_OCCURS` edges) into Relate in 7.8 s and recomputes these features for 200 test pairs in 8.8 s: 0 mismatches with TypeScript, largest difference 4.97e-14.
 
-**Hybrid search in one statement** ([`hybrid-evidence.cypher`](../queries/hybrid-evidence.cypher)): a vector arm and a full-text arm, each graph-filtered first (published by `$year`, mentioning a case term), fused by reciprocal rank (k = 60):
+**Hybrid search in one statement** ([`hybrid-evidence.cypher`](../queries/hybrid-evidence.cypher)): a vector arm (its 400 nearest works, then filtered by the graph: published by `$year`, mentioning a case term) and a full-text arm with the same filter, fused by reciprocal rank (k = 60):
 
 ```cypher
 CALL () {

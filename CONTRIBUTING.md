@@ -1,6 +1,6 @@
 # Contributing to Unlinked
 
-Thanks for looking. Unlinked is small on purpose: TypeScript run directly by Node (no build step outside the site), one Relate version, named Cypher only. The rules below keep every claim checkable.
+Thanks for looking. Unlinked is small on purpose: TypeScript run directly by Node (no build step outside the site), one Relate version, agents that query only through named Cypher. The rules below keep every claim checkable.
 
 ## Set up
 
@@ -27,7 +27,7 @@ CI runs the same three, then builds the Relate stores from the snapshots, replay
 ## Rules
 
 - **Relate stays at exactly 1.6.0** (`@relate/relate`, `@relate/relate-wasm`, CLI). An upgrade is its own change, with the stores rebuilt and the notes in `docs/relate.md` re-checked.
-- **Agents and pages query the graph through named Cypher only.** A new query is a new file in `queries/`, loaded by name in the browser worker, the CLI and MCP; no Cypher string built from model output.
+- **Agents query the graph through named Cypher only.** A new query is a new file in `queries/`, loaded by name (`deps.queryText(name)`) in the browser worker, the CLI and MCP; no Cypher string is ever built from model output.
 - **No figure without a file.** A decimal figure in `README.md`, `docs/devpost.md` or the main docs must appear in a committed result file listed in `scripts/check-numbers.ts`. When the check fails, fix the text, not the list (add a source only when you commit a new result file).
 - **Protocol before result.** A new measurement starts with a protocol in `docs/specs/` (what is measured, the bar, the decision rule), committed before the run. Report failures with the same weight as successes.
 - **Recorded runs are replays.** `node scripts/record-trace.ts <slug> "<question>"` writes `data/traces/<slug>/` (rows and decisions). `core/agents.test.ts` replays every trace and fails if the replay differs from the recording. Keep a recording as it came; do not re-record to get a better answer.

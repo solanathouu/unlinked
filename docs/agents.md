@@ -8,7 +8,7 @@ Every step on screen is a real tool call, emitted as it happens ([`core/agents.t
 
 | Agent | Does | Tool |
 |---|---|---|
-| Planner | names the literatures the question is about, usually two (subject and target), never a mechanism that could connect them: that would give the answer away; reads "as of <year>" as a dated MeSH graph; declines questions the literature cannot answer | `claude-haiku-5-5`, structured JSON |
+| Planner | names the literatures the question is about, usually two (subject and target), never a mechanism that could connect them: that would give the answer away; reads "as of 1985" as a MeSH graph frozen at that year; declines questions the literature cannot answer | `claude-haiku-5-5`, structured JSON |
 | Researcher | fetches each literature (a seeded random sample), builds one Relate store with the pipeline's own term, co-occurrence and ranking rules | OpenAlex from the tab, [`core/multi-snapshot.ts`](../core/multi-snapshot.ts), Relate WASM |
 | Analyst | runs `closed-discovery` on every pair of literatures, sets aside bridges that only restate an end, picks the bridges that answer the question, then `edge-evidence` for each | named Cypher on Relate; `claude-haiku-5-5` with tools, which can only select bridges a query returned |
 | Writer | two sentences per lead: what the graph shows about the two literatures (already studied together in N works, or never in the sample), then the evidence | `claude-haiku-5-5`, structured JSON citing path ids |
