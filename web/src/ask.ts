@@ -94,6 +94,19 @@ fetch(`${BASE}swanson-bridges.json`).then((r) => (r.ok ? r.json() : [])).then((x
 const paths = new Map<string, LeadPath>();
 const verified = new Set<string>(), struck = new Set<string>();
 let claims: { index: number; text: string; status: "verified" | "struck"; reasons: string[]; pathIds: string[] }[] = [];
+/** The critic's meaning check (core/meaning.ts): each sentence against its own sources, by sentence index. */
+type Meaning = { verdict: "supported" | "contradicted" | "not_addressed"; reason: string; workIds?: string[] };
+const meanings = new Map<number, Meaning>();
+const MEANING_LABEL: Record<Meaning["verdict"], string> = { supported: "Sources support it", contradicted: "A source says the opposite", not_addressed: "Sources do not address it" };
+// a contradicted verdict is shown, never struck (core/meaning.ts MEANING_STRIKES: agreement with a second reading under the bar set before the test)
+const meaningChip = (m: Meaning | undefined) => (m ? `<span class="mn mn-${m.verdict}" title="${esc(m.reason)}${m.verdict === "contradicted" ? " (an LLM's reading: shown, it does not strike the sentence)" : ""}">${MEANING_LABEL[m.verdict] ?? esc(m.verdict)}</span>` : "");
+/** "4 supported, 2 not addressed": the meaning verdicts of some sentences, or "" when the run has none. */
+function meaningSummary(ms: (Meaning | undefined)[]) {
+  const got = ms.filter((m): m is Meaning => !!m);
+  if (!got.length) return "";
+  const n = (v: Meaning["verdict"]) => got.filter((m) => m.verdict === v).length;
+  return [n("supported") && `${n("supported")} supported`, n("not_addressed") && `${n("not_addressed")} not addressed`, n("contradicted") && `${n("contradicted")} contradicted`].filter(Boolean).join(", ");
+}
 let answered = false;
 let pathReplay: Promise<string> | null = null;
 /** True while a recorded run is played back (its run:start still says how it was recorded). */
@@ -101,7 +114,7 @@ let replaying = false;
 
 function reset() {
   lits = []; year = null; litWorks = []; litTotal = []; store = null; concepts = [];
-  queries.clear(); replays.clear(); gapsDrawn.clear(); ranked.clear(); paths.clear(); verified.clear(); struck.clear(); claims = []; answered = false;
+  meanings.clear(); queries.clear(); replays.clear(); gapsDrawn.clear(); ranked.clear(); paths.clear(); verified.clear(); struck.clear(); claims = []; answered = false;
   for (const r of rows.values()) { r.el.className = "ag"; r.em.textContent = ""; r.em.title = ""; r.plan.hidden = true; r.plan.innerHTML = ""; }
   $("loglist").innerHTML = ""; $("logcount").textContent = "";
   $("log").hidden = true; $("answer").hidden = true; $("answer").innerHTML = "";
@@ -181,7 +194,7 @@ function renderClaims() {
   if (answered) return;
   const el = $("answer");
   el.hidden = false;
-  el.innerHTML = `<h2>Critic's desk</h2><ol class="claims">${claims.map((c) => `<li class="${c.status}"><span class="stamp">${c.status === "verified" ? "Holds" : "Struck"}</span><p>${esc(c.text)}</p>${c.reasons.length ? `<ul class="why">${c.reasons.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>` : ""}</li>`).join("")}</ol>`;
+  el.innerHTML = `<h2>Critic's desk</h2><ol class="claims">${claims.map((c) => `<li class="${c.status}"><span class="stamp">${c.status === "verified" ? "Holds" : "Struck"}</span>${meaningChip(meanings.get(c.index))}<p>${esc(c.text)}</p>${c.reasons.length ? `<ul class="why">${c.reasons.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>` : ""}</li>`).join("")}</ol>`;
   insets();
 }
 
@@ -217,9 +230,12 @@ function renderAnswer(e: Extract<AgentEvent, { type: "answer" }>) {
     if (g) g.sentences.push(sn); else groups.push({ key, sentences: [sn] });
   }
   const n = groups.length, total = e.sentences.length, ok = e.sentences.filter((sn) => sn.status === "verified").length;
+  // the critic's meaning verdicts: carried by the answer, else by the claim:meaning events (same sentence order)
+  const meaningOf = (sn: (typeof e.sentences)[number]) => (sn as { meaning?: Meaning }).meaning ?? meanings.get(e.sentences.indexOf(sn));
+  const allMeaning = meaningSummary(e.sentences.map(meaningOf));
   const el = $("answer");
   el.hidden = false;
-  el.innerHTML = `<h2>Answer <span>${n} ${n === 1 ? "lead" : "leads"}, ${ok} of ${total} sentences replayed in the graph (counts, years, citations, concepts)</span></h2>`
+  el.innerHTML = `<h2>Answer <span>${n} ${n === 1 ? "lead" : "leads"}, ${ok} of ${total} sentences replayed in the graph (counts, years, citations, concepts)${allMeaning ? `; read against their sources: ${allMeaning}` : ""}</span></h2>`
     + (e.notice ? `<p class="notice">${esc(e.notice)}</p>` : "")
     + `<ol class="leads"></ol>`
     + rankedLine(e.paths)
@@ -234,9 +250,9 @@ function renderAnswer(e: Extract<AgentEvent, { type: "answer" }>) {
     li.className = `lead ${status}`;
     li.tabIndex = 0;
     li.dataset.path = ps[0]?.pathId ?? "";
-    li.innerHTML = `<div class="k">Lead ${i + 1} of ${n}<span class="stamp" title="The critic replayed each sentence in the graph: its path exists, every number and year matches, each cited paper is evidence of the path, and every concept it names is on the path or in a cited paper. It does not judge whether the idea is right.">${status === "verified" ? "Replayed" : status === "struck" ? "Struck" : `${bad} struck`}</span></div>`
+    li.innerHTML = `<div class="k">Lead ${i + 1} of ${n}<span class="stamp" title="The critic replayed each sentence in the graph: its path exists, every number and year matches, each cited paper is evidence of the path, and every concept it names is on the path or in a cited paper. It does not judge whether the idea is right.">${status === "verified" ? "Replayed" : status === "struck" ? "Struck" : `${bad} struck`}</span>${(() => { const s = meaningSummary(g.sentences.map(meaningOf)); return s ? `<span class="mstamp" title="The critic read each sentence against the works it cites (or its path's evidence): supported, contradicted (a source states the opposite, direction included) or not addressed. An LLM's reading, recorded with the run.">${s}</span>` : ""; })()}</div>`
       + `<h3>${esc(ps[0]?.bridge.name ?? ids.join(", "))}</h3>`
-      + g.sentences.map((sn) => `<p class="s ${sn.status}">${esc(sn.text)}</p>`
+      + g.sentences.map((sn) => `<p class="s ${sn.status}">${esc(sn.text)} ${meaningChip(meaningOf(sn))}</p>`
         + (sn.reasons.length ? `<ul class="why">${sn.reasons.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>` : "")).join("")
       + ps.map(pathLine).join("")
       + (ps.length ? `<button class="cybtn" type="button" aria-expanded="false">Show the Cypher</button><pre class="cypher" hidden></pre>` : "");
@@ -373,6 +389,10 @@ function handle(e: AgentEvent) {
       insets();
       break;
     }
+    case "claim:meaning": // the critic's meaning check of one sentence (core/meaning.ts): critic's desk and answer
+      meanings.set(e.index, { verdict: e.verdict, reason: e.reason, workIds: e.workIds });
+      renderClaims();
+      break;
     default: break; // events this page does not draw (e.g. the writer's draft)
   }
 }

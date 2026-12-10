@@ -67,7 +67,7 @@ body.ask::after {
 .ag small { display: block; margin-top: 4px; font-size: 13px; line-height: 1.3; color: var(--ink-2); }
 .ag:not(.on) small::before { content: "Waiting \00B7  "; }
 .ag.now small { color: var(--ink); }
-.ag em { display: block; font-style: normal; margin-top: 5px; min-height: 1em; font-family: var(--mono); font-stretch: 80%; font-size: 11px; line-height: 1.35; color: var(--violet); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.ag em { display: block; font-style: normal; margin-top: 5px; min-height: 1em; font-family: var(--mono); font-stretch: 80%; font-size: 11px; line-height: 1.35; color: var(--violet); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
 .ag.err em { color: var(--struck); }
 .ag.stop h2::after { content: "Stopped"; font-family: var(--mono); font-stretch: 80%; font-weight: 500; font-size: 9.5px; letter-spacing: .04em; color: var(--struck); border: 1px solid currentColor; padding: 1px 5px; }
 .ag.stop em { color: var(--ink-2); }
@@ -188,6 +188,14 @@ body.ask::after {
 .lead { background: var(--sheet); padding: 14px 16px 14px; cursor: pointer; box-shadow: 2px 2px 0 oklch(0.66 0.13 235 / .55); transition: box-shadow .2s, transform .2s var(--ease); }
 .lead:hover, .lead.hov { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 oklch(0.68 0.235 355 / .8); }
 .lead.sel { box-shadow: -4px -3px 0 oklch(0.68 0.235 355 / .85), 5px 4px 0 oklch(0.66 0.13 235 / .9); }
+/* the critic's meaning check: a chip after each sentence, a count next to the replay stamp */
+.mn { display: inline-block; vertical-align: 1px; margin-left: 2px; font-family: var(--mono); font-stretch: 80%; font-weight: 500; font-size: 9.5px; letter-spacing: .03em; text-transform: uppercase; padding: 0 5px; border: 1px solid currentColor; cursor: help; white-space: nowrap; text-decoration: none; }
+.mn-supported { color: var(--violet); }
+.mn-not_addressed { color: var(--graphite); border-style: dashed; }
+.mn-contradicted { color: #fff; background: var(--struck); border-color: var(--struck); }
+.claims .mn { margin-left: 6px; }
+.mstamp { order: 1; font-family: var(--mono); font-stretch: 80%; font-size: 10px; text-transform: none; color: var(--ink-2); margin-left: auto; margin-right: 8px; cursor: help; }
+.lead .k .stamp { order: 2; }
 .lead .k { display: flex; justify-content: space-between; align-items: center; font-family: var(--mono); font-stretch: 80%; font-size: 11px; text-transform: uppercase; color: var(--ink-2); }
 .lead h3 { font-family: var(--display); font-weight: 900; font-size: 28px; line-height: 1; text-transform: uppercase; color: var(--violet); margin: 6px 0 8px; }
 .lead.struck h3 { color: var(--graphite); text-decoration: line-through; }
