@@ -91,6 +91,8 @@ export type Engine = {
   focus(pathId: string | null): void;
   hover(pathId: string | null): void;
   pathCypher(lead: Lead): Promise<string>;
+  /** Stops the run under way (its events stop; the page decides where to go). */
+  cancel(): void;
   key: { get(): string | null; openalex(): string | null; set(anthropic: string, openalex: string): void; forget(): void; mode(): string };
   warm(): void;
   litName(i: number): string;
@@ -302,7 +304,7 @@ export function createEngine(o: { canvas: HTMLCanvasElement; overlay: HTMLElemen
   /** A question to ask once the page is ready: one kept across a reload after a redeploy. */
   const pending = sessionStorage.getItem(PENDING);
   sessionStorage.removeItem(PENDING);
-  const eng: Engine = { state: s, view, ask, examples, focus: (id) => view.focus(id), hover: (id) => view.hover(id), pathCypher, key, warm, litName, pending };
+  const eng: Engine = { state: s, view, ask, examples, cancel: () => { ctl?.abort(); ctl = null; s.running = false; }, focus: (id) => view.focus(id), hover: (id) => view.hover(id), pathCypher, key, warm, litName, pending };
 
   // capture aid: ?q=<example index>&t=<seconds> applies the recorded events up to t at once and pins the frame
   if (CAPTURE_T !== null) void (async () => {

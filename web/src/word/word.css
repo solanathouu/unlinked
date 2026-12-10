@@ -332,3 +332,7 @@ body[data-phase="answer"] .lbl.gap { opacity: 0 !important; }
 .msg a, .keydlg .fine a { color: var(--signal); }
 .msg [data-oakey] { color: var(--signal); text-decoration: underline; text-underline-offset: 3px; font-size: inherit; }
 .counts .nt { display: block; margin-top: 6px; color: oklch(0.45 0.12 60); }
+.workfoot { display: flex; align-items: baseline; justify-content: space-between; gap: 18px; }
+.stop { font-size: 14px; text-decoration: underline; text-underline-offset: 3px; flex: none; }
+/* a phone scrolls the page with one finger over the graph (dragging turns it with a mouse) */
+@media (pointer: coarse) { .stage canvas { touch-action: pan-y; } }

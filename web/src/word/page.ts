@@ -156,11 +156,34 @@ requestAnimationFrame(grow);
 if (!capture && matchMedia("(pointer: fine)").matches) requestAnimationFrame(() => q.focus({ preventScroll: true }));
 document.fonts.ready.then(grow);
 
-function run(question: string) {
+// The question lives in the URL (?ask=...): a recorded answer can be shared by its link, Back returns to the
+// question screen instead of leaving the site, and a reload in the middle of a run asks again from the start.
+const urlAsk = () => new URLSearchParams(location.search).get("ask");
+function setUrl(question: string | null, push = true) {
+  if (capture || FIXTURE) return;
+  const u = new URL(location.href);
+  if (question) u.searchParams.set("ask", question); else u.searchParams.delete("ask");
+  if (u.href === location.href) return;
+  (push ? history.pushState : history.replaceState).call(history, null, "", u);
+}
+function run(question: string, push = true) {
   q.value = question; grow();
   engine.state.message = null;
+  setUrl(question, push);
   void engine.ask(question);
 }
+/** Stops the run under way and returns to the question, the question kept in the field. */
+function stopRun() {
+  engine.cancel();
+  setUrl(null, false);
+  setPhase("ask");
+  q.focus();
+}
+addEventListener("popstate", () => {
+  const a = urlAsk();
+  if (a) { if (a !== engine.state.question || phase === "ask") run(a, false); return; }
+  if (phase !== "ask") { engine.cancel(); setPhase("ask"); }
+});
 
 void engine.examples().then((list) => {
   $("examples").innerHTML = list.map((x) => exampleHtml(x.slug, x.question)).join("");
@@ -373,7 +396,8 @@ morebtn.addEventListener("click", () => {
   // the detail opens under the fold: bring it into view, the click asked for it
   requestAnimationFrame(() => $("sheet").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
 });
-$("again").addEventListener("click", () => { setPhase("ask"); q.focus(); q.select(); });
+$("again").addEventListener("click", () => { setUrl(null); setPhase("ask"); q.focus(); q.select(); });
+$("stop").addEventListener("click", stopRun);
 
 const meaningOf = (m: { verdict: keyof typeof MEANING_LABEL; reason: string } | undefined) => m ? `<p class="mr"><span class="mn v-${m.verdict}">${esc(MEANING_LABEL[m.verdict])}</span> ${esc(m.reason)}</p>` : "";
 const pathLine = (p: LeadPath) => p.spokes?.length
@@ -450,8 +474,8 @@ document.fonts.ready.then(() => { place(); if (phase === "answer") { fitWord(); 
 // An example clicked before this module ran (index.html keeps it), or a question kept across a reload after a redeploy
 const w0 = window as unknown as { __askReady?: boolean; __askEarly?: string };
 w0.__askReady = true;
-const first = engine.pending ?? w0.__askEarly ?? null;
-if (first !== null && !capture) run(first);
+const first = engine.pending ?? w0.__askEarly ?? urlAsk();
+if (first !== null && !capture) run(first, false);
 else if (FIXTURE && !capture) run("");
 
 // ---------------------------------------------------------------------------------------------------------
