@@ -27,12 +27,13 @@ and answer with leads (concepts that bridge two fields) whose every sentence is 
 
 ## At a glance
 
-**Words used.** A *lead* is a path A, B, C: two literatures that rarely meet (A, C) and a concept that links them (the *bridge*, B). *Named Cypher* is a query kept as a file in [`queries/`](queries/) and called by name. *Replayed* means a sentence's paths, counts, years and cited works were queried again in Relate and found. *v2c* is the bridge ranking frozen before the evaluation; *v2d* adds a filter on generic bridges (the most frequent 1% of the vocabulary), a post hoc amendment the agents adopted by a rule committed before their runs.
+**Words used.** A *lead* is a path A, B, C: two literatures that rarely meet (A, C) and a concept that links them (the *bridge*, B). *Named Cypher* is a query kept as a file in [`queries/`](queries/) and called by name. A *concordance* is a concept that 3 or 4 literatures all share. *Replayed* means a sentence's paths, counts, years and cited works were queried again in Relate and found. *v2c* is the bridge ranking frozen before the evaluation; *v2d* adds a filter on generic bridges (the most frequent 1% of the vocabulary), a post hoc amendment the agents adopted by a rule committed before their runs.
 
 | Proof | What we measured |
 |---|---|
 | **Swanson, replayed as of 1985** | Fish oil and Raynaud's disease, the literature frozen at the end of 1985 (Swanson published the link in 1986, the trial followed in 1989). On that snapshot his bridge Blood Viscosity ranks 2nd of all candidates (v2c). In the recorded example on the site, the analyst's first lead is Blood Viscosity. |
 | **Frozen 2015 benchmark** | 70,285 headache and pain papers frozen at the end of 2014: which never-linked pairs of concepts are first printed together in 2015 to 2019? ROC AUC 0.946, against 0.886 for preferential attachment; with 0.04% positives, PR AUC 0.0164 against 0.0073. |
+| **Across 3 and 4 literatures** | Ten questions fixed before the runs, each run once, live: 9 of 10 answered with a concordance across 3 or 4 literatures (the bar set beforehand: 6), 39 of 40 concordance sentences replayed in the graph, none judged contradicted. The failure: our critic struck a sentence over a word ("running through" read as the concept Running). |
 | **Where it fails** | Three held-out Swanson cases: median recall at 10 of 0.182, above raw counts (0.091), below the 0.25 bar we set before the test. Said here, in the [report](eval/results/REPORT.md) and in [docs/evaluation.md](docs/evaluation.md). |
 
 Every decimal figure in this README appears in a committed result or measurement file, and CI fails if one does not ([`scripts/check-numbers.ts`](scripts/check-numbers.ts) lists the files; integer counts are checked by hand).
@@ -93,7 +94,7 @@ flowchart TB
   Q([Your question]) --> P[Planner: picks 2 to 4 literatures and a cutoff year]
   P --> R[Researcher: fetches the works from OpenAlex, from your tab]
   R --> G[(Relate store, WASM, in a worker)]
-  G -->|named Cypher: closed-discovery-v2d, edge-evidence| A[Analyst: ranks and picks the bridges]
+  G -->|named Cypher: closed-discovery-v2d, edge-evidence| A[Analyst: ranks bridges and concordances, picks]
   A --> W[Writer: two sentences per lead, citing paths and works]
   W --> C[Critic: replays every sentence]
   C -->|path-replay, edge-evidence, terms-in-text| G
@@ -118,6 +119,7 @@ The 3D view draws one dot per fetched work in the ink of its literature, lights 
 - On Swanson's four cases, as of each cutoff, 3 live runs each (12 runs): a published bridge is among the leads in 8 of 12 runs with the LLM analyst and in 9 of 12 when the leads are simply the top-ranked bridges. The LLM's choice does not beat the ranking; it is kept because it reads the question (the ranking does not), and the page shows what the ranking put first next to its picks. With v2c the analyst had 7 of 12.
 - 12 stress questions (medicine, engineering, environment, computing, a bare topic, French, not science, two unrelated fields): 9 answered, 2 declined, 1 failed (the planner named a single literature for "What could make lithium-ion batteries safer?"), 53 of 54 sentences replayed. These are the questions we debugged on, not held out.
 - A pair needs a bridge with at least 3 works on each side, or the run says the fields share too little; it declined none of these questions, so pairs that share only a word (blockchain and quantum gravity) still get leads.
+- Across 3 and 4 literatures ([protocol](docs/specs/2026-12-10-multi-literature-protocol.md), committed before the runs; [results](eval/results/multi-literature.json), `node scripts/multi-literature.ts`): ten questions run once each, 9 of 10 succeed under the rule fixed beforehand (at least 6), 99 of 101 sentences replayed, 39 of 40 concordance sentences. A concordance is ranked by the named query `concordance` (each literature must share the concept, not only the strongest two) and every concordance sentence is replayed by `concordance-replay`.
 - The critic's meaning check ([protocol](docs/specs/2026-12-10-meaning-check-protocol.md), [results](eval/results/meaning-check.json)): on the 12 stress questions, 28 of 54 sentences supported, 26 not addressed, 0 contradicted. Two independent passes agree on 0.796 of the verdicts, under the 0.80 we required before letting a verdict strike a sentence, so the verdicts are shown and strike nothing.
 - The three examples on the site were recorded once each with v2d and the meaning check (2026-12-10) and kept as they came.
 
@@ -129,6 +131,7 @@ The 3D view draws one dot per fetched work in the ink of its literature, lights 
 | **Node** (`@relate/relate`): the stores of the Swanson cases and the benchmark | [`pipeline/store.ts`](pipeline/store.ts), [`eval/relate-check.ts`](eval/relate-check.ts) | CI: `pipeline/cli.ts store`, `bin/unlinked.js swanson` |
 | **CLI and read-only MCP**: `relate serve --mcp --read-only`, exposing `get_schema` and `read_cypher` only | [`mcp/smoke.ts`](mcp/smoke.ts), [`.mcp.json`](.mcp.json) (after `node bin/unlinked.js store`, about 1 s per case), [docs/mcp.md](docs/mcp.md) | CI: `npm run mcp:smoke` on the CLI pinned to 1.6.0 with its checksum |
 | **Named Cypher, one file per query**, the same text in the three runtimes and the agents' only tools: no agent writes Cypher | [`queries/`](queries/), loaded by `deps.queryText(name)` in [`core/agents.ts`](core/agents.ts) | each query shown on the page with its parameters, row count and time |
+| **Concordances**: one concept shared by 3 or 4 literatures, ranked and replayed in Cypher | [`concordance.cypher`](queries/concordance.cypher), [`concordance-replay.cypher`](queries/concordance-replay.cypher), [`core/multi-snapshot.ts`](core/multi-snapshot.ts) | `core/concordance.test.ts` (query and TypeScript agree), [`eval/results/multi-literature.json`](eval/results/multi-literature.json) |
 | **Time machine as a Cypher filter** on dated `years` lists: one store, every year, no copies | [`closed-discovery.cypher`](queries/closed-discovery.cypher) | Swanson replays as of each cutoff |
 | **Link-prediction metrics in Cypher** with `COUNT {}` (Relate has no GDS) | [`eval/queries/features.cypher`](eval/queries/features.cypher) | `npm run eval`: equal to TypeScript on 200 test pairs |
 | **Vector + full-text hybrid** fused by reciprocal rank in one `CALL () { ... UNION ALL ... }` statement | [`hybrid-evidence.cypher`](queries/hybrid-evidence.cypher) | run by the CLI (`query <case> hybrid-evidence`) and the `/app/` page |
