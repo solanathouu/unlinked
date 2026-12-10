@@ -214,8 +214,9 @@ function term(c, x, y, w, h, lines, t, t0, o = {}) {
 function build() {
   const f = 'fish';
   const enter = ev(f, 'enter'), typed = ev(f, 'type_end'), pdone = ev(f, 'planner_done'), q1 = ev(f, 'first_query');
-  const lead = ev(f, 'click_lead3'), answer = ev(f, 'answer'), cy = ev(f, 'show_cypher');
+  const lead = ev(f, 'click_lead'), answer = ev(f, 'answer'), cy = ev(f, 'show_cypher');
   const runSec = Math.round(answer - enter); // Enter to the answer, in the take
+  const lc = TAKE[f].events.find((e) => e.name === 'click_lead');
   const L = 'live', lType = ev(L, 'type_start'), lEnter = ev(L, 'enter'), lAna = ev(L, 'analyst_on'), lWri = ev(L, 'writer_on');
   const lAns = ev(L, 'answer'), lStop = ev(L, 'stop');
   const dcClick = ev('dc', 'click_dc'), dcAns = ev('dc', 'answer');
@@ -240,7 +241,7 @@ function build() {
   };
   const B = bar;
   SHOTS = [
-    // 1. Flash-forward: the camera flies to the lit path of lead 3 (the real click, camera flyTo in the page)
+    // 1. Flash-forward: the camera flies along the lit path of the lead the film opens later
     // (frame-by-frame flight from capture mode, window.__fly, take "fly": 150 frames at 1/60 s)
     { a: 0, b: B(2), take: 'fly', src: mono([[0, 0], [B(2), TAKE.fly.ts[TAKE.fly.ts.length - 1]]]),
       cam: camPath([[0, 930, 560, 1150], [B(2), 930, 560, 1050, E.lin]]), punch: false },
@@ -263,10 +264,10 @@ function build() {
     // 7. Writer and critic: 6 of 6 sentences hold; the answer arrives (wide)
     { a: B(7), b: B(8), take: f, src: mono([[B(7), q1 + 3.6], [B(8), answer + .9]]),
       cam: camPath([[B(7), 170, 880, 560], [B(7) + 1.0, 170, 930, 540, E.cInOut], [B(7) + 1.35, 960, 540, 1920, E.spring], [B(8), 960, 540, 1880, E.lin]]) },
-    // 8. The answer column: the camera glides down the three leads to lead 3
+    // 8. The answer column: the camera glides down the three leads, then onto the one that gets clicked
     { a: B(8), b: B(10), take: f, src: mono([[B(8), answer + .9], [B(10) - .1, lead - .9], [B(10), lead - .75]]),
-      cam: camPath([[B(8), 1690, 330, 760], [B(9), 1690, 640, 760, E.cInOut], [B(10), 1600, 760, 1100, E.cInOut]]) },
-    // 9. Click on lead 3: the page's camera flies to its path (1x)
+      cam: camPath([[B(8), 1690, 330, 760], [B(9), 1690, 640, 760, E.cInOut], [B(10), Math.min(1370, lc.x), clamp(lc.y, 310, 770), 1100, E.cInOut]]) },
+    // 9. The click on that lead: the page's camera flies to its path (1x)
     { a: B(10), b: B(11), take: f, src: mono([[B(10), lead - .75], [B(11), lead + 1.15]]),
       cam: camPath([[B(10), 1100, 560, 1650], [B(11), 980, 520, 1250, E.cInOut]]) },
     // 10. Show the Cypher: ramp to the click, then the query itself, close

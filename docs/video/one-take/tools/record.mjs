@@ -103,11 +103,13 @@ if (take === "fish") {
   await until(on(4), 40000); mark("critic_on");
   await until(`document.querySelectorAll('.lead').length > 0`, 40000); mark("answer");
   await sleep(5000);
-  await click("click_lead3", `[...document.querySelectorAll('.lead')][2].querySelector('h3')`);
+  // the lead to open: LEAD=<bridge name> (default the first lead)
+  const li = await ev(`(() => { const ls = [...document.querySelectorAll('.lead')]; const i = ls.findIndex((l) => l.querySelector('h3')?.textContent.toLowerCase().includes(${JSON.stringify((process.env.LEAD || "").toLowerCase())})); return i < 0 ? 0 : i; })()`);
+  await click("click_lead", `[...document.querySelectorAll('.lead')][${li}].querySelector('h3')`);
   await sleep(6000);
-  await click("show_cypher", `[...document.querySelectorAll('.lead')][2].querySelector('.cybtn')`);
+  await click("show_cypher", `[...document.querySelectorAll('.lead')][${li}].querySelector('.cybtn')`);
   await sleep(600);
-  await ev(`(() => { const a = document.getElementById('answer'), pre = [...document.querySelectorAll('.lead')][2].querySelector('pre'); return __scroll(a, pre.getBoundingClientRect().top - a.getBoundingClientRect().top + a.scrollTop - 330, 1500); })()`);
+  await ev(`(() => { const a = document.getElementById('answer'), pre = [...document.querySelectorAll('.lead')][${li}].querySelector('pre'); return __scroll(a, pre.getBoundingClientRect().top - a.getBoundingClientRect().top + a.scrollTop - 330, 1500); })()`);
   await sleep(5000);
   mark("to_proof");
   await ev(`__scroll(null, document.getElementById('proof').offsetTop + 10, 2400)`);
