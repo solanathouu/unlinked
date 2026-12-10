@@ -91,7 +91,7 @@ export type Engine = {
   focus(pathId: string | null): void;
   hover(pathId: string | null): void;
   pathCypher(lead: Lead): Promise<string>;
-  key: { get(): string | null; set(anthropic: string, openalex: string): void; forget(): void; mode(): string };
+  key: { get(): string | null; openalex(): string | null; set(anthropic: string, openalex: string): void; forget(): void; mode(): string };
   warm(): void;
   litName(i: number): string;
   pending: string | null;
@@ -273,6 +273,7 @@ export function createEngine(o: { canvas: HTMLCanvasElement; overlay: HTMLElemen
 
   const key = {
     get: () => localStorage.getItem(KEY) || null,
+    openalex: () => localStorage.getItem(OA_KEY) || null,
     set(anthropic: string, openalex: string) { if (anthropic.trim()) localStorage.setItem(KEY, anthropic.trim()); if (openalex.trim()) localStorage.setItem(OA_KEY, openalex.trim()); },
     forget() { localStorage.removeItem(KEY); localStorage.removeItem(OA_KEY); },
     mode: () => (localStorage.getItem(KEY) ? "Your key is set: questions run live, from this tab." : "No key: the examples replay recorded runs; two topics joined by \"and\" run live. With your key: ask anything."),

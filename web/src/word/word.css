@@ -126,10 +126,10 @@ main { position: relative; }
 .spread { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 40%); grid-template-areas: "line fig" "proof fig" "others fig" "acts fig"; grid-template-rows: auto auto auto 1fr; column-gap: 64px; margin-top: 30px; }
 .line { grid-area: line; margin: 0; font-size: 26px; font-weight: 500; letter-spacing: -.015em; line-height: 1.26; max-width: 30em; }
 .line .b { color: var(--signal); }
-.proof { grid-area: proof; list-style: none; margin: 22px 0 0; padding: 0; max-width: 64ch; }
-.proof li { padding: 12px 0 12px; border-top: 1px solid var(--rule); }
+ol.proof { grid-area: proof; list-style: none; margin: 22px 0 0; padding: 0; max-width: 64ch; }
+ol.proof li { padding: 12px 0 12px; border-top: 1px solid var(--rule); }
 .st { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--ink-2); }
-.proof li.struck .st { text-decoration: line-through; text-decoration-color: oklch(0.55 0.17 28); color: var(--ink-3); }
+ol.proof li.struck .st { text-decoration: line-through; text-decoration-color: oklch(0.55 0.17 28); color: var(--ink-3); }
 .vd { margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 12.5px; }
 .rp { color: var(--ink); font-weight: 500; }
 .rp::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); margin-right: 7px; vertical-align: 1px; }
@@ -285,7 +285,7 @@ main { position: relative; }
   /* judge fix: the other bridges come right after the answer's line, never under the fold with five leads */
   .spread { grid-template-areas: "line fig" "others fig" "proof fig" "acts fig"; }
   .others { margin-top: 18px; }
-  .proof { margin-top: 18px; }
+  ol.proof { margin-top: 18px; }
 }
 .aq .src { color: var(--ink-3); margin-left: 10px; font-size: .86em; white-space: nowrap; }
 @media (max-width: 760px) { .aq .src { display: block; margin: 2px 0 0; white-space: normal; } }
@@ -309,7 +309,7 @@ main { position: relative; }
 .counts span { color: var(--ink-2); }
 .others { margin-top: 16px; }
 .acts { margin-top: 18px; }
-.proof { margin-top: 18px; }
+ol.proof { margin-top: 18px; }
 .fig { align-self: start; margin-top: -6px; }
 #slot-fig { height: clamp(380px, calc(100svh - 330px), 660px); }
 /* in the answer the gap reads in the sentence: the graph keeps its picture */
@@ -329,3 +329,5 @@ body[data-phase="answer"] .lbl.gap { opacity: 0 !important; }
 .hint.nudge { color: var(--signal); font-weight: 500; animation: nudge .5s cubic-bezier(.36, .07, .19, .97); }
 @keyframes nudge { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
 @media (prefers-reduced-motion: reduce) { .hint.nudge { animation: none; } }
+.msg a, .keydlg .fine a { color: var(--signal); }
+.msg [data-oakey] { color: var(--signal); text-decoration: underline; text-underline-offset: 3px; font-size: inherit; }

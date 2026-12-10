@@ -175,6 +175,11 @@ function renderMsg() {
   el.hidden = !m;
   el.textContent = m?.text ?? "";
   el.classList.toggle("err", m?.kind === "error");
+  // OpenAlex's keyless allowance spent: where to get a free key, and the field to paste it in
+  if (m && /^OpenAlex limits/.test(m.text)) {
+    el.insertAdjacentHTML("beforeend", ` <a href="https://openalex.org/settings/api-key" target="_blank" rel="noopener">Get a free OpenAlex key</a> <button type="button" class="quiet" data-oakey>Add it here</button>`);
+    el.querySelector("[data-oakey]")!.addEventListener("click", () => openKeys(true));
+  }
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -419,9 +424,15 @@ $("sheet").addEventListener("click", (ev) => {
 // ---------------------------------------------------------------------------------------------------------
 // Your key: small, out of the way.
 const dlg = $<HTMLDialogElement>("keydlg");
-function keyLabel() { $("keybtn").textContent = engine.key.get() ? "Key set" : "Your key"; $("mode").textContent = engine.key.mode(); }
+/** The header says which keys are set: an Anthropic key and an OpenAlex key do different things. */
+function keyLabel() {
+  const a = !!engine.key.get(), o = !!engine.key.openalex();
+  $("keybtn").textContent = a && o ? "Keys set" : a ? "Anthropic key set" : o ? "OpenAlex key set" : "Your keys";
+  $("mode").textContent = engine.key.mode() + (o ? " Your OpenAlex key is set." : " No OpenAlex key: a few live runs a day per connection.");
+}
+function openKeys(openalex = false) { keyLabel(); dlg.showModal(); if (openalex) $<HTMLInputElement>("oakey").focus(); }
 keyLabel();
-$("keybtn").addEventListener("click", () => { keyLabel(); dlg.showModal(); });
+$("keybtn").addEventListener("click", () => openKeys());
 dlg.addEventListener("close", () => {
   const k = $<HTMLInputElement>("key"), oa = $<HTMLInputElement>("oakey");
   if (dlg.returnValue === "save") engine.key.set(k.value, oa.value);
