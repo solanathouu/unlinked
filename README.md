@@ -221,14 +221,14 @@ scripts/    record-trace.ts, stress-agents.ts, check-numbers.ts
 ## Reproduce
 
 ```bash
-git clone https://github.com/solanathouu/unlinked && cd unlinked && npm ci --onnxruntime-node-install=skip
+git clone --depth 1 https://github.com/solanathouu/unlinked && cd unlinked && npm ci --onnxruntime-node-install=skip
 npm test && npm run check:numbers
 npm run swanson && npm run mcp:smoke
 npm run eval -- verify
 npm run dev
 ```
 
-`--onnxruntime-node-install=skip` (as in CI) stops onnxruntime-node, used only by `npm run build:embeddings`, from downloading CUDA binaries on Linux, whose URL answered 301 on 2026-12-09; nothing above needs them. `npm run mcp:smoke` needs the Relate CLI (step 4 of Try it). `npm test` includes the keyless replay of the three recorded runs. `npm run eval` reruns everything from the local OpenAlex cache (about 9 min); the cache (`data/raw/`) is not committed, so in a fresh clone it first refetches the benchmark corpora from OpenAlex (`OPENALEX_API_KEY` in `.env`), while `npm run eval -- verify` needs neither; `npm run build:data` refetches from OpenAlex with `OPENALEX_API_KEY` in `.env`. With `ANTHROPIC_API_KEY` in `.env`, `node scripts/record-trace.ts <slug> "<question>"` records a new run and `node scripts/stress-agents.ts` runs the stress questions. CI ([ci.yml](.github/workflows/ci.yml)) runs the tests, the typecheck, this number check, the stores, the replay, the MCP smoke test and `eval -- verify` on every push.
+`--depth 1` skips the history (earlier cuts of the demo video): about half the download. `--onnxruntime-node-install=skip` (as in CI) stops onnxruntime-node, used only by `npm run build:embeddings`, from downloading CUDA binaries on Linux, whose URL answered 301 on 2026-12-09; nothing above needs them. `npm run mcp:smoke` needs the Relate CLI (step 4 of Try it). `npm test` includes the keyless replay of the three recorded runs. `npm run eval` reruns everything from the local OpenAlex cache (about 9 min); the cache (`data/raw/`) is not committed, so in a fresh clone it first refetches the benchmark corpora from OpenAlex (`OPENALEX_API_KEY` in `.env`), while `npm run eval -- verify` needs neither; `npm run build:data` refetches from OpenAlex with `OPENALEX_API_KEY` in `.env`. With `ANTHROPIC_API_KEY` in `.env`, `node scripts/record-trace.ts <slug> "<question>"` records a new run and `node scripts/stress-agents.ts` runs the stress questions. CI ([ci.yml](.github/workflows/ci.yml)) runs the tests, the typecheck, this number check, the stores, the replay, the MCP smoke test and `eval -- verify` on every push.
 
 **Costs, as recorded.** OpenAlex, complete bridge literatures: 0.091 USD (fish oil), 0.085 (migraine), 0.326 (somatomedin, inflated by retries counted as billed), 0.0321 (estrogen) (`replay.json`, `b_step_cost_usd`). Claude, gate G4 measurement: 0.0305 USD for 10 briefs. Images: kie.ai, ledger in [`docs/design/kie-ledger.md`](docs/design/kie-ledger.md).
 

@@ -75,6 +75,7 @@ function swanson(c: CaseDef) {
   const m = manifest(c.id);
   console.log(`\n== ${c.title} (${c.role} case): the literature up to 31 Dec ${year}, store ${path} (${kind})`);
   console.log(`A = ${c.a.name} (${dfA} works), C = ${c.c.name} (${dfC} works). Closed discovery, method ${r.frozen.name}: ${v.closed.candidates} candidate bridges B (mechanism-like MeSH terms in >= 2 works with A and >= 2 with C).`);
+  console.log(`(This is the case's full snapshot, every work of A and C up to the cutoff; the agents on the site read a random sample of at most 1,000 works per literature, so their counts are smaller.)`);
   console.log(`Top 10 bridges B. P(B|A) = n_ab / works of A, P(B|C) = n_bc / works of C, with 95% Wilson intervals:`);
   for (const t of v.closed.top10) {
     const tag = t.bridge ? `  <- Swanson: ${t.bridge}` : t.secondary ? `  <- later work: ${t.secondary}` : "";
