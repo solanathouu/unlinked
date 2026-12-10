@@ -86,7 +86,7 @@ Who it is for: R&D scouting (which mechanism links my field to an application no
 
 ## What's next
 
-- Measure the agents on more than Swanson's four cases: a question set with known later discoveries, graph agents against vector retrieval alone, scored on supported claims; and make the analyst at least as good as the plain ranking.
+- Measure the agents on more than Swanson's four cases: a question set with known later discoveries, graph agents against vector retrieval alone, scored on supported claims; and make the analyst reliably better than the plain ranking (7 against 6 of 12 on the shipped code, a gap within the day's data drift).
 - More held-out Swanson cases.
 - Use the vector similarity that beats us on the hard set as a feature, under a new pre-registered protocol.
 

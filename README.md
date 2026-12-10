@@ -50,6 +50,8 @@ in 1984, such as "Beneficial effect of fish oil on blood viscosity in peripheral
 plus 9 works for Blood Viscosity and Raynaud Disease, first in 1965.
 ```
 
+Counts in an answer are counted in the sample the agents fetched for the question (1,000 works per literature without an OpenAlex key); the counts in [Evaluation](#evaluation) are on each case's full committed snapshot, which is why Blood Viscosity has 9 works with Raynaud here and 38 there. Both sentences are "not addressed" by the critic's meaning check: a lead is a hypothesis no single source states, so its own sources rarely address it; the check exists to catch a sentence its sources contradict.
+
 ## Why
 
 In 1986 Don Swanson noticed that papers on Raynaud's disease reported high blood viscosity and platelet aggregation, while separate papers on fish oil reported that it lowers both. The two literatures never cited each other; a double-blind trial followed in 1989 (DiGiacomo, Kremer and Shah, Am J Med). That is the A, B, C model of literature-based discovery: A and C never meet, but share bridges B.
@@ -253,7 +255,7 @@ What each step needs (the Relate CLI for `mcp:smoke`, keys for recording runs) a
 - Without an OpenAlex key, a visitor gets a few live questions a day per connection, on a sample of 1,000 works per literature.
 - Terms are MeSH descriptors, OpenAlex keywords and title phrases, not full text; a new co-mention can be an indexing change.
 - On a keyword graph (questions outside medicine), the critic's concept check covers MeSH terms only; paths, counts, years and cited works are still replayed.
-- The planner can pick literatures a human would not; the answer shows which ones it used. The analyst's choice is an LLM judgment and can skip a top-ranked bridge. Pairs that share only a word (blockchain and quantum gravity: "chains", "ghosts") still get leads.
+- The planner can pick literatures a human would not; the answer shows which ones it used. The analyst's choice is an LLM judgment and can skip a top-ranked bridge. Pairs that share only a word (blockchain and quantum gravity, shipped run: "quantum computing", "complexity", "ghosts") still get leads.
 
 ## AI tools used
 
