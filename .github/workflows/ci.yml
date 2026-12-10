@@ -16,6 +16,8 @@ jobs:
       # from a URL that started answering 301 on 2026-12-09; nothing here needs them.
       - run: npm ci --onnxruntime-node-install=skip
       - run: npx tsc --noEmit -p .
+      - name: Strict typecheck of the site (web/)
+        run: npx tsc --noEmit -p web
       - run: npm test
       - run: npm run check:numbers
       - name: Build the Relate stores from the committed snapshots (no key)

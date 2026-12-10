@@ -87,10 +87,12 @@ function at(obj: unknown, path: string): unknown {
   return path.split(".").reduce<unknown>((o, k) => (o == null ? undefined : (o as Record<string, unknown>)[k]), obj);
 }
 
-const sources = SOURCES.map((f) => {
-  if (!existsSync(ROOT + f)) throw new Error(`source file missing: ${f}`);
-  return { file: f, text: readFileSync(ROOT + f, "utf8") };
-});
+// docs/design/ is left out of the GitHub tarball (.gitattributes export-ignore): from an archive its files are
+// skipped and said so; a figure found only there then fails. Any other missing source is an error.
+const OPTIONAL = (f: string) => f.startsWith("docs/design/");
+const skipped = SOURCES.filter((f) => !existsSync(ROOT + f));
+for (const f of skipped) if (!OPTIONAL(f)) throw new Error(`source file missing: ${f}`);
+const sources = SOURCES.filter((f) => !skipped.includes(f)).map((f) => ({ file: f, text: readFileSync(ROOT + f, "utf8") }));
 
 const failures: string[] = [];
 const derivedOk = new Set<string>();
@@ -128,4 +130,4 @@ if (failures.length) {
   console.error(`check:numbers FAILED: ${failures.length} problem(s), ${checked} figures checked`);
   process.exit(1);
 }
-console.log(`check:numbers OK: ${checked} figures in ${TARGETS.join(", ")} found in ${SOURCES.length} source files (${DERIVED.length} rounded from a named JSON path); no em or en dash`);
+console.log(`check:numbers OK: ${checked} figures in ${TARGETS.join(", ")} found in ${sources.length} source files (${DERIVED.length} rounded from a named JSON path); no em or en dash${skipped.length ? ` (not in this copy, skipped: ${skipped.join(", ")})` : ""}`);

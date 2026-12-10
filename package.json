@@ -26,7 +26,7 @@
     "swanson": "node pipeline/cli.ts swanson",
     "eval": "node eval/run.ts",
     "test": "node --test \"pipeline/**/*.test.ts\" \"core/**/*.test.ts\" \"eval/**/*.test.ts\"",
-    "typecheck": "tsc --noEmit -p .",
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p web",
     "dev": "vite web",
     "build:web": "vite build web",
     "preview": "vite preview web",
@@ -43,9 +43,6 @@
     "@huggingface/transformers": "4.3.2",
     "@relate/relate-wasm": "1.6.0",
     "@types/node": "26.6.11",
-    "graphology": "0.26.0",
-    "graphology-layout-forceatlas2": "0.10.1",
-    "sigma": "4.0.6",
     "three": "0.187.0",
     "typescript": "7.0.2",
     "vite": "8.4.2"
