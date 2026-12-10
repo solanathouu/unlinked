@@ -5,7 +5,7 @@
 // Step 1: style frames only (window.still(name)); step 2 adds render(t) on the voice-over timeline.
 import * as THREE from "three";
 import { GraphModel, type PathGeo } from "../../../../web/src/graph3d/model.ts";
-import { dotSize, inkOf, type V3 } from "../../../../web/src/graph3d/layout.ts";
+import { dotSize, hash, inkOf, type V3 } from "../../../../web/src/graph3d/layout.ts";
 
 const W = 1920, H = 1080, SS = 2; // supersampled GL buffer, downscaled into the 2D output canvas
 const BG = new THREE.Color(0xf7f8fa);
@@ -145,9 +145,9 @@ async function card(src: string, w: number, crop?: [number, number, number, numb
 
 // ---------- overlay: captions (the exact script text), drawn on the output canvas ----------
 function caption(text: string) {
-  o2.save(); o2.font = FONT(30, 500); o2.letterSpacing = "-0.3px"; o2.textAlign = "center"; o2.textBaseline = "alphabetic";
+  o2.save(); o2.font = FONT(34, 500); o2.letterSpacing = "-0.3px"; o2.textAlign = "center"; o2.textBaseline = "alphabetic";
   o2.lineJoin = "round"; o2.lineWidth = 10; o2.strokeStyle = "rgba(247,248,250,0.92)"; o2.strokeText(text, W / 2, H - 64);
-  o2.fillStyle = INK2; o2.fillText(text, W / 2, H - 64); o2.restore();
+  o2.fillStyle = INK; o2.fillText(text, W / 2, H - 60); o2.restore();
 }
 
 // ---------- shots ----------
@@ -409,11 +409,11 @@ async function seg2(t: number) {
     place(live.card, P_card.pos.clone().addScaledVector(fwd0, d0), false); live.card.userData.lookAt = P_card.pos.clone();
   }
   // ---- paths: the lit one draws itself, the two others arrive faint
-  tube1.geometry.setDrawRange(0, Math.floor(tubeCount * seg(t, 24.5, 25.9, E.cOut) / 3) * 3);
+  tube1.geometry.setDrawRange(0, Math.floor(tubeCount * seg(t, 23.6, 25.4, E.cOut) / 3) * 3);
   const others = [...pathObjs.entries()].filter(([id]) => id !== L1.path.pathId);
   others.forEach(([id, m], i) => { const k = seg(t, 25.0 + i * 0.45, 25.6 + i * 0.45, E.cOut) * (1 - seg(t, 28.0, 28.8)); (m.material as any).opacity = 0.2 * k; });
   scene.traverse((o: any) => { if (o.userData.faintOf) o.visible = t > 25.2 && t < 28.6; });
-  const node1 = [...scene.children].find((o: any) => o.isMesh && o.geometry?.type === "SphereGeometry" && !o.userData.faintOf && o.position.distanceTo(B) < 1e-6) as any;
+  const node1 = [...g85.children].find((o: any) => o.isMesh && o.geometry?.type === "SphereGeometry" && !o.userData.faintOf && o.position.distanceTo(B) < 1e-6) as any;
   if (node1) { node1.visible = t > 25.7; const k = E.qOut(cl((t - 25.7) / 0.35)); node1.scale.setScalar(0.4 + 0.6 * k); }
 
   // ---- the word, typed on the drop, standing on its node
@@ -430,15 +430,15 @@ async function seg2(t: number) {
   o2.globalAlpha = 1; o2.fillStyle = "#f7f8fa"; o2.fillRect(0, 0, W, H); o2.drawImage(glc, 0, 0, W, H);
 
   // ---- overlay: query names as the analyst runs them (the trace's 10 queries), then the titles of the works
-  const qk = seg(t, 24.6, 26.6, (x) => x);
-  if (t > 24.5 && t < 28.2) {
+  const qk = seg(t, 23.9, 26.4, (x) => x);
+  if (t > 23.8 && t < 28.2) {
     const shown = Math.min(queries.length, Math.floor(qk * queries.length) + 1);
     o2.save(); o2.textBaseline = "alphabetic";
     for (let i = Math.max(0, shown - 4); i < shown; i++) {
-      const q = queries[i], age = shown - 1 - i, y = 132 + (3 - age) * 0 + age * -0 + (i - Math.max(0, shown - 4)) * 40;
+      const q = queries[i], age = shown - 1 - i, y = 132 + (i - Math.max(0, shown - 4)) * 46;
       o2.globalAlpha = (1 - age * 0.24) * (1 - seg(t, 27.6, 28.2));
-      o2.font = "500 24px Menlo, ui-monospace, monospace"; o2.fillStyle = i === 0 ? SIGNAL : INK; o2.fillText(q.name, 120, y);
-      o2.font = FONT(22, 500); o2.fillStyle = INK3; o2.fillText(`${q.n} rows    ${q.ms} ms`, 470, y);
+      o2.font = "500 28px Menlo, ui-monospace, monospace"; o2.fillStyle = i === 0 ? SIGNAL : INK; o2.fillText(q.name, 120, y);
+      o2.font = FONT(26, 500); o2.fillStyle = INK2; o2.fillText(`${q.n} rows    ${q.ms} ms`, 520, y);
     }
     o2.restore();
   }
@@ -455,13 +455,13 @@ async function seg2(t: number) {
       const tt = titles.get(w.id)!; const ttl = tt.title.length > 52 ? tt.title.slice(0, 50).replace(/\s+\S*$/, "") + "..." : tt.title;
       o2.save(); o2.globalAlpha = seg(t, 26.3 + i * 0.12, 26.7 + i * 0.12) * (1 - seg(t, 28.0, 28.5));
       o2.strokeStyle = "rgba(34,37,46,0.35)"; o2.lineWidth = 1.2; o2.beginPath(); o2.moveTo(s2[0] + 6, s2[1] - 2); o2.lineTo(s2[0] + 22, s2[1] - 2); o2.stroke();
-      nameTag(s2[0] + 28, s2[1] + 6, `${tt.year}  ${ttl}`, null, { size: 22, color: INK2 }); o2.restore();
+      nameTag(s2[0] + 28, s2[1] + 6, `${tt.year}  ${ttl}`, null, { size: 26, color: INK2 }); o2.restore();
     });
   }
   // ---- the bridge written with its papers, flowing along the path
   if (t > 29.3 && t < 34.0) {
     const pts = pathScreen(L1), line = evTitles(L1).map((x) => `${x.year}  ${x.title.replace(/\.$/, "")}`).join("      ");
-    textAlong(pts, line, `500 20px Switzer`, SIGNAL, 40 - (t - 29.3) * 70, 12, b ? [b[0], b[1], 22] : undefined, seg(t, 29.3, 29.9) * (1 - seg(t, 33.4, 33.9)));
+    textAlong(pts, line, `500 23px Switzer`, SIGNAL, 40 - (t - 29.3) * 70, 12, b ? [b[0], b[1], 22] : undefined, seg(t, 29.3, 29.9) * (1 - seg(t, 33.4, 33.9)));
     const k = seg(t, 30.0, 30.5) * (1 - seg(t, 33.4, 33.9));
     o2.save(); o2.globalAlpha = k;
     if (b) nameTag(b[0], b[1] - 64, "11 works, from 1965 to 1985", null, { size: 30, color: INK2, align: "center" });
@@ -504,6 +504,7 @@ async function v3Frame(t: number) {
 async function screen(t: number, alpha = 1) { const f = await v3Frame(t); o2.save(); o2.globalAlpha = alpha; o2.drawImage(f, 0, 0, W, H); o2.restore(); }
 
 // the 1985 graph as one group; the three-literature graph as another, laid out by the site's code from its trace
+const gapLine = scene.children.find((o: any) => o.isLine)!;
 const g85 = new THREE.Group(); for (const o of [...scene.children]) g85.add(o); scene.add(g85);
 const g3 = new THREE.Group(); g3.visible = false; scene.add(g3);
 const model3 = new GraphModel();
@@ -543,29 +544,84 @@ function words(x: number, y: number, txt: string, size: number, color: string, o
 }
 const typed = (txt: string, t: number, t0: number, cps: number) => txt.slice(0, Math.max(0, Math.min(txt.length, Math.floor((t - t0) * cps))));
 
+const shots: Record<string, HTMLImageElement> = {};
+async function shot(name: string, cx: number, cy: number, w: number, alpha = 1) {
+  const im = shots[name] ??= await img(`/docs/video/motion-v4/ui/${name}.png`); const s2 = im.width / 1920, h = w * 9 / 16;
+  o2.save(); o2.globalAlpha = alpha; o2.drawImage(im, (cx - w / 2) * s2, (cy - h / 2) * s2, w * s2, h * s2, 0, 0, W, H); o2.restore();
+  return (x: number, y: number) => [(x - (cx - w / 2)) * (W / w), (y - (cy - h / 2)) * (W / w)] as [number, number];
+}
+type Cam2 = [number, number, number, number]; // t, cx, cy, w
+const cam2 = (keys: Cam2[], t: number) => { if (t <= keys[0][0]) return keys[0].slice(1) as number[]; for (let i = 1; i < keys.length; i++) if (t <= keys[i][0]) { const k = E.cInOut((t - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0])); const [, a, b, c] = keys[i - 1], [, d, e, f] = keys[i]; return [lerp(a, d, k), lerp(b, e, k), Math.exp(lerp(Math.log(c), Math.log(f), k))]; } return keys[keys.length - 1].slice(1) as number[]; };
+
+// 0:37.2 to 0:40.4: "Show more", the camera glides down the real sheet to the query log
+async function segMore(t: number) {
+  const [cx, cy, w] = cam2([[37.2, 960, 540, 1920], [39.0, 960, 2420, 1920], [40.4, 960, 2470, 1920]], t);
+  o2.fillStyle = "#f7f8fa"; o2.fillRect(0, 0, W, H);
+  await shot("answer-1985-more", cx, cy, w);
+}
+// 0:56.4 to 1:06.4: the critic's verdicts on the real three-literature page, read where the voice names them
+async function segVerdict(t: number) {
+  const [cx, cy, w] = cam2([[56.4, 960, 540, 1920], [58.2, 960, 540, 1920], [59.6, 440, 740, 1000], [62.9, 440, 760, 960], [64.6, 640, 620, 1500], [66.4, 700, 600, 1600]], t);
+  o2.fillStyle = "#f7f8fa"; o2.fillRect(0, 0, W, H);
+  const at = await shot("answer-3lit", cx, cy, w);
+  const mark1 = (x0: number, x1: number, y: number, k: number, col: string) => { if (k <= 0) return; const [a, b] = at(x0 - 8, y - 14), [c, d] = at(x1 + 8, y + 14);
+    o2.save(); o2.globalAlpha = k; o2.strokeStyle = col; o2.lineWidth = 3; o2.beginPath(); o2.roundRect(a, b, (c - a) * E.cOut(k), d - b, 8); o2.stroke(); o2.restore(); };
+  mark1(219, 321, 828, seg(t, 60.3, 60.8), SIGNAL);       // "Sources support it", on "Here: supported"
+  mark1(219, 362, 714, seg(t, 62.2, 62.7), INK);          // "Sources do not address it", on "Here: not addressed"
+  if (t > 65.9) await screen(t, seg(t, 65.9, 66.4));
+}
 // ---- 0:00 to 0:13.4: two literatures that never cite each other, then the question
 const Q = "As of 1985, could fish oil help people with Raynaud's syndrome?";
 const P_ray: Pose = { pos: rayMid.clone().addScaledVector(across, -2.2).addScaledVector(side, 2.6).add(new THREE.Vector3(0, 0.3, 0)), look: rayMid.clone().addScaledVector(across, 1.5).add(new THREE.Vector3(0, -0.2, 0)), fov: 46, focus: 3.2, ap: 0.07 };
 const P_gap: Pose = { pos: C0.clone().addScaledVector(side, 23).add(new THREE.Vector3(0, 5.5, 0)), look: C0.clone().add(new THREE.Vector3(0, -0.8, 0)), fov: 38, focus: 23, ap: 0.05 };
 const P_q: Pose = { ...P_gap, pos: P_gap.pos.clone().addScaledVector(fwd0, 3), focus: 6 };
+const rayWorks = [...model.works.values()].filter((w) => w.lits.length === 1 && w.lits[0] === 1);
+const flyStart = rayMid.clone().addScaledVector(across, -3.6).addScaledVector(side, 0.5).add(new THREE.Vector3(0, 0.2, 0));
 async function seg1(t: number) {
-  g85.visible = true; g3.visible = false; faint(0); tube1.visible = false;
+  g85.visible = true; g3.visible = false; faint(0); tube1.visible = false; gapLine.visible = false;
   scene.traverse((o: any) => { if (o.isMesh && o.geometry?.type === "SphereGeometry") o.visible = false; });
-  let pose = t < 4.2 ? { ...P_ray, pos: P_ray.pos.clone().addScaledVector(across, t * 0.18) } : t < 9.4 ? mix({ ...P_ray, pos: P_ray.pos.clone().addScaledVector(across, 4.2 * 0.18) }, P_gap, seg(t, 4.2, 9.4)) : mix(P_gap, P_q, seg(t, 9.4, 11.0));
+  const flyPos = (x: number) => flyStart.clone().addScaledVector(across, x * 0.85);
+  const P_fly = (x: number): Pose => ({ pos: flyPos(x), look: flyPos(x).addScaledVector(across, 5).addScaledVector(side, -0.6).add(new THREE.Vector3(0, -0.15, 0)), fov: 52, focus: 2.4, ap: 0.035 });
+  let pose = t < 4.6 ? P_fly(t) : t < 9.4 ? mix(P_fly(4.6 + (t - 4.6) * 0.3), P_gap, seg(t, 4.6, 9.4)) : mix(P_gap, P_q, seg(t, 9.4, 11.0));
   pose = { ...pose, pos: pose.pos.clone().add(new THREE.Vector3(0, Math.sin(t * 0.5) * 0.06, 0)) };
   setCam(pose); renderer.render(scene, camera);
   o2.globalAlpha = 1; o2.fillStyle = "#f7f8fa"; o2.fillRect(0, 0, W, H); o2.drawImage(glc, 0, 0, W, H);
+  // every dot is a paper: the works the camera passes show their year and title
+  if (t < 5.4) {
+    const view = camera.matrixWorldInverse; const out = 1 - seg(t, 4.6, 5.4);
+    const tags: [number, number, number, string][] = [];
+    for (const w of rayWorks) {
+      if (hash(w.id) % 9 !== 0) continue;
+      const c = v3(w.pos).applyMatrix4(view), z = -c.z; if (z < 0.9 || z > 5.5) continue;
+      const s = toScreen(v3(w.pos)); if (!s || s[0] < 60 || s[0] > W - 560 || s[1] < 110 || s[1] > H - 260) continue;
+      const a = Math.min(cl((5.5 - z) / 1.2), cl((z - 0.9) / 0.6)) * out;
+      if (a > 0.02) { const tt = titles.get(w.id)!; tags.push([s[0], s[1], a, `${tt.year}  ${tt.title.length > 54 ? tt.title.slice(0, 52).replace(/\s+\S*$/, "") + "..." : tt.title}`]); }
+    }
+    tags.sort((p, q) => q[2] - p[2]); const placed: [number, number, number][] = [];
+    o2.save(); o2.font = FONT(25, 500);
+    const widths = tags.map((g) => o2.measureText(g[3]).width + 40); o2.restore();
+    for (const [i, [x, y, a, txt]] of tags.entries()) {
+      const x1 = x + widths[i]; if (x1 > W - 40) continue;
+      if (placed.some(([px, py, px1]) => Math.abs(py - y) < 46 && x < px1 + 30 && x1 > px - 30)) continue; placed.push([x, y, x1]);
+      o2.save(); o2.globalAlpha = a; o2.strokeStyle = "rgba(34,37,46,0.4)"; o2.lineWidth = 1.2; o2.beginPath(); o2.moveTo(x + 6, y - 2); o2.lineTo(x + 20, y - 2); o2.stroke();
+      nameTag(x + 26, y + 7, txt, null, { size: 25, color: INK }); o2.restore();
+    }
+  }
   // 1986: the paper of the story, then the two literatures named and counted, then the empty gap between them
-  const a86 = seg(t, 1.2, 1.9) * (1 - seg(t, 7.6, 8.2));
-  if (a86 > 0) { o2.save(); o2.globalAlpha = a86; nameTag(120, 150, "1986", null, { size: 26, color: INK3 }); nameTag(120, 198, paper86.title, null, { size: 38, color: INK }); nameTag(120, 240, "Don Swanson", null, { size: 24, color: INK3 }); o2.restore(); }
+  const a86 = seg(t, 1.4, 2.0) * (1 - seg(t, 8.2, 8.8));
+  if (a86 > 0) { o2.save(); o2.globalAlpha = a86 * 0.92; o2.fillStyle = "#f7f8fa"; o2.fillRect(0, 812, W, 268); o2.globalAlpha = a86; nameTag(120, 870, "1986   Don Swanson", null, { size: 28, color: INK3 }); nameTag(120, 926, paper86.title, null, { size: 46, color: INK }); o2.restore(); }
   const r = toScreen(v3(model.layout.anchor(1))), f = toScreen(v3(model.layout.anchor(0)));
-  const al = seg(t, 5.2, 6.0);
+  const al = seg(t, 5.4, 6.2);
   o2.save(); o2.globalAlpha = al;
-  if (r) nameTag(r[0], r[1], "Raynaud's syndrome", "1,000 works fetched, up to 1985", { size: 30, align: "center" });
-  if (f) nameTag(f[0], f[1], "Fish oil", "178 works fetched, up to 1985", { size: 30, align: "center" });
+  if (r) nameTag(r[0], r[1], "Raynaud's syndrome", "1,000 works fetched, up to 1985", { size: 36, align: "center" });
+  if (f) nameTag(f[0], f[1], "Fish oil", "178 works fetched, up to 1985", { size: 36, align: "center" });
   const ra = toScreen(rayMid), fa = toScreen(fishMid);
-  if (ra && fa) { const k = seg(t, 6.0, 7.4); const mx = (ra[0] + fa[0]) / 2, my = (ra[1] + fa[1]) / 2;
-    o2.globalAlpha = al * k; nameTag(mx, my - 26, "No work in this sample names both", null, { size: 30, color: INK2, align: "center" }); }
+  if (ra && fa) { const k = seg(t, 7.1, 7.5, E.cOut); const mx = (ra[0] + fa[0]) / 2, my = (ra[1] + fa[1]) / 2;
+    const th = seg(t, 6.2, 7.2, E.cOut), stop = 0.5;
+    o2.globalAlpha = al; o2.strokeStyle = INK2; o2.lineWidth = 2.5; o2.setLineDash([3, 9]); o2.lineCap = "round";
+    o2.beginPath(); o2.moveTo(ra[0], ra[1]); o2.lineTo(lerp(ra[0], fa[0], stop * th - 0.04), lerp(ra[1], fa[1], stop * th - 0.04)); o2.stroke(); o2.setLineDash([]);
+    o2.globalAlpha = al * k; nameTag(mx, my - 40, "0", null, { size: 170, color: INK, align: "center" });
+    nameTag(mx, my + 30, "works in this sample name both, up to 1985", null, { size: 36, color: INK2, align: "center" }); }
   o2.restore();
   if (t > 10.6) await screen(t, seg(t, 10.6, 11.0));
 }
@@ -583,7 +639,8 @@ async function seg3(t: number) {
   o2.globalAlpha = 1; o2.fillStyle = "#f7f8fa"; o2.fillRect(0, 0, W, H); o2.drawImage(glc, 0, 0, W, H);
   const q0 = trace.events.find((e) => e.type === "query:start")!, r0 = trace.events.find((e) => e.type === "query:rows" && e.id === q0.id)!;
   const pattern = (q0.cypher as string).split("\n").find((l) => l.includes("CO_OCCURS]-(b:Term)"))!.trim();
-  const out = seg(t, 42.3, 42.8), inA = seg(t, 40.0, 40.5);
+  const out = seg(t, 41.9, 42.3), inA = seg(t, 40.1, 40.6);
+  if (t < 40.4) await shot("answer-1985-more", 960, 2470, 1920, 1 - seg(t, 40.0, 40.4));
   if (out < 1) {
     o2.save(); o2.globalAlpha = inA * (1 - out); o2.translate(0, 30 * (1 - E.cOut(inA)) - 40 * out);
     const X = 150, Y = 250, Wd = 900;
@@ -605,7 +662,7 @@ async function seg3(t: number) {
   if (a25 > 0) {
     o2.save(); o2.globalAlpha = 0.86 * a25; o2.fillStyle = "#f7f8fa"; o2.fillRect(0, 0, W, H); o2.restore();
     const yA = 520 - 24 * (1 - a25);
-    words(160, yA, "25", 300, INK, { alpha: a25, ls: -0.05 }); words(170, yA + 70, "Cypher queries on the graph: analyst 10, critic 15", 34, INK2, { alpha: a25 });
+    words(160, yA, String(Math.max(1, Math.min(25, Math.floor(seg(t, 42.6, 43.5, (x) => x) * 25)))), 300, INK, { alpha: a25, ls: -0.05 }); words(170, yA + 70, "Cypher queries on the graph: analyst 10, critic 15", 34, INK2, { alpha: a25 });
     const ac = seg(t, 45.3, 45.8, E.cOut) * (1 - seg(t, 47.1, 47.6));
     words(960, yA, "$0.0035", 240, INK, { alpha: ac, ls: -0.05 }); words(970, yA + 70, "the whole run, claude-haiku-5-5", 34, INK2, { alpha: ac });
   }
@@ -650,7 +707,7 @@ async function seg4(t: number) {
     });
     o2.restore();
   }
-  if (t > 56.0) await screen(t, seg(t, 56.0, 56.4));
+  if (t > 56.0) await shot("answer-3lit", 960, 540, 1920, seg(t, 56.0, 56.4));
 }
 
 // ---- 1:23.9 to 1:52.2: not a proof yet; the ranking of 1985; the frozen benchmark; the graph becomes the mark
@@ -684,43 +741,55 @@ async function seg6(t: number) {
   const pose = mix(P_word, far, seg(t, BREAK, BREAK + 6));
   setCam(pose); renderer.render(scene, camera);
   o2.globalAlpha = 1; o2.fillStyle = "#f7f8fa"; o2.fillRect(0, 0, W, H);
-  const gA = 1 - 0.75 * seg(t, 87.0, 88.0) * (1 - seg(t, 104.6, 105.4));
+  const gA = 1 - 0.82 * seg(t, 86.4, 87.2) * (1 - seg(t, 104.6, 105.4));
   if (t < 105.4) { o2.globalAlpha = gA; o2.drawImage(glc, 0, 0, W, H); o2.globalAlpha = 1; }
-  { const z = 1 + 0.012 * Math.max(0, t - 87.6); o2.save(); o2.translate(W / 2, H / 2); o2.scale(z, z); o2.translate(-W / 2, -H / 2);
-  // the ranking as of 1985 (the proof page, from landing.json)
-  const rk = seg(t, 87.6, 88.2) * (1 - seg(t, 94.0, 94.5));
+  const zoom = (t0: number) => { const z = 1 + 0.01 * Math.max(0, t - t0); o2.save(); o2.translate(W / 2, H / 2); o2.scale(z, z); o2.translate(-W / 2, -H / 2); };
+  // the 32 candidate bridges of 1985 in rank order; Swanson's light up at their ranks (landing.json)
+  const rk = seg(t, 86.6, 87.0) * (1 - seg(t, 94.0, 94.5));
   if (rk > 0) {
-    words(160, 250, `Frozen at the end of ${landing.cutoff}: ${landing.candidates} candidate bridges, ranked`, 30, INK3, { alpha: rk });
-    const lines = swanson.map((b) => ({ txt: b.term ?? b.concept, rank: b.rank }));
-    const when = [90.3, 91.4, 92.5];
-    lines.forEach((l, i) => {
-      const a = rk * seg(t, when[i], when[i] + 0.4, E.cOut), y = 420 + i * 150;
-      if (l.rank) { words(160, y, `#${l.rank}`, 120, SIGNAL, { alpha: a, ls: -0.04 }); words(470, y, l.txt, 64, INK, { alpha: a, ls: -0.02 }); }
-      else { words(160, y, "Not in the top 10", 44, INK3, { alpha: a }); words(560, y, l.txt, 44, INK3, { alpha: a }); }
-    });
-    words(160, 880, "Swanson's three bridges, published in 1986", 26, INK3, { alpha: rk * seg(t, 92.8, 93.2) });
-  }
-  o2.restore(); }
-  { const z = 1 + 0.012 * Math.max(0, t - 94.6); o2.save(); o2.translate(W / 2, H / 2); o2.scale(z, z); o2.translate(-W / 2, -H / 2);
-  // the frozen benchmark: one axis, chance to perfect
-  const bk = seg(t, 94.6, 95.2) * (1 - seg(t, 104.4, 104.9));
-  if (bk > 0) {
-    const ax = (v: number) => 260 + (v - 0.5) / 0.5 * 1400;
-    words(160, 250, "A whole field frozen in 2014: 70,285 papers. ROC AUC on the links of 2015 to 2019", 30, INK3, { alpha: bk });
-    for (const [y, row] of [[520, 0], [760, 1]] as const) {
-      const ra = row === 0 ? bk : bk * seg(t, 102.6, 103.1);
-      o2.save(); o2.globalAlpha = ra; o2.strokeStyle = "rgba(34,37,46,0.25)"; o2.lineWidth = 2; o2.beginPath(); o2.moveTo(ax(0.5), y); o2.lineTo(ax(1), y); o2.stroke(); o2.restore();
-      words(ax(0.5), y + 44, "0.5 chance", 22, INK3, { alpha: ra }); words(ax(1), y + 44, "1.0", 22, INK3, { alpha: ra, align: "right" });
-      const [u, o, uName, oName, sub] = row === 0 ? [SB.main, SB.pa, "Unlinked", "Popularity (preferential attachment)", "Main benchmark"] : [SB.hard, SB.cos, "Unlinked", "Vector similarity wins here", "Popularity-matched hard set"];
-      const k1 = row === 0 ? seg(t, 97.4, 98.6, E.cOut) : seg(t, 103.0, 104.0, E.cOut), k2 = row === 0 ? seg(t, 98.2, 99.4, E.cOut) : seg(t, 103.3, 104.3, E.cOut);
-      words(160, y - 70, sub, 26, INK2, { alpha: ra });
-      const dot = (v: number, k: number, c: string, name: string, up: boolean) => { if (k <= 0) return; const x = lerp(ax(0.5), ax(v), k);
-        o2.save(); o2.globalAlpha = ra; o2.fillStyle = c; o2.beginPath(); o2.arc(x, y, 12, 0, 7); o2.fill(); o2.restore();
-        words(x, up ? y - 30 : y + 84, `${name} ${v.toFixed(3)}`, 30, c, { alpha: ra * k, align: "center" }); };
-      dot(o, k2, INK2, oName, false); dot(u, k1, SIGNAL, uName, true);
+    zoom(86.6);
+    words(160, 200, `Frozen at the end of ${landing.cutoff}: the ${landing.candidates} candidate bridges, ranked`, 36, INK2, { alpha: rk });
+    const n = landing.candidates as number, x0 = 160, x1 = 1760, y = 560, step = (x1 - x0) / (n - 1);
+    const lit = new Map<number, { name: string; at: number }>(); swanson.forEach((b, i) => { if (b.rank) lit.set(b.rank, { name: b.term ?? b.concept, at: [90.3, 91.4][i] ?? 92 }); });
+    for (let r = 1; r <= n; r++) {
+      const x = x0 + (r - 1) * step, ap = seg(t, 86.9 + r * 0.04, 87.2 + r * 0.04, E.cOut) * rk, L = lit.get(r);
+      const k = L ? seg(t, L.at, L.at + 0.35, E.cOut) : 0;
+      o2.save(); o2.globalAlpha = ap; o2.fillStyle = k > 0 ? SIGNAL : "rgba(34,37,46,0.35)"; o2.beginPath(); o2.arc(x, y, 8 + 12 * k, 0, 7); o2.fill(); o2.restore();
+      if (r === 1 || r === 10 || r === 20 || r === n) words(x, y + 52, `${r}`, 24, INK3, { alpha: ap, align: "center" });
+      if (L && k > 0) {
+        const up = r === 2, ly = up ? 430 : 760;
+        o2.save(); o2.globalAlpha = k * rk; o2.strokeStyle = SIGNAL; o2.lineWidth = 2; o2.beginPath(); o2.moveTo(x, up ? y - 26 : y + 26); o2.lineTo(x, up ? ly + 20 : ly - 110); o2.stroke(); o2.restore();
+        words(x - 6, ly, `#${r}`, 120, SIGNAL, { alpha: k * rk, ls: -0.04 });
+        words(x + (r < 10 ? 175 : 265), ly, L.name, 56, INK, { alpha: k * rk, ls: -0.02 });
+      }
     }
+    const third = swanson.find((b) => !b.rank);
+    if (third) words(160, 930, `Not in the top 10: ${third.concept}. Swanson's three bridges, published in 1986.`, 30, INK2, { alpha: rk * seg(t, 92.5, 92.9) });
+    o2.restore();
   }
-  o2.restore(); }
+  // the frozen benchmark: the numbers themselves, then their place between chance and perfect
+  const bk = seg(t, 94.6, 95.1) * (1 - seg(t, 104.6, 105.0));
+  if (bk > 0) {
+    zoom(94.6);
+    words(160, 200, "A whole field frozen in 2014: 70,285 papers", 44, INK, { alpha: bk, ls: -0.01 });
+    words(160, 250, "ROC AUC on the links that appeared from 2015 to 2019", 30, INK2, { alpha: bk * seg(t, 95.6, 96.0) });
+    const swap = seg(t, 102.9, 103.4);
+    const ax = (v: number) => 160 + (v - 0.5) / 0.5 * 1600;
+    const ay = 800, axA = bk * seg(t, 96.4, 97.4, E.cOut);
+    o2.save(); o2.globalAlpha = axA; o2.strokeStyle = "rgba(34,37,46,0.3)"; o2.lineWidth = 2; o2.beginPath(); o2.moveTo(ax(0.5), ay); o2.lineTo(lerp(ax(0.5), ax(1), axA), ay); o2.stroke(); o2.restore();
+    words(ax(0.5), ay + 44, "0.5  chance", 24, INK3, { alpha: axA }); words(ax(1), ay + 44, "1.0", 24, INK3, { alpha: axA, align: "right" });
+    for (const [phase, alpha] of [[0, 1 - swap], [1, swap]] as const) {
+      if (alpha <= 0) continue;
+      const [u, o, oName, sub] = phase === 0 ? [SB.main, SB.pa, "Popularity (preferential attachment)", "Main benchmark"] : [SB.hard, SB.cos, "Vector similarity wins here", "Popularity-matched hard set"];
+      const ku = phase === 0 ? seg(t, 99.3, 99.8, E.cOut) : seg(t, 103.2, 103.6, E.cOut), ko = phase === 0 ? seg(t, 100.7, 101.2, E.cOut) : seg(t, 103.5, 103.9, E.cOut);
+      const A = bk * alpha;
+      words(160, 360, sub, 30, INK2, { alpha: A * seg(t, phase ? 103.0 : 97.6, phase ? 103.3 : 98.0) });
+      words(160, 600 - 30 * (1 - ku), u.toFixed(3), 230, SIGNAL, { alpha: A * ku, ls: -0.04 }); words(170, 660, "Unlinked", 36, INK, { alpha: A * ku });
+      words(1000, 600 - 30 * (1 - ko), o.toFixed(3), 230, phase ? INK : INK2, { alpha: A * ko, ls: -0.04 }); words(1010, 660, oName, 36, INK, { alpha: A * ko });
+      for (const [v, k, c] of [[u, ku, SIGNAL], [o, ko, INK]] as const) { if (k <= 0) continue; o2.save(); o2.globalAlpha = A * k; o2.fillStyle = c; o2.beginPath(); o2.arc(lerp(ax(0.5), ax(v), k), ay, 13, 0, 7); o2.fill(); o2.restore(); }
+    }
+    o2.restore();
+  }
   // the end: every work of the 1985 graph flies onto the mark's outline; the name lands on the last hit
   if (t >= 104.6) {
     if (!endDots) {
@@ -731,15 +800,15 @@ async function seg6(t: number) {
         const e = lit === 1 ? onRect(r1.x, r1.y, r1.w, r1.h, r1.r, (i0++) / n0) : onRect(r2.x, r2.y, r2.w, r2.h, r2.r, (i1++) / n1); endDots.push({ s, e, lit }); }
       setCam(pose);
     }
-    const k = seg(t, 105.0, HIT - 0.1);
+    const k = seg(t, 105.0, 108.5);
     for (const [i, d] of endDots.entries()) {
-      const kk = E.cInOut(cl((k * 1.25) - (i % 97) / 97 * 0.25));
+      const kk = E.cInOut(cl((k * 1.15) - (i % 97) / 97 * 0.15));
       const x = lerp(d.s[0], d.e[0], kk), y = lerp(d.s[1], d.e[1], kk);
       o2.fillStyle = d.lit === 1 ? INK : (kk > 0.7 ? SIGNAL : INK); o2.globalAlpha = 1 - seg(t, HIT, HIT + 0.3);
       o2.beginPath(); o2.arc(x, y, 2.2, 0, 7); o2.fill();
     }
     o2.globalAlpha = 1;
-    const a = seg(t, HIT - 0.15, HIT + 0.2, E.cOut);
+    const a = seg(t, HIT - 0.25, HIT + 0.1, E.cOut);
     mark(MK.x, MK.y, MK.k, a);
     o2.save(); o2.globalAlpha = a; o2.textBaseline = "alphabetic";
     words(600, 470, "Unlinked", 150, INK, { w: 600, ls: -0.027, alpha: a });
@@ -752,14 +821,16 @@ async function seg6(t: number) {
 }
 
 async function render(t: number) {
-  clear();
+  clear(); gapLine.visible = true;
   tube1.visible = true; (tube1.material as any).color.copy(SIGNAL_GL); g85.visible = true; g3.visible = false;
   if (t < 11.0) await seg1(t);
   else if (t < 21.0) await screen(t);
   else if (t < 36.6) { scene.traverse((o: any) => { if (o.isMesh && o.geometry?.type === "SphereGeometry") o.visible = !o.userData.faintOf; }); await seg2(t); }
-  else if (t < 40.0) await screen(t);
+  else if (t < 37.2) await screen(t);
+  else if (t < 40.0) await segMore(t);
   else if (t < 47.6) await seg3(t);
   else if (t < 56.4) await seg4(t);
+  else if (t < 66.4) await segVerdict(t);
   else if (t < BREAK) await screen(t);
   else await seg6(t);
   captionAt(t);
