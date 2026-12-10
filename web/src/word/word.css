@@ -299,5 +299,6 @@ main { position: relative; }
   .others { margin-top: 18px; }
   .proof { margin-top: 18px; }
 }
-.aq .src { color: var(--ink-4); margin-left: 10px; font-size: .86em; white-space: nowrap; }
+.aq .src { color: var(--ink-3); margin-left: 10px; font-size: .86em; white-space: nowrap; }
 @media (max-width: 760px) { .aq .src { display: block; margin: 2px 0 0; white-space: normal; } }
+.lbl.brg.struck.islead { background: var(--ink-3); color: var(--bg); }

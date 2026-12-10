@@ -3,7 +3,7 @@
 // redraws the still picture.
 import type { LeadPath, WorkDot } from "../agent/events.ts";
 import { Labels } from "./labels.ts";
-import { dotSize, inkOf, type V3 } from "./layout.ts";
+import { dotSize, inkOf, THEME, type V3 } from "./layout.ts";
 import { bridgeCounts, GraphModel, type GraphView, type PathState } from "./model.ts";
 
 const css = (c: V3, a = 1) => `rgba(${Math.round(c[0] * 255)},${Math.round(c[1] * 255)},${Math.round(c[2] * 255)},${a})`;
@@ -34,7 +34,7 @@ export function makeFlat(canvas: HTMLCanvasElement, overlay: HTMLElement): Graph
     if (canvas.width !== Math.round(W * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalCompositeOperation = "source-over";
-    ctx.fillStyle = "#f3eee2";
+    ctx.fillStyle = THEME.bg !== undefined ? `#${THEME.bg.toString(16).padStart(6, "0")}` : "#f3eee2";
     ctx.fillRect(0, 0, W, H);
     ctx.globalCompositeOperation = "multiply";
     const u = unit();
