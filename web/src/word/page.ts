@@ -142,7 +142,15 @@ const q = $<HTMLTextAreaElement>("q");
 function grow() { q.style.height = "auto"; q.style.height = `${q.scrollHeight}px`; }
 q.addEventListener("input", grow);
 q.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); $<HTMLFormElement>("form").requestSubmit(); } });
-$<HTMLFormElement>("form").addEventListener("submit", (ev) => { ev.preventDefault(); const v = q.value.trim(); if (v) run(v); else q.focus(); });
+$<HTMLFormElement>("form").addEventListener("submit", (ev) => { ev.preventDefault(); const v = q.value.trim(); if (v) run(v); else askFirst(); });
+/** Ask with an empty field: the caret goes to the title and the hint says, in the link blue, what to do. */
+function askFirst() {
+  q.focus();
+  const h = $("hint");
+  h.textContent = "Type a question, or pick an example below";
+  h.classList.remove("nudge"); void h.offsetWidth; h.classList.add("nudge");
+  if (!capture) $("examples").animate([{ opacity: .35 }, { opacity: 1 }], { duration: 900, easing: OUT });
+}
 requestAnimationFrame(grow);
 // with a mouse, the caret waits in the title: the question field is visibly a field
 if (!capture && matchMedia("(pointer: fine)").matches) requestAnimationFrame(() => q.focus({ preventScroll: true }));

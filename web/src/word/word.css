@@ -324,3 +324,8 @@ body[data-phase="answer"] .lbl.gap { opacity: 0 !important; }
   .fig { margin: 18px calc(var(--pad) * -1) 0; }
   #slot-fig { height: 62svh; }
 }
+/* the example in the title reads as an example (grey), never as a question already typed (Nathan, 10/12) */
+#ask textarea::placeholder, #ask textarea:focus::placeholder { color: var(--ink-4); }
+.hint.nudge { color: var(--signal); font-weight: 500; animation: nudge .5s cubic-bezier(.36, .07, .19, .97); }
+@keyframes nudge { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
+@media (prefers-reduced-motion: reduce) { .hint.nudge { animation: none; } }
