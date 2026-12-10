@@ -3,21 +3,23 @@
 // demo runs (scripts/record-trace.ts). Every step is a real tool call, emitted as it happens:
 //   Planner     question -> 2 to 4 literatures (LLM, structured JSON)
 //   Researcher  fetches each literature from OpenAlex, builds one Relate store (core/multi-snapshot.ts)
-//   Analyst     runs closed-discovery for every pair of literatures (named Cypher), then picks the
+//   Analyst     runs closed-discovery for every pair of literatures (named Cypher), and with 3 or 4
+//               literatures the concordance query (one bridge met by 3 or 4 of them), then picks the
 //               bridges that answer the question (LLM, tools: edge_evidence, select_leads; it can only
 //               select bridges the queries returned); evidence of each lead by edge-evidence
-//   Writer      one brief per pair of literatures (core/brief-model.ts, unchanged)
-//   Critic      replays every sentence in the graph (core/brief.ts verifyBrief, unchanged)
+//   Writer      one brief per pair of literatures, and one over the concordances (core/concordance.ts)
+//   Critic      replays every sentence in the graph (core/brief.ts verifyBrief, core/concordance.ts verifyConcordance)
 // Without an LLM (no key, or a failed call) the planner cannot run; the analyst and the writer fall
 // back to their deterministic versions, and the page says so.
 import type Anthropic from "@anthropic-ai/sdk";
-import type { AgentEvent, AgentName, LeadPath, Literature, Trace, WorkDot } from "./agent-events.ts";
+import type { AgentEvent, AgentName, LeadPath, Literature, Spoke, Trace, WorkDot } from "./agent-events.ts";
 import { MULTI, buildMultiSnapshot, multiPlan } from "./multi-snapshot.ts";
 import { LIVE } from "./live-snapshot.ts";
 import { MAX_SENTENCES, briefSchema, buildBriefInput, deterministicBrief, parseBrief, renderPack, verifyBrief, type Brief, type BridgeInput, type BriefPack, type EvidenceWork, type QueryRow, type VerifiedBrief } from "./brief.ts";
 import { BRIEF_MODELS, costUsd } from "./brief-model.ts";
 import { nearSame } from "./near-same.ts";
-import { MEANING_STRIKES, contradictionReason, judgeMeaning, meaningItems, type Meaning } from "./meaning.ts";
+import { MEANING_STRIKES, contradictionReason, judgeMeaning, meaningItems, type Meaning, type MeaningItem } from "./meaning.ts";
+import { CONCORDANCE_SYSTEM, buildConcordancePack, concordanceMeaningItems, concordanceSchema, deterministicConcordance, renderConcordancePack, verifyConcordance, type ConcordancePack, type StarInput } from "./concordance.ts";
 import type { OAWork } from "../pipeline/oa.ts";
 import { shortId } from "../pipeline/oa.ts";
 
@@ -54,6 +56,10 @@ export type Emit = (e: AgentEvent) => void;
 
 const DEFAULT_MODEL = BRIEF_MODELS.haiku;
 const LEADS = { min: 3, max: 5, perPair: 3, perPairCandidates: 10, maxTurns: 6 }; // perPair: the writer has 6 sentences, 2 per lead
+/** Concordances (docs/specs/2026-12-10-multi-literature-protocol.md): at most 2 leads (4 sentences), 10 shown to the analyst. */
+const CONCORDANCE = { minLits: 3, maxLeads: 2, candidates: 10 };
+/** A concordance is offered to the analyst only if every spoke has at least MIN_EVIDENCE works (same protocol). */
+export const strongConcordance = (spokes: { n: number }[]) => spokes.every((s) => s.n >= MIN_EVIDENCE);
 
 // ---------------------------------------------------------------- analyst helpers
 
@@ -64,7 +70,7 @@ export { nearSame } from "./near-same.ts";
 export const PLAN_SYSTEM = `You are the planner of Unlinked, a literature-based discovery engine (Swanson's ABC model) that runs on OpenAlex.
 Given a user question, choose the scientific literatures it is about. Unlinked fetches each literature by searching titles and abstracts; then the analyst, not you, looks for bridge concepts B that co-occur with two literatures that rarely cite each other.
 Rules:
-- The literatures are the fields the question names or clearly implies: its subject and its target. If the question asks whether X can help, affect, cause or relate to Y, plan exactly two literatures, X and Y. Plan 3 or 4 only when the question itself names several fields.
+- The literatures are the fields the question names or clearly implies: its subject and its target. If the question asks whether X can help, affect, cause or relate to Y, plan exactly two literatures, X and Y. Plan 3 or 4 only when the question itself names several fields: when it names 3 or 4 fields, plan exactly those, in the order named.
 - Never add a literature for a mechanism, pathway, molecule, biomarker, process or any intermediate concept that could connect them: finding those bridges is the analyst's job, and naming one here would give the answer away.
 - Each topic is a short search phrase of 1 to 3 words as it would appear in titles and abstracts (for example "fish oil", "Raynaud", "district heating"). No boolean operators, no quotes. Literatures are distinct fields, not synonyms; the first one is the subject.
 - year: if the question asks what was knowable as of a past year ("as of 1985", "in 1985"), that year; otherwise null.
@@ -148,6 +154,25 @@ async function draftAnswer(llm: Anthropic, model: string, pack: BriefPack): Prom
   if (res.stop_reason === "refusal" || res.stop_reason === "max_tokens") return { brief: null, cost, model: res.model };
   try { return { brief: parseBrief(textOf(res)).brief, cost, model: res.model }; } catch { return { brief: null, cost, model: res.model }; }
 }
+
+async function draftConcordance(llm: Anthropic, model: string, pack: ConcordancePack): Promise<{ brief: Brief | null; cost: number; model: string }> {
+  const res = await llm.messages.create({
+    model, max_tokens: 4000, system: CONCORDANCE_SYSTEM,
+    messages: [{ role: "user", content: renderConcordancePack(pack) }],
+    output_config: { format: { type: "json_schema", schema: concordanceSchema(pack) } },
+  } as any) as any;
+  const cost = usageCost(res);
+  if (res.stop_reason === "refusal" || res.stop_reason === "max_tokens") return { brief: null, cost, model: res.model };
+  try { return { brief: parseBrief(textOf(res)).brief, cost, model: res.model }; } catch { return { brief: null, cost, model: res.model }; }
+}
+
+/** A concordance offered to the analyst: k is its index in that list. */
+type Conc = { k: number; b: string; name: string; score: number; spokes: Spoke[] };
+/** A lead the analyst picked: a pairwise bridge (pair index), or a concordance (conc index, pair -1). */
+type LeadPick = { pair: number; b: string; why: string; conc?: number };
+type Draft =
+  | { kind: "pair"; pack: BriefPack; brief: Brief; ids: Record<string, string> }
+  | { kind: "concordance"; pack: ConcordancePack; brief: Brief; ids: Record<string, string> };
 
 /** The plan without an LLM: two topics joined by "and" (or "vs", "with"), an optional "as of <year>". */
 export function keylessPlan(question: string, currentYear: number): Plan {
@@ -272,30 +297,69 @@ export async function runAgents(question: string, deps: AgentDeps, emit: Emit): 
     pairs.push({ k: pairs.length, from: a.lit, to: c.lit, a: { id: a.id, name: a.name }, c: { id: c.id, name: c.name }, rows });
     check();
   }
-  if (pairs.every((p) => p.rows.length === 0)) throw new Error("No bridge concept links these literatures in the sample: try other words or a broader question.");
+  // Concordances: one bridge met by 3 or 4 literatures, each spoke with at least MIN_EVIDENCE works.
+  let concs: Conc[] = [];
+  let concNotice: string | null = null;
+  if (concepts.length >= CONCORDANCE.minLits) {
+    status("analyst", `Concepts shared by ${concepts.length === 3 ? "all three" : "three or four"} literatures`);
+    const all = await aq("concordance", { lits: concepts.map((k) => k.id), year, min_lits: CONCORDANCE.minLits });
+    const rows = all.map((r): Conc => ({
+      k: 0, b: String(r.b), name: String(r.name), score: Number(r.score),
+      spokes: concepts.flatMap((k) => {
+        const i = (r.lits as string[]).indexOf(k.id);
+        return i < 0 ? [] : [{ lit: k.lit, term: { id: k.id, name: k.name }, n: Number(r.n[i]), first_year: Number(r.first_year[i]) }];
+      }),
+    })).filter((r) => !concepts.some((k) => nearSame(r.name, k.name)));
+    concs = rows.filter((r) => strongConcordance(r.spokes)).map((r, k) => ({ ...r, k }));
+    if (concs.length) status("analyst", `${concs.length} concept${concs.length === 1 ? "" : "s"} met by ${CONCORDANCE.minLits} or more literatures with at least ${MIN_EVIDENCE} works each`);
+    else {
+      concNotice = `No concept met ${CONCORDANCE.minLits} of these literatures with at least ${MIN_EVIDENCE} works each in the sample, so every lead joins two of them.`;
+      status("analyst", concNotice);
+    }
+  }
+  if (pairs.every((p) => p.rows.length === 0) && !concs.length) throw new Error("No bridge concept links these literatures in the sample: try other words or a broader question.");
   // Minimum evidence (same protocol, Part B): a pair is kept only if one of its bridges has >= 3 works on each side.
   const strong = (p: { rows: QueryRow[] }) => strongPair(p.rows);
-  if (!pairs.some(strong)) throw new Error(`No bridge in the sample has at least ${MIN_EVIDENCE} works on each side: these fields share too little here to answer. Try other words or a broader question.`);
+  if (!pairs.some(strong) && !concs.length) throw new Error(`No bridge in the sample has at least ${MIN_EVIDENCE} works on each side: these fields share too little here to answer. Try other words or a broader question.`);
   for (const p of pairs) if (p.rows.length && !strong(p)) { status("analyst", `${lits[p.from].label} and ${lits[p.to].label} set aside: no bridge with ${MIN_EVIDENCE} works on each side`); p.rows = []; }
 
-  type Pick = { pair: number; b: string; why: string };
-  let picks: Pick[] | null = null;
+  let picks: LeadPick[] | null = null;
   if (deps.llm) {
     status("analyst", "Choosing the bridges that answer the question");
-    const r = await pickLeads(deps.llm, model, question, year, lits, pairs, aq).catch(() => null);
+    const r = await pickLeads(deps.llm, model, question, year, lits, pairs, aq, concs).catch(() => null);
     if (r) { spent += r.cost; picks = r.picks; }
   }
   if (!picks) {
-    // Deterministic analyst: the best-scored bridges, alternating between pairs.
-    const queues = pairs.map((p) => p.rows.slice(0, pairs.length === 1 ? LEADS.perPair : 2).map((row) => ({ pair: p.k, b: String(row.b), why: "top score for this pair" })));
-    picks = [];
-    for (let round = 0; picks.length < 4 && queues.some((q) => q.length); round++) for (const q of queues) if (q.length && picks.length < 4) picks.push(q.shift()!);
+    // Deterministic analyst: the top concordances, then the best-scored bridges, alternating between pairs.
+    picks = concs.slice(0, CONCORDANCE.maxLeads).map((c) => ({ pair: -1, conc: c.k, b: c.b, why: "top concordance" }));
+    const centres = new Set(picks.map((x) => x.b));
+    const queues = pairs.map((p) => p.rows.filter((row) => !centres.has(String(row.b))).slice(0, pairs.length === 1 ? LEADS.perPair : 2).map((row) => ({ pair: p.k, b: String(row.b), why: "top score for this pair" })));
+    const cap = Math.min(LEADS.max, picks.length + 4);
+    for (let round = 0; picks.length < cap && queues.some((q) => q.length); round++) for (const q of queues) if (q.length && picks.length < cap) picks.push(q.shift()!);
   }
+  // concordances first; a bridge already shown as a concordance's centre is not repeated as a pair
+  const centres = new Set(picks.filter((x) => x.conc !== undefined).map((x) => x.b));
+  picks = picks.filter((x) => x.conc !== undefined || !centres.has(x.b)).sort((x, y) => Number(y.conc !== undefined) - Number(x.conc !== undefined));
 
   // Evidence of each lead (two edge-evidence queries), then the 3D path.
   const toWork = (r: QueryRow): EvidenceWork => ({ id: r.id, year: Number(r.year), title: r.title, sentence: r.sentence ?? null });
-  const leads: { pick: Pick; row: QueryRow; ab: EvidenceWork[]; bc: EvidenceWork[]; path: LeadPath }[] = [];
+  const leads: { pick: LeadPick; row: QueryRow; ab: EvidenceWork[]; bc: EvidenceWork[]; path: LeadPath }[] = [];
+  const stars: { pick: LeadPick; conc: Conc; works: EvidenceWork[][]; path: LeadPath }[] = [];
   for (const pick of picks) {
+    if (pick.conc !== undefined) {
+      const c = concs[pick.conc];
+      const works: EvidenceWork[][] = [];
+      for (const sp of c.spokes) works.push((await aq("edge-evidence", { from: sp.term.id, to: c.b, year })).map(toWork));
+      const [s0, s1] = c.spokes;
+      const path: LeadPath = {
+        pathId: `K${stars.length + 1}`, kind: "concordance", spokes: c.spokes,
+        from: s0.lit, to: s1.lit, a: s0.term, c: s1.term, bridge: { id: c.b, name: c.name }, n_ab: s0.n, n_bc: s1.n,
+        works: works.flat().map((w) => w.id),
+      };
+      stars.push({ pick, conc: c, works, path });
+      emit({ type: "path:highlight", path });
+      continue;
+    }
     const p = pairs[pick.pair];
     const row = p.rows.find((x) => x.b === pick.b)!;
     const ab = (await aq("edge-evidence", { from: p.a.id, to: pick.b, year })).map(toWork);
@@ -307,13 +371,36 @@ export async function runAgents(question: string, deps: AgentDeps, emit: Emit): 
     leads.push({ pick, row, ab, bc, path });
     emit({ type: "path:highlight", path });
   }
-  const np = new Set(picks.map((x) => x.pair)).size;
-  done("analyst", `${qn} Cypher ${qn === 1 ? "query" : "queries"}; ${leads.length} ${leads.length === 1 ? "lead" : "leads"} across ${np} ${np === 1 ? "pair" : "pairs"} of literatures`);
+  const np = new Set(leads.map((x) => x.pick.pair)).size;
+  done("analyst", `${qn} Cypher ${qn === 1 ? "query" : "queries"}; ${stars.length ? `${stars.length} ${stars.length === 1 ? "concordance" : "concordances"} (one concept, ${stars.map((x) => x.conc.spokes.length).join(" and ")} literatures) and ` : ""}${leads.length} ${leads.length === 1 ? "lead" : "leads"} across ${np} ${np === 1 ? "pair" : "pairs"} of literatures`);
   check();
 
   // 4. Writer: one brief per pair that has leads.
   start("writer");
-  const drafts: { pack: BriefPack; brief: Brief; ids: Record<string, string> }[] = [];
+  const drafts: Draft[] = [];
+  if (stars.length) {
+    status("writer", `Writing on the concept${stars.length === 1 ? "" : "s"} shared by ${stars.length === 1 ? `${stars[0].conc.spokes.length} literatures` : "several literatures"}`);
+    const inputs: StarInput[] = [];
+    for (const st of stars) {
+      const ids = st.conc.spokes.map((sp) => sp.term.id);
+      const rep = await aq("concordance-replay", { b: st.conc.b, lits: ids, year });
+      inputs.push({ b: { id: st.conc.b, name: st.conc.name }, spokes: st.conc.spokes.map((sp, i) => {
+        const r = rep.find((x) => x.lit === sp.term.id)!;
+        return { lit: sp.lit, term: sp.term, df: Number(r.df), n: Number(r.n), first_year: Number(r.first_year), works: st.works[i] };
+      }) });
+    }
+    const pack = buildConcordancePack({ id: "live-multi", title: `Question: ${question} Literatures: ${concepts.map((k) => k.name).join(", ")}`, lits: concepts.map((k) => ({ id: k.id, name: k.name })) }, year, inputs);
+    const ids: Record<string, string> = {};
+    pack.stars.forEach((s, i) => { ids[s.id] = stars[i].path.pathId; });
+    let brief: Brief | null = null, used: string | null = null, c = 0;
+    if (deps.llm) {
+      const d = await draftConcordance(deps.llm, model, pack).catch(() => null);
+      if (d) { c = d.cost; spent += c; brief = d.brief; used = d.model; }
+    }
+    brief ??= deterministicConcordance(pack);
+    drafts.push({ kind: "concordance", pack, brief, ids });
+    emit({ type: "draft:concordance", pack, brief, pathIds: ids, model: used, costUsd: Math.round(c * 1e5) / 1e5 });
+  }
   for (const p of pairs) {
     const mine = leads.filter((l) => l.pick.pair === p.k);
     if (!mine.length) continue;
@@ -336,7 +423,7 @@ export async function runAgents(question: string, deps: AgentDeps, emit: Emit): 
       if (d) { c = d.cost; spent += c; brief = d.brief; used = d.model; }
     }
     brief ??= deterministicBrief(pack);
-    drafts.push({ pack, brief, ids });
+    drafts.push({ kind: "pair", pack, brief, ids });
     emit({ type: "draft", pair: p.k, from: p.from, to: p.to, pack, brief, pathIds: ids, model: used, costUsd: Math.round(c * 1e5) / 1e5 });
   }
   done("writer", `${drafts.reduce((s, d) => s + d.brief.sentences.length, 0)} sentences, each citing its paths`);
@@ -347,23 +434,40 @@ export async function runAgents(question: string, deps: AgentDeps, emit: Emit): 
   spent += crit.cost;
 
   // 6. Answer
-  emitAnswer(crit.checked, leads.map((l) => l.path), emit, spent,
+  const notices = [
     !deps.llm ? "No Anthropic key: deterministic analyst and template sentences."
-      : plan.premise ? `The question asserts a claim; Unlinked does not test claims. It answered the open question "${plan.premise}": the leads show which concepts the two literatures share in a sample, and co-mention is not evidence of cause or effect.` : null);
+      : plan.premise ? `The question asserts a claim; Unlinked does not test claims. It answered the open question "${plan.premise}": the leads show which concepts the ${lits.length === 2 ? "two literatures" : "literatures"} share in a sample, and co-mention is not evidence of cause or effect.` : null,
+    concNotice,
+  ].filter((x): x is string => !!x);
+  emitAnswer(crit.checked, [...stars.map((s) => s.path), ...leads.map((l) => l.path)], emit, spent, notices.length ? notices.join(" ") : null);
 }
 
 /** The LLM analyst: reads the ranked bridges of every pair and selects the leads, with a tool to read evidence titles. */
 async function pickLeads(llm: Anthropic, model: string, question: string, year: number, lits: Literature[], pairs: { k: number; from: number; to: number; a: { id: string; name: string }; c: { id: string; name: string }; rows: QueryRow[] }[],
-  aq: (name: string, params: Record<string, unknown>) => Promise<QueryRow[]>): Promise<{ picks: { pair: number; b: string; why: string }[]; cost: number } | null> {
-  const table = pairs.map((p) => [
+  aq: (name: string, params: Record<string, unknown>) => Promise<QueryRow[]>, concs: Conc[] = []): Promise<{ picks: LeadPick[]; cost: number } | null> {
+  // With concordances the analyst also sees them, first, and selects 1 or 2 (protocol of 2026-12-10); without, the
+  // prompt and the tools are exactly those of two-literature runs.
+  const shownConcs = concs.slice(0, CONCORDANCE.candidates);
+  const concTable = shownConcs.length ? [
+    `Concordances (one concept B co-mentioned with 3 or more of the literatures, each in at least ${MIN_EVIDENCE} works), ranked by literatures met then score:`,
+    ...shownConcs.map((c, i) => `  C${i + 1}. ${c.name} (id ${c.b}): ${c.spokes.map((sp) => `${lits[sp.lit].label} ${sp.n} works`).join(", ")}; meets ${c.spokes.length} of ${lits.length}; score ${c.score.toPrecision(3)}`),
+    "",
+  ] : [];
+  const table = [...concTable, ...pairs.map((p) => [
     `Pair ${p.k}: ${lits[p.from].label} (${p.a.name}, id ${p.a.id}) and ${lits[p.to].label} (${p.c.name}, id ${p.c.id})`,
     ...(p.rows.length ? p.rows.slice(0, LEADS.perPairCandidates).map((r, i) => `  ${i + 1}. ${r.name} (id ${r.b}): ${r.n_ab} works with A, ${r.n_bc} with C, score ${Number(r.score).toPrecision(3)}`) : ["  no bridge"]),
-  ].join("\n")).join("\n");
+  ].join("\n"))].join("\n");
   const tools = [
     { name: "edge_evidence", description: "Titles and years of the works that co-mention two concepts (ids) in the graph.", input_schema: { type: "object", properties: { from: { type: "string" }, to: { type: "string" } }, required: ["from", "to"] } },
     { name: "select_leads", description: `Select ${LEADS.min} to ${LEADS.max} bridges, by pair number and bridge id, that best answer the question. Only bridges listed for that pair are accepted.`, input_schema: { type: "object", properties: { leads: { type: "array", items: { type: "object", properties: { pair: { type: "integer" }, bridge_id: { type: "string" }, why: { type: "string" } }, required: ["pair", "bridge_id", "why"] } } }, required: ["leads"] } },
   ];
-  const system = `You are the graph analyst of Unlinked. The question: "${question}". For each pair of literatures, the closed-discovery query returned the bridge concepts B ranked by score (B co-occurs with both literatures). Pick the bridges that best answer the question. The rank is the measured closed-discovery score: follow it, skipping only bridges that are generic words, measurements or settings (temperature, pressure, time, cooling) rather than specific mechanisms, methods or materials. Prefer pairs that include the first literature (the subject of the question). At most ${LEADS.perPair} leads per pair; 3 or 4 leads in all are best. You may read evidence titles with edge_evidence (at most 4 calls), then call select_leads once.`;
+  if (shownConcs.length) {
+    const sel = tools[1] as any;
+    sel.description = `Select ${LEADS.min} to ${LEADS.max} leads that best answer the question: 1 or 2 concordances (kind "concordance", bridge_id; pair is ignored), then bridges by pair number and bridge id (kind "pair"). Only listed bridges are accepted.`;
+    sel.input_schema.properties.leads.items.properties.kind = { type: "string", enum: ["concordance", "pair"] };
+    sel.input_schema.properties.leads.items.required = ["kind", "pair", "bridge_id", "why"];
+  }
+  const system = `You are the graph analyst of Unlinked. The question: "${question}". For each pair of literatures, the closed-discovery query returned the bridge concepts B ranked by score (B co-occurs with both literatures). Pick the bridges that best answer the question. The rank is the measured closed-discovery score: follow it, skipping only bridges that are generic words, measurements or settings (temperature, pressure, time, cooling) rather than specific mechanisms, methods or materials. Prefer pairs that include the first literature (the subject of the question). At most ${LEADS.perPair} leads per pair; 3 or 4 leads in all are best. You may read evidence titles with edge_evidence (at most 4 calls), then call select_leads once.${shownConcs.length ? ` The question names ${lits.length} literatures, and the concordance query found concepts shared by 3 or more of them (listed first): one concept that several literatures share answers such a question best. Select 1 or 2 concordances (kind "concordance"), following their rank with the same exceptions, then complete with pairwise bridges (kind "pair") other than the concordances you selected, ${LEADS.max} leads in all at most.` : ""}`;
   const messages: any[] = [{ role: "user", content: table }];
   let cost = 0;
   for (let turn = 0; turn < LEADS.maxTurns; turn++) {
@@ -378,17 +482,25 @@ async function pickLeads(llm: Anthropic, model: string, question: string, year: 
         const rows = await aq("edge-evidence", { from: u.input.from, to: u.input.to, year });
         results.push({ type: "tool_result", tool_use_id: u.id, content: rows.slice(0, 6).map((r) => `${r.year}: ${r.title}`).join("\n") || "no work" });
       } else if (u.name === "select_leads") {
-        const picks: { pair: number; b: string; why: string }[] = [];
+        const picks: LeadPick[] = [];
         const errors: string[] = [];
         for (const l of u.input.leads ?? []) {
+          if (shownConcs.length && l.kind === "concordance") {
+            const c = shownConcs.find((x) => x.b === l.bridge_id);
+            if (!c) { errors.push(`no concordance ${l.bridge_id}`); continue; }
+            if (picks.filter((x) => x.conc !== undefined).length >= CONCORDANCE.maxLeads || picks.some((x) => x.conc === c.k)) continue;
+            picks.push({ pair: -1, conc: c.k, b: c.b, why: String(l.why ?? "") });
+            continue;
+          }
           const p = pairs[l.pair];
           if (!p || !p.rows.some((r) => r.b === l.bridge_id)) { errors.push(`pair ${l.pair} has no bridge ${l.bridge_id}`); continue; }
           if (picks.filter((x) => x.pair === l.pair).length >= LEADS.perPair) continue;
           if (!picks.some((x) => x.pair === l.pair && x.b === l.bridge_id)) picks.push({ pair: l.pair, b: l.bridge_id, why: String(l.why ?? "") });
         }
-        const need = Math.min(LEADS.min, pairs.reduce((n, p) => n + Math.min(LEADS.perPair, p.rows.length), 0));
-        if (picks.length >= need && !errors.length) return { picks: picks.slice(0, LEADS.max), cost };
-        results.push({ type: "tool_result", tool_use_id: u.id, is_error: true, content: errors.length ? errors.join("; ") : `select at least ${need} leads, at most ${LEADS.perPair} per pair` });
+        const need = Math.min(LEADS.min, pairs.reduce((n, p) => n + Math.min(LEADS.perPair, p.rows.length), 0) + Math.min(CONCORDANCE.maxLeads, shownConcs.length));
+        const concOk = !shownConcs.length || picks.some((x) => x.conc !== undefined);
+        if (picks.length >= need && concOk && !errors.length) return { picks: picks.slice(0, LEADS.max), cost };
+        results.push({ type: "tool_result", tool_use_id: u.id, is_error: true, content: errors.length ? errors.join("; ") : !concOk ? "select 1 or 2 concordances (kind \"concordance\") first" : `select at least ${need} leads, at most ${LEADS.perPair} per pair` });
       }
     }
     messages.push({ role: "user", content: results });
@@ -398,14 +510,13 @@ async function pickLeads(llm: Anthropic, model: string, question: string, year: 
 
 /** Replays every draft sentence in the graph, then (with a key) judges its meaning against its own sources,
  *  and emits per sentence a claim:meaning event (when judged) and a claim:verified or claim:struck event. */
-async function critique(question: string, drafts: { pack: BriefPack; brief: Brief; ids: Record<string, string> }[], runQuery: (name: string, params: Record<string, unknown>) => Promise<QueryRow[]>, emit: Emit, llm: Anthropic | null, model: string): Promise<{ checked: CheckedClaims; cost: number }> {
-  const verified: VerifiedBrief[] = [];
-  for (const d of drafts) verified.push(await verifyBrief(d.brief, d.pack, runQuery));
+async function critique(question: string, drafts: Draft[], runQuery: (name: string, params: Record<string, unknown>) => Promise<QueryRow[]>, emit: Emit, llm: Anthropic | null, model: string): Promise<{ checked: CheckedClaims; cost: number }> {
+  const verified = await verifyDrafts(drafts, runQuery);
   let meanings: (Meaning | null)[] = [];
   let cost = 0;
   if (llm) {
     emit({ type: "agent:status", agent: "critic", text: "Reading each sentence against its own sources" });
-    const r = await judgeMeaning(llm, model, question, meaningItems(drafts.map((d, k) => ({ pack: d.pack, sentences: verified[k].sentences })))).catch(() => null);
+    const r = await judgeMeaning(llm, model, question, draftMeaningItems(drafts, verified)).catch(() => null);
     if (r) { meanings = r.verdicts; cost = r.cost; }
   }
   const checked = combineClaims(drafts, verified, meanings);
@@ -415,6 +526,24 @@ async function critique(question: string, drafts: { pack: BriefPack; brief: Brie
   const contra = all.filter((s) => s.meaning?.verdict === "contradicted").length;
   emit({ type: "agent:done", agent: "critic", text: `${all.filter((s) => s.status === "verified").length} of ${all.length} sentences hold in the graph; ${all.filter((s) => s.status === "struck").length} struck${judged ? `; meaning read against the sources: ${all.filter((s) => s.meaning?.verdict === "supported").length} supported, ${contra} contradicted` : ""}` });
   return { checked, cost };
+}
+
+/** The mechanical replay of every draft: pairs by verifyBrief, concordances by verifyConcordance. */
+async function verifyDrafts(drafts: Draft[], runQuery: (name: string, params: Record<string, unknown>) => Promise<QueryRow[]>): Promise<VerifiedBrief[]> {
+  const out: VerifiedBrief[] = [];
+  for (const d of drafts) out.push(d.kind === "concordance" ? await verifyConcordance(d.brief, d.pack, runQuery) : await verifyBrief(d.brief, d.pack, runQuery));
+  return out;
+}
+
+/** Meaning-check items of every sentence, indexed in answer order. */
+function draftMeaningItems(drafts: Draft[], verified: VerifiedBrief[]): MeaningItem[] {
+  const items: MeaningItem[] = [];
+  drafts.forEach((d, k) => {
+    const sentences = verified[k].sentences;
+    if (d.kind === "concordance") items.push(...concordanceMeaningItems(d.pack, sentences, items.length));
+    else items.push(...meaningItems([{ pack: d.pack, sentences }]).map((it) => ({ ...it, index: it.index + items.length })));
+  });
+  return items;
 }
 
 /** The mechanical verdicts and the meaning verdicts (by global sentence index) into claim events and answer sentences. */
@@ -452,7 +581,7 @@ export async function replayAgents(trace: Trace, rows: { nodes: Record<string, u
   const maxGap = opts.maxGapMs ?? 1400;
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   let loaded: Promise<void> | null = null;
-  const drafts: { pack: BriefPack; brief: Brief; ids: Record<string, string> }[] = [];
+  const drafts: Draft[] = [];
   let live: CheckedClaims | null = null;
   let paths: LeadPath[] = [];
   // Meaning verdicts need an LLM: a replay shows the recorded ones (the mechanical checks are re-run live).
@@ -481,7 +610,8 @@ export async function replayAgents(trace: Trace, rows: { nodes: Record<string, u
       }
       case "query:rows": break; // replaced by the live rows above
       case "path:highlight": paths.push(e.path); emit(e); break;
-      case "draft": drafts.push({ pack: e.pack, brief: e.brief, ids: e.pathIds }); emit(e); break;
+      case "draft": drafts.push({ kind: "pair", pack: e.pack, brief: e.brief, ids: e.pathIds }); emit(e); break;
+      case "draft:concordance": drafts.push({ kind: "concordance", pack: e.pack, brief: e.brief, ids: e.pathIds }); emit(e); break;
       case "claim:meaning": case "claim:verified": case "claim:struck": {
         // the first event of a sentence emits all of that sentence's live events (meaning, then the verdict)
         live ??= await liveClaims(drafts, deps.runQuery, recordedMeaning);
@@ -502,8 +632,6 @@ export async function replayAgents(trace: Trace, rows: { nodes: Record<string, u
 
 type CheckedClaims = { claims: AgentEvent[]; sentences: { text: string; pathIds: string[]; status: "verified" | "struck"; reasons: string[]; meaning?: Meaning }[] };
 
-async function liveClaims(drafts: { pack: BriefPack; brief: Brief; ids: Record<string, string> }[], runQuery: (name: string, params: Record<string, unknown>) => Promise<QueryRow[]>, meanings: (Meaning | undefined)[]): Promise<CheckedClaims> {
-  const verified: VerifiedBrief[] = [];
-  for (const d of drafts) verified.push(await verifyBrief(d.brief, d.pack, runQuery));
-  return combineClaims(drafts, verified, meanings);
+async function liveClaims(drafts: Draft[], runQuery: (name: string, params: Record<string, unknown>) => Promise<QueryRow[]>, meanings: (Meaning | undefined)[]): Promise<CheckedClaims> {
+  return combineClaims(drafts, await verifyDrafts(drafts, runQuery), meanings);
 }

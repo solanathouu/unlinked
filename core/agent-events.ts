@@ -4,6 +4,7 @@
 // Relate queries are executed again on the replayed store, so the numbers on screen are real.
 
 import type { Brief, BriefPack } from "./brief.ts";
+import type { ConcordancePack } from "./concordance.ts";
 import type { Meaning, MeaningVerdict } from "./meaning.ts";
 
 export type AgentName = "planner" | "researcher" | "analyst" | "critic" | "writer";
@@ -21,9 +22,24 @@ export type Literature = {
 
 export type WorkDot = { id: string; year: number; title: string };
 
+/** One literature a concordance meets (docs/specs/2026-12-10-multi-literature-protocol.md). */
+export type Spoke = {
+  /** Literature index (its colour). */
+  lit: number;
+  /** The controlled term that stands for the literature. */
+  term: { id: string; name: string };
+  /** Works co-mentioning the literature and the bridge, up to the cutoff year, and the first of them. */
+  n: number;
+  first_year: number;
+};
+
 export type LeadPath = {
-  /** P1, P2... as cited by the writer. */
+  /** L1, L2... for a pair, K1, K2... for a concordance, as cited by the answer's sentences. */
   pathId: string;
+  /** "concordance": one bridge met by 3 or 4 literatures, listed in `spokes`; the pair fields below then hold
+   *  its first two spokes (a real part of it, for a page that only draws pairs). Absent on pairs. */
+  kind?: "pair" | "concordance";
+  spokes?: Spoke[];
   /** Literature indexes of the two ends. */
   from: number;
   to: number;
@@ -51,6 +67,9 @@ export type AgentEvent =
   | { type: "path:highlight"; path: LeadPath }
   /** The writer's draft over one pair of literatures (the critic replays it; replay mode re-verifies it live). */
   | { type: "draft"; pair: number; from: number; to: number; pack: BriefPack; brief: Brief; pathIds: Record<string, string>; model: string | null; costUsd: number }
+  /** The writer's draft over the concordances (3 or 4 literatures); replay re-verifies it live, like the pairs' drafts.
+   *  Its sentences come first in the answer. */
+  | { type: "draft:concordance"; pack: ConcordancePack; brief: Brief; pathIds: Record<string, string>; model: string | null; costUsd: number }
   /** The critic's meaning check of sentence `index` against its own sources (LLM, recorded; docs/specs/2026-12-10-meaning-check-protocol.md).
    *  Emitted just before that sentence's claim:verified or claim:struck. Replays show the recorded verdict. */
   | { type: "claim:meaning"; index: number; text: string; verdict: MeaningVerdict; reason: string; workIds: string[] }

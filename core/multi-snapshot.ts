@@ -9,10 +9,11 @@ import type { OAWork } from "../pipeline/oa.ts";
 import { shortId } from "../pipeline/oa.ts";
 import type { Corpus, PoolItem, TermSource } from "../pipeline/extract.ts";
 import { TermExtractor, addWorks, backgroundAsOf, corpusWorks } from "../pipeline/extract.ts";
-import type { EdgeRec, TreeMap } from "../pipeline/graph-data.ts";
+import type { EdgeRec, GraphData, TreeMap } from "../pipeline/graph-data.ts";
 import { buildGraphData } from "../pipeline/graph-data.ts";
 import type { ClosedRow } from "../pipeline/rank.ts";
-import { CLOSED_LIMIT, closedDiscovery } from "../pipeline/rank.ts";
+import { CLOSED_LIMIT, FROZEN, closedDiscovery, round12 } from "../pipeline/rank.ts";
+import { countUpTo } from "../pipeline/stats.ts";
 import { closedEdges, edgeKey, snapshotRows } from "../pipeline/snapshot-rows.ts";
 import type { Seed } from "../pipeline/terms.ts";
 import { RANKING } from "../pipeline/cases.ts";
@@ -79,6 +80,41 @@ export function multiPlan(opts: { topics: string[]; year: number; currentYear: n
 
 export type PairResult = { from: number; to: number; closed: ClosedRow[] };
 
+/** One literature a concordance meets: its index in the literature list, and the counts up to the cutoff. */
+export type ConcordanceSpoke = { lit: number; n: number; first_year: number; df: number };
+export type ConcordanceRow = { b: string; name: string; k: number; score: number; spokes: ConcordanceSpoke[] };
+
+/**
+ * Concordances (docs/specs/2026-12-10-multi-literature-protocol.md): concepts B co-mentioned with at
+ * least `minLits` of the literatures `ids`, each in >= 2 works up to `year`, with the rules of v2d (not a
+ * hub, mechanism-like, not generic, not one of `ids`). Score idf(B) * min P(B|L) over the literatures met;
+ * ordered by literatures met, score, id. Same computation as queries/concordance.cypher.
+ */
+export function concordances(g: GraphData, ids: string[], year: number, minLits = 3): ConcordanceRow[] {
+  const acc = new Map<string, ConcordanceSpoke[]>();
+  ids.forEach((id, lit) => {
+    const t = g.terms.get(id);
+    if (!t) return;
+    const df = countUpTo(t.years, year);
+    for (const [b, e] of g.adj.get(id) ?? new Map<string, EdgeRec>()) {
+      const tb = g.terms.get(b)!;
+      if (ids.includes(b) || e.first_year > year || tb.hub || (FROZEN.semantic && !tb.mech) || tb.generic) continue;
+      const n = countUpTo(e.years, year);
+      if (n < 2) continue;
+      if (!acc.has(b)) acc.set(b, []);
+      acc.get(b)!.push({ lit, n, first_year: e.first_year, df });
+    }
+  });
+  const rows: ConcordanceRow[] = [];
+  for (const [b, spokes] of acc) {
+    if (spokes.length < minLits) continue;
+    const p = Math.min(...spokes.map((s) => s.n / s.df));
+    rows.push({ b, name: g.terms.get(b)!.name, k: spokes.length, score: round12(p * g.terms.get(b)!.idf), spokes });
+  }
+  rows.sort((x, y) => y.k - x.k || y.score - x.score || (x.b < y.b ? -1 : 1));
+  return rows;
+}
+
 export type MultiSnapshot = {
   nodes: Record<string, unknown>[];
   rels: Record<string, unknown>[];
@@ -87,6 +123,8 @@ export type MultiSnapshot = {
   concepts: (Resolution | { id: string; name: string; rule: string })[];
   /** Closed discovery for every pair i < j (top CLOSED_LIMIT). */
   pairs: PairResult[];
+  /** With 3 or 4 literatures: the top CLOSED_LIMIT concordances (concepts meeting at least 3 of them); else empty. */
+  concordances: ConcordanceRow[];
 };
 
 export function buildMultiSnapshot(input: {
@@ -152,6 +190,14 @@ export function buildMultiSnapshot(input: {
     if (g.adj.get(A)?.has(C)) evidenceEdges.add(edgeKey(A, C));
     for (const r of closed) { evidenceEdges.add(edgeKey(A, r.b)); evidenceEdges.add(edgeKey(r.b, C)); }
   }
+  // Concordances: every spoke's edge and its evidence works are kept, so the replay finds them in the store.
+  const conc = ids.length >= 3 ? concordances(g, ids, year).slice(0, CLOSED_LIMIT) : [];
+  for (const r of conc) for (const s of r.spokes) {
+    const k = edgeKey(ids[s.lit], r.b);
+    const e = g.adj.get(ids[s.lit])?.get(r.b);
+    if (e) edges.set(k, e);
+    evidenceEdges.add(k);
+  }
   const rows = snapshotRows({ g, works, edges, evidenceEdges, A: ids[0], C: ids[1], seeds });
 
   // Work ids of each literature (as kept up to the cutoff), for the page's colours.
@@ -183,5 +229,5 @@ export function buildMultiSnapshot(input: {
       `Literatures: ${input.plan?.sort ?? "as given"} of at most ${input.plan?.cap ?? "all"} works each; background ${input.background.length} works, so IDF is noisier than the precomputed cases.`,
     ],
   };
-  return { nodes: rows.nodes, rels: rows.rels, manifest, concepts, pairs };
+  return { nodes: rows.nodes, rels: rows.rels, manifest, concepts, pairs, concordances: conc };
 }
