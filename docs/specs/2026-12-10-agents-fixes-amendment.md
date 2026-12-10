@@ -33,7 +33,10 @@ Claude: about 0.005 USD a run, 36 runs, under 0.25 USD (cap 0.50 USD). OpenAlex:
 
 ## Run log
 
-(filled as the runs happen)
+- 2026-12-10, 19:47 to 19:52 Paris, at 0ec4cf5: run 1 (Swanson, 12 of 12 answered): a published bridge among the agents' leads in 4 of 12 runs, under the bar of 7. The rule applies: the analyst's instruction goes back to its earlier text (change 2 reverted); changes 1, 3 and 4 stay.
+- Seen at the same time, and not caused by the fixes: the deterministic baseline, which none of the changes touch on these rows (checked: the restatement rule sets aside none of their top bridges, old or new), fell from 9 to 6 of 12. The OpenAlex data moved since the morning runs: for magnesium and migraine as of 1987 the literature counts are the same (19,009 and 4,821) but the ranking differs (Seizures from 2nd to 4th, Temperature no longer ranked), so the random sample or the background sample changed. Figures from the morning and from the evening are not comparable run for run.
+- Run 2 (stress) was already running with change 2 and is kept as the record of that configuration.
+- Added now, before they run, so that the code that ships has its own figures on today's data: the Swanson measure and the stress questions once more with change 2 reverted (`--tag shipped`), and the 12 free questions on that same code. Same rule of one run each.
 
 ## Results
 
