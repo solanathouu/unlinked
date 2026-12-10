@@ -146,6 +146,8 @@ q.addEventListener("input", grow);
 q.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); $<HTMLFormElement>("form").requestSubmit(); } });
 $<HTMLFormElement>("form").addEventListener("submit", (ev) => { ev.preventDefault(); const v = q.value.trim(); if (v) run(v); else askFirst(); });
 /** Ask with an empty field: the caret goes to the title and the hint says, in the link blue, what to do. */
+const HINT = "Type your question above, or pick an example";
+q.addEventListener("input", () => { const h = $("hint"); if (h.classList.contains("nudge")) { h.classList.remove("nudge"); h.textContent = HINT; } });
 function askFirst() {
   q.focus();
   const h = $("hint");
@@ -181,9 +183,18 @@ function stopRun() {
   setPhase("ask");
   q.focus();
 }
+/** A question from the URL runs by itself only if it replays a recorded example (free); a live question (it may
+ *  cost the visitor's key) is put in the field and waits for Ask. */
+async function fromUrl(a: string) {
+  const norm = (x: string) => x.trim().toLowerCase().replace(/\s+/g, " ");
+  if ((await engine.examples()).some((r) => norm(r.question) === norm(a))) { run(a, false); return; }
+  engine.cancel();
+  setPhase("ask");
+  q.value = a; grow(); q.focus();
+}
 addEventListener("popstate", () => {
   const a = urlAsk();
-  if (a) { if (a !== engine.state.question || phase === "ask") run(a, false); return; }
+  if (a) { if (a !== engine.state.question || phase === "ask") void fromUrl(a); return; }
   if (phase !== "ask") { engine.cancel(); setPhase("ask"); }
 });
 
@@ -198,7 +209,7 @@ $("examples").addEventListener("click", (ev) => {
 function renderMsg() {
   const m = engine.state.message, el = $("msg");
   el.hidden = !m;
-  el.textContent = m?.text ?? "";
+  el.textContent = (m?.text ?? "").replace(/\bunder Your key\b(?!s)/g, "under Your keys");
   el.classList.toggle("err", m?.kind === "error");
   // OpenAlex's keyless allowance spent: where to get a free key, and the field to paste it in
   if (m && /^OpenAlex limits/.test(m.text)) {
@@ -479,8 +490,9 @@ document.fonts.ready.then(() => { place(); if (phase === "answer") { fitWord(); 
 // An example clicked before this module ran (index.html keeps it), or a question kept across a reload after a redeploy
 const w0 = window as unknown as { __askReady?: boolean; __askEarly?: string };
 w0.__askReady = true;
-const first = engine.pending ?? w0.__askEarly ?? urlAsk();
+const first = engine.pending ?? w0.__askEarly ?? null;
 if (first !== null && !capture) run(first, false);
+else if (urlAsk() && !capture) void fromUrl(urlAsk()!);
 else if (FIXTURE && !capture) run("");
 
 // ---------------------------------------------------------------------------------------------------------

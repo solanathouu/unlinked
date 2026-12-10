@@ -265,7 +265,7 @@ export function createEngine(o: { canvas: HTMLCanvasElement; overlay: HTMLElemen
       }
       for (const a of Object.values(s.agents)) if (a.state === "now") a.state = "stop";
       if (!key.get() && !s.lits.length && !s.replaying) { for (const a of Object.values(s.agents)) a.state = "idle"; s.message = { kind: "guide", text: msg }; }
-      else if (!s.answer) s.message = /^The planner declined|^OpenAlex limits|^No bridge/.test(msg) ? { kind: "guide", text: msg } : { kind: "error", text: `The run stopped: ${msg}` };
+      else if (!s.answer) s.message = /^The planner declined|^OpenAlex limits|^OpenAlex refused|^No bridge/.test(msg) ? { kind: "guide", text: msg } : { kind: "error", text: `The run stopped: ${msg}` };
     }
     if (signal.aborted) return;
     s.running = false;
@@ -278,7 +278,7 @@ export function createEngine(o: { canvas: HTMLCanvasElement; overlay: HTMLElemen
     openalex: () => localStorage.getItem(OA_KEY) || null,
     set(anthropic: string, openalex: string) { if (anthropic.trim()) localStorage.setItem(KEY, anthropic.trim()); if (openalex.trim()) localStorage.setItem(OA_KEY, openalex.trim()); },
     forget() { localStorage.removeItem(KEY); localStorage.removeItem(OA_KEY); },
-    mode: () => (localStorage.getItem(KEY) ? "Your key is set: questions run live, from this tab." : "No key: the examples replay recorded runs; two topics joined by \"and\" run live. With your key: ask anything."),
+    mode: () => (localStorage.getItem(KEY) ? "Your Anthropic key is set: questions run live, from this tab." : "No Anthropic key: the examples replay recorded runs; two topics joined by \"and\" run live. With your key: ask anything."),
   };
 
   let pathReplay: Promise<string> | null = null;
