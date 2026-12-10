@@ -57,7 +57,7 @@ const browser = await chromium.launch({ executablePath: findChrome() });
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
 page.on("console", (m) => console.log("[page]", m.text()));
 page.on("pageerror", (e) => console.error("[pageerror]", e));
-await page.goto(`http://localhost:${port}/docs/video/one-take/index.html`);
+await page.goto(`http://localhost:${port}/docs/video/one-take/index.html${process.env.NOCAP ? "?nocap" : ""}`);
 await page.evaluate(() => window.ready);
 const DUR = await page.evaluate(() => window.DUR);
 fs.mkdirSync(OUT, { recursive: true });

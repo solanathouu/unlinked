@@ -337,13 +337,22 @@ let answerImg: HTMLImageElement | null = null;
 type Cap = { a: number; b: number; s: string };
 const CAPS: Cap[] = [];
 function addLine(t0: number, speech: number, text: string) {
-  const parts = text.match(/[^,.:;]+[,.:;]?\s*/g)!.map((x) => x.trim());
+  const parts = text.split(/(?<=[,.:;])\s+/).map((x) => x.trim()).filter(Boolean);
   const chunks: string[] = []; for (const p of parts) { const last = chunks[chunks.length - 1]; if (last && (last + " " + p).length <= 58) chunks[chunks.length - 1] = last + " " + p; else chunks.push(p); }
   const total = chunks.reduce((n, c) => n + c.length, 0); let acc = 0;
   for (const c of chunks) { const a = t0 + speech * acc / total; acc += c.length; CAPS.push({ a, b: t0 + speech * acc / total + 0.15, s: c }); }
 }
+addLine(0.25, 9.196, "In 1986, Don Swanson read two medical literatures that never cited each other, and proposed that fish oil might help Raynaud's syndrome.");
+addLine(9.5, 5.307, "Unlinked does that reading for you. Ask a question, and five agents take it.");
 addLine(15.7, 12.37, "They fetch the literature from OpenAlex and build a graph in Relate, Neo4j's graph database, running right here in the browser tab. Then they query it in Cypher, write, and check.");
 addLine(29.2, 7.24, "Blood viscosity: one of the bridges Swanson published. Unlinked offers it as a hypothesis, not a fact.");
+addLine(37.2, 10.08, "Nothing is hidden: every query, the rows it returned, its timing. 25 Cypher queries for this answer, about a third of a cent.");
+addLine(47.9, 3.507, "Ask about three fields, and it looks for what all of them share.");
+addLine(53.6, 12.819, "Then the critic replays every sentence in the graph, and reads it against its own sources. Here: supported. Here: not addressed. A sentence that fails the graph is struck.");
+addLine(67.4, 9.254, "The examples replay recorded runs, free, with no key. For your own question, add your Anthropic key. It stays in your browser.");
+addLine(77.75, 1.327, "This one is live.");
+addLine(84.19, 9.633, "A good answer is not a proof. Frozen at the end of 1985, Unlinked ranks two of Swanson's three bridges 2nd and 10th.");
+addLine(94.52, 10.453, "On a whole field frozen in 2014, it beats popularity, 0.946 against 0.886. Where it loses, it says so.");
 function captionAt(t: number) { const c = CAPS.find((x) => t >= x.a && t < x.b); if (c) caption(c.s); }
 
 function poseAt(t: number): Pose {
@@ -373,7 +382,7 @@ function wordScreen(pose: Pose) {
   return { x: a[0], y: topCanvas[1] + WORD_PAD * sc, sc };
 }
 
-async function render(t: number) {
+async function seg2(t: number) {
   clear();
   const pose = poseAt(t);
   setCam(pose);
@@ -381,7 +390,7 @@ async function render(t: number) {
 
   // ---- the page as a card in the graph, then the camera goes through it
   if (t < 23.7) {
-    const frame = await takeTex("fish", 12.0 + (t - 21));
+    const frame = await v3Frame(t);
     const cw = 6, ch = cw * 9 / 16, d0 = (ch / 2) / Math.tan((36 * Math.PI) / 360);
     if (!live.card) {
       live.cardCv = document.createElement("canvas"); live.cardCv.width = 1920; live.cardCv.height = 1080;
@@ -480,10 +489,276 @@ async function render(t: number) {
     o2.translate(x, y); o2.scale(sc, sc); o2.fillStyle = SIGNAL; o2.fillText("Blood Viscosity", 0, 0);
     o2.restore();
   }
+}
+
+
+// ---------- the whole film: the screen parts are the v3 cut's own frames (real takes of the site, rendered
+// without their captions by one-take/tools/render.mjs with NOCAP=1, 0:09 to 1:24.5 at 30 fps, extracted to v3/)
+const V3_FROM = 9, V3_FPS = 30;
+const v3Cache = new Map<number, HTMLImageElement>();
+async function v3Frame(t: number) {
+  const i = Math.max(1, Math.min(2264, Math.round((t - V3_FROM) * V3_FPS) + 1));
+  if (!v3Cache.has(i)) { v3Cache.set(i, await img(`/docs/video/motion-v4/v3/f${String(i).padStart(5, "0")}.jpg`)); if (v3Cache.size > 12) v3Cache.delete(v3Cache.keys().next().value!); }
+  return v3Cache.get(i)!;
+}
+async function screen(t: number, alpha = 1) { const f = await v3Frame(t); o2.save(); o2.globalAlpha = alpha; o2.drawImage(f, 0, 0, W, H); o2.restore(); }
+
+// the 1985 graph as one group; the three-literature graph as another, laid out by the site's code from its trace
+const g85 = new THREE.Group(); for (const o of [...scene.children]) g85.add(o); scene.add(g85);
+const g3 = new THREE.Group(); g3.visible = false; scene.add(g3);
+const model3 = new GraphModel();
+const trace3: { events: Ev[] } = await fetch("/data/traces/fish-oil-raynaud-migraine-1985/trace.json").then((r) => r.json());
+for (const e of trace3.events) {
+  if (e.type === "plan") model3.plan(e.literatures.map((l: any) => ({ label: l.label, why: l.why })));
+  if (e.type === "fetch:page") model3.addWorks(e.lit, e.works);
+  if (e.type === "path:highlight") model3.addPath(e.path);
+}
+{
+  const pos: number[] = [], size: number[] = [], col: number[] = [];
+  for (const w of model3.works.values()) { pos.push(...w.pos); size.push(dotSize(w.id) * 0.08); col.push(...(w.lits.length > 1 ? inkOf(0) : inkOf(w.lits[0]))); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("aSize", new THREE.Float32BufferAttribute(size, 1)); g.setAttribute("aCol", new THREE.Float32BufferAttribute(col, 3));
+  g3.add(new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: uDot, vertexShader: DOT_V, fragmentShader: DOT_F, transparent: true, depthWrite: false })));
+}
+const K1 = [...model3.paths.values()].find((g) => g.path.bridge.name === "Prostaglandins")!;
+const K1b = v3(K1.bridge);
+const spokeEnds = [K1.start, K1.end, ...K1.more].map(v3);
+const spokes = spokeEnds.map((e) => { const mid = e.clone().lerp(K1b, 0.5).add(new THREE.Vector3(0, 1.2, 0)); const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([e, mid, K1b]), 120, 0.028, 8, false), new THREE.MeshBasicMaterial({ color: SIGNAL_GL, transparent: true })); g3.add(m); return m; });
+const k1node = new THREE.Mesh(new THREE.SphereGeometry(0.16, 24, 16), new THREE.MeshBasicMaterial({ color: SIGNAL_GL })); k1node.position.copy(K1b); g3.add(k1node);
+const c3 = model3.labels.map((_, i) => v3(model3.layout.clusterMid(i)));
+const c3mid = c3.reduce((m, v) => m.add(v), new THREE.Vector3()).multiplyScalar(1 / c3.length);
+const spokeN = (K1.path.spokes ?? []).map((sp: any) => sp.n as number);
+
+// the proof, read from the site's build of committed results (web/dist/landing.json is fetched at load)
+const landing: any = await fetch("/web/dist/landing.json").then((r) => r.json());
+const swanson = landing.bridges as { term: string | null; concept: string; rank: number | null }[];
+const paper86 = landing.reveal.find((r: any) => r.year === 1986);
+const SB = { main: 0.946, pa: 0.886, hard: 0.737, cos: 0.794 }; // eval/results/scoreboard.json, 3 decimals as on the proof page
+
+// type helpers on the output canvas
+function words(x: number, y: number, txt: string, size: number, color: string, o: { w?: number; align?: CanvasTextAlign; alpha?: number; ls?: number; mono?: boolean } = {}) {
+  o2.save(); o2.globalAlpha = o.alpha ?? 1; o2.textAlign = o.align ?? "left"; o2.textBaseline = "alphabetic";
+  o2.font = o.mono ? `500 ${size}px Menlo, ui-monospace, monospace` : FONT(size, o.w ?? 500); o2.letterSpacing = `${(o.ls ?? 0) * size}px`;
+  o2.fillStyle = color; o2.fillText(txt, x, y); o2.restore();
+}
+const typed = (txt: string, t: number, t0: number, cps: number) => txt.slice(0, Math.max(0, Math.min(txt.length, Math.floor((t - t0) * cps))));
+
+// ---- 0:00 to 0:13.4: two literatures that never cite each other, then the question
+const Q = "As of 1985, could fish oil help people with Raynaud's syndrome?";
+const P_ray: Pose = { pos: rayMid.clone().addScaledVector(across, -2.2).addScaledVector(side, 2.6).add(new THREE.Vector3(0, 0.3, 0)), look: rayMid.clone().addScaledVector(across, 1.5).add(new THREE.Vector3(0, -0.2, 0)), fov: 46, focus: 3.2, ap: 0.07 };
+const P_gap: Pose = { pos: C0.clone().addScaledVector(side, 23).add(new THREE.Vector3(0, 5.5, 0)), look: C0.clone().add(new THREE.Vector3(0, -0.8, 0)), fov: 38, focus: 23, ap: 0.05 };
+const P_q: Pose = { ...P_gap, pos: P_gap.pos.clone().addScaledVector(fwd0, 3), focus: 6 };
+async function seg1(t: number) {
+  g85.visible = true; g3.visible = false; faint(0); tube1.visible = false;
+  scene.traverse((o: any) => { if (o.isMesh && o.geometry?.type === "SphereGeometry") o.visible = false; });
+  let pose = t < 4.2 ? { ...P_ray, pos: P_ray.pos.clone().addScaledVector(across, t * 0.18) } : t < 9.4 ? mix({ ...P_ray, pos: P_ray.pos.clone().addScaledVector(across, 4.2 * 0.18) }, P_gap, seg(t, 4.2, 9.4)) : mix(P_gap, P_q, seg(t, 9.4, 11.0));
+  pose = { ...pose, pos: pose.pos.clone().add(new THREE.Vector3(0, Math.sin(t * 0.5) * 0.06, 0)) };
+  setCam(pose); renderer.render(scene, camera);
+  o2.globalAlpha = 1; o2.fillStyle = "#f7f8fa"; o2.fillRect(0, 0, W, H); o2.drawImage(glc, 0, 0, W, H);
+  // 1986: the paper of the story, then the two literatures named and counted, then the empty gap between them
+  const a86 = seg(t, 1.2, 1.9) * (1 - seg(t, 7.6, 8.2));
+  if (a86 > 0) { o2.save(); o2.globalAlpha = a86; nameTag(120, 150, "1986", null, { size: 26, color: INK3 }); nameTag(120, 198, paper86.title, null, { size: 38, color: INK }); nameTag(120, 240, "Don Swanson", null, { size: 24, color: INK3 }); o2.restore(); }
+  const r = toScreen(v3(model.layout.anchor(1))), f = toScreen(v3(model.layout.anchor(0)));
+  const al = seg(t, 5.2, 6.0);
+  o2.save(); o2.globalAlpha = al;
+  if (r) nameTag(r[0], r[1], "Raynaud's syndrome", "1,000 works fetched, up to 1985", { size: 30, align: "center" });
+  if (f) nameTag(f[0], f[1], "Fish oil", "178 works fetched, up to 1985", { size: 30, align: "center" });
+  const ra = toScreen(rayMid), fa = toScreen(fishMid);
+  if (ra && fa) { const k = seg(t, 6.0, 7.4); const mx = (ra[0] + fa[0]) / 2, my = (ra[1] + fa[1]) / 2;
+    o2.globalAlpha = al * k; nameTag(mx, my - 26, "No work in this sample names both", null, { size: 30, color: INK2, align: "center" }); }
+  o2.restore();
+  if (t > 10.6) await screen(t, seg(t, 10.6, 11.0));
+}
+
+// ---- 0:40 to 0:47.6: the analyst's first query, its rows, its time; then the run's two totals
+async function seg3(t: number) {
+  g85.visible = true; g3.visible = false; tube1.visible = true; tube1.geometry.setDrawRange(0, Infinity);
+  scene.traverse((o: any) => { if (o.isMesh && o.geometry?.type === "SphereGeometry") o.visible = !o.userData.faintOf; });
+  faint(0.12);
+  const P0 = { pos: B.clone().addScaledVector(side, 12).add(new THREE.Vector3(0, -0.6, 0)), look: B.clone(), fov: 40, focus: 12, ap: 0.06 };
+  setCam(P0); const cr = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+  const look = B.clone().addScaledVector(cr, -2.6 + (t - 40) * 0.05).add(new THREE.Vector3(0, -0.9, 0));
+  const pose = { ...P0, pos: P0.pos.clone().addScaledVector(cr, (t - 40) * 0.12), look, ap: lerp(0.06, 0.16, seg(t, 42.4, 43.2)) };
+  setCam(pose); renderer.render(scene, camera);
+  o2.globalAlpha = 1; o2.fillStyle = "#f7f8fa"; o2.fillRect(0, 0, W, H); o2.drawImage(glc, 0, 0, W, H);
+  const q0 = trace.events.find((e) => e.type === "query:start")!, r0 = trace.events.find((e) => e.type === "query:rows" && e.id === q0.id)!;
+  const pattern = (q0.cypher as string).split("\n").find((l) => l.includes("CO_OCCURS]-(b:Term)"))!.trim();
+  const out = seg(t, 42.3, 42.8), inA = seg(t, 40.0, 40.5);
+  if (out < 1) {
+    o2.save(); o2.globalAlpha = inA * (1 - out); o2.translate(0, 30 * (1 - E.cOut(inA)) - 40 * out);
+    const X = 150, Y = 250, Wd = 900;
+    o2.fillStyle = "#ffffff"; o2.shadowColor = "rgba(20,24,60,0.12)"; o2.shadowBlur = 40; o2.shadowOffsetY = 12; o2.beginPath(); o2.roundRect(X - 50, Y - 80, Wd + 100, 560, 22); o2.fill(); o2.restore();
+    o2.save(); o2.globalAlpha = inA * (1 - out); o2.translate(0, 30 * (1 - E.cOut(inA)) - 40 * out);
+    words(X, Y - 20, `${q0.name}    analyst    ${r0.rows.length} rows    ${Math.round(r0.ms)} ms`, 22, INK3);
+    words(X, Y + 36, typed(pattern, t, 40.3, 90), 26, INK, { mono: true });
+    r0.rows.slice(0, 5).forEach((row: any, i: number) => {
+      const y = Y + 110 + i * 64, lit = row.name === "Blood Viscosity", a = seg(t, 41.0 + i * 0.12, 41.3 + i * 0.12) * (1 - Math.max(0, i - 2) * 0.3);
+      words(X, y, String(i + 1), 22, INK3, { alpha: a }); words(X + 46, y, row.name, 30, lit ? SIGNAL : INK, { alpha: a, ls: -0.01 });
+      words(X + Wd, y, row.score.toFixed(4), 24, lit ? SIGNAL : INK2, { alpha: a, mono: true, align: "right" });
+      if (lit) { const b = toScreen(B); if (b && t > 41.6) { const k = seg(t, 41.6, 42.1); o2.save(); o2.globalAlpha = a * k; o2.strokeStyle = SIGNAL; o2.lineWidth = 2; o2.setLineDash([2, 7]); o2.lineCap = "round"; o2.beginPath(); o2.moveTo(X + Wd + 30, y - 9); o2.bezierCurveTo(X + Wd + 160, y - 9, b[0] - 160, b[1], b[0] - 14, b[1]); o2.stroke(); o2.restore(); } }
+    });
+    o2.restore();
+  }
+  // "25 Cypher queries for this answer" and "about a third of a cent": the run's own table (This run)
+  const a25 = seg(t, 42.6, 43.1, E.cOut) * (1 - seg(t, 47.1, 47.6));
+  if (a25 > 0) {
+    o2.save(); o2.globalAlpha = 0.86 * a25; o2.fillStyle = "#f7f8fa"; o2.fillRect(0, 0, W, H); o2.restore();
+    const yA = 520 - 24 * (1 - a25);
+    words(160, yA, "25", 300, INK, { alpha: a25, ls: -0.05 }); words(170, yA + 70, "Cypher queries on the graph: analyst 10, critic 15", 34, INK2, { alpha: a25 });
+    const ac = seg(t, 45.3, 45.8, E.cOut) * (1 - seg(t, 47.1, 47.6));
+    words(960, yA, "$0.0035", 240, INK, { alpha: ac, ls: -0.05 }); words(970, yA + 70, "the whole run, claude-haiku-5-5", 34, INK2, { alpha: ac });
+  }
+}
+
+// ---- 0:47.6 to 0:56.4: three literatures, the concept all of them share, a sentence replayed in the graph
+const P3a: Pose = { pos: c3mid.clone().add(new THREE.Vector3(0, 7.5, 0)).addScaledVector(side, 21.5), look: c3mid.clone().add(new THREE.Vector3(0, 0.5, 0)), fov: 52, focus: 22, ap: 0.05 };
+async function seg4(t: number) {
+  g85.visible = false; g3.visible = true;
+  const orbit = (t - 47.6) * 0.035, rel = P3a.pos.clone().sub(c3mid).applyAxisAngle(new THREE.Vector3(0, 1, 0), orbit);
+  const push = seg(t, 52.4, 54.0);
+  const look = lerpV(P3a.look, K1b.clone().add(new THREE.Vector3(0, 1.2, 0)), push);
+  setCam({ ...P3a, pos: c3mid.clone().add(rel).addScaledVector(rel.clone().normalize(), -6 * push), look });
+  spokes.forEach((m, i) => { m.visible = t > 49.6 + i * 0.3; m.geometry.setDrawRange(0, Math.floor((m.geometry.index!.count) * seg(t, 49.6 + i * 0.3, 50.4 + i * 0.3, E.cOut) / 3) * 3); });
+  k1node.visible = t > 50.8; k1node.scale.setScalar(0.4 + 0.6 * E.qOut(cl((t - 50.8) / 0.35)));
+  renderer.render(scene, camera);
+  o2.globalAlpha = 1; o2.fillStyle = "#f7f8fa"; o2.fillRect(0, 0, W, H); o2.drawImage(glc, 0, 0, W, H);
+  const la = seg(t, 48.4, 49.0) * (1 - seg(t, 52.6, 53.0));
+  o2.save(); o2.globalAlpha = la;
+  model3.labels.forEach((l, i) => { const s = toScreen(v3(model3.layout.anchor(i))); if (s) nameTag(s[0], s[1], l.label, null, { size: 30, align: "center" }); });
+  spokeEnds.forEach((e, i) => { const s = toScreen(e.clone().lerp(K1b, 0.38).add(new THREE.Vector3(0, 1.0, 0))); if (s && spokeN[i] !== undefined) { o2.globalAlpha = la * seg(t, 50.2 + i * 0.3, 50.6 + i * 0.3); nameTag(s[0] + 16, s[1], `${spokeN[i]} works`, null, { size: 24, color: SIGNAL }); } });
+  o2.restore();
+  // the word, typed on its beat, standing on the star
+  const b = toScreen(K1b);
+  if (t > 53.0 && b) words(W / 2, 330, typed("Prostaglandins", t, 53.0, 22), 190, SIGNAL, { align: "center", ls: -0.05 });
+  if (t > 53.4 && b) words(W / 2, 400, "All three literatures meet Prostaglandins, up to 1985.", 30, INK2, { align: "center", alpha: seg(t, 53.4, 53.9) });
+  // "replays every sentence in the graph": a real sentence of this answer, each concept it names joined to its cluster
+  if (t > 54.4 && b) {
+    const sent = ["The earliest co-mentions date from 1974 for Migraine Disorders and from 1981 for both", "Fish Oils and Raynaud Disease, and a study titled Prostaglandin E 2 Levels in the Saliva", "of Common Migrainous Women links prostaglandins to migraine in 1983."];
+    const a = seg(t, 54.4, 54.8);
+    o2.save(); o2.globalAlpha = a * 0.9; o2.fillStyle = "#f7f8fa"; o2.beginPath(); o2.roundRect(W / 2 - 700, 756, 1400, 200, 18); o2.fill(); o2.restore();
+    sent.forEach((L, i) => words(W / 2, 800 + i * 42, L, 30, INK, { align: "center", alpha: a }));
+    words(W / 2, 800 + 3 * 42 + 6, "Replayed in the graph.    Sources support it.", 24, INK2, { align: "center", alpha: seg(t, 55.7, 56.0) });
+    o2.save(); o2.font = FONT(30, 500);
+    const hits: [string, number, number][] = [["Migraine Disorders", 0, 2], ["Fish Oils", 1, 0], ["Raynaud Disease", 1, 1]];
+    hits.forEach(([w, line, lit], i) => {
+      const L = sent[line], wFull = o2.measureText(L).width, x0 = W / 2 - wFull / 2 + o2.measureText(L.slice(0, L.indexOf(w))).width, ww = o2.measureText(w).width, y = 800 + line * 42;
+      const s = toScreen(v3(model3.layout.clusterMid(lit))); const k = seg(t, 55.0 + i * 0.25, 55.5 + i * 0.25);
+      o2.globalAlpha = k; o2.strokeStyle = SIGNAL; o2.lineWidth = 2.5; o2.beginPath(); o2.moveTo(x0, y + 8); o2.lineTo(x0 + ww, y + 8); o2.stroke();
+      if (s) { o2.lineWidth = 1.5; o2.setLineDash([2, 6]); o2.beginPath(); o2.moveTo(x0 + ww / 2, y - 30); o2.lineTo(lerp(x0 + ww / 2, s[0], k), lerp(y - 30, s[1], k)); o2.stroke(); o2.setLineDash([]); }
+    });
+    o2.restore();
+  }
+  if (t > 56.0) await screen(t, seg(t, 56.0, 56.4));
+}
+
+// ---- 1:23.9 to 1:52.2: not a proof yet; the ranking of 1985; the frozen benchmark; the graph becomes the mark
+const BREAK = 83.8855, HIT = 109.338, END = 112.238;
+const P_far: Pose = { pos: C0.clone().addScaledVector(side, 40).add(new THREE.Vector3(0, 9, 0)), look: C0.clone(), fov: 34, focus: 40, ap: 0.03 };
+function mark(x: number, y: number, k: number, a: number, blue = SIGNAL) {
+  o2.save(); o2.globalAlpha = a; o2.lineWidth = 3.5 * k; o2.strokeStyle = INK; o2.beginPath(); o2.roundRect(x + 6 * k, y + 4 * k, 14 * k, 24 * k, 7 * k); o2.stroke();
+  o2.strokeStyle = blue; o2.beginPath(); o2.roundRect(x + 14 * k, y + 11 * k, 14 * k, 9 * k, 4.5 * k); o2.stroke(); o2.restore();
+}
+/** A point at fraction u along a rounded rectangle's outline (screen px). */
+function onRect(x: number, y: number, w: number, h: number, r: number, u: number): [number, number] {
+  const sw = w - 2 * r, sh = h - 2 * r, arc = Math.PI * r / 2, L = 2 * sw + 2 * sh + 4 * arc; let d = (u % 1) * L;
+  const segs: [number, (s: number) => [number, number]][] = [
+    [sw, (s) => [x + r + s, y]], [arc, (s) => { const a = -Math.PI / 2 + s / r; return [x + w - r + r * Math.cos(a), y + r + r * Math.sin(a)]; }],
+    [sh, (s) => [x + w, y + r + s]], [arc, (s) => { const a = s / r; return [x + w - r + r * Math.cos(a), y + h - r + r * Math.sin(a)]; }],
+    [sw, (s) => [x + w - r - s, y + h]], [arc, (s) => { const a = Math.PI / 2 + s / r; return [x + r + r * Math.cos(a), y + h - r + r * Math.sin(a)]; }],
+    [sh, (s) => [x, y + h - r - s]], [arc, (s) => { const a = Math.PI + s / r; return [x + r + r * Math.cos(a), y + r + r * Math.sin(a)]; }],
+  ];
+  for (const [len, f] of segs) { if (d <= len) return f(d); d -= len; }
+  return [x + r, y];
+}
+const MK = { x: 150, y: 300, k: 12 };
+let endDots: { s: [number, number]; e: [number, number]; lit: number }[] | null = null;
+async function seg6(t: number) {
+  g85.visible = true; g3.visible = false; tube1.visible = true; tube1.geometry.setDrawRange(0, Infinity); faint(0);
+  scene.traverse((o: any) => { if (o.isMesh && o.geometry?.type === "SphereGeometry") o.visible = !o.userData.faintOf; });
+  // "not a proof": the blue of the answer goes grey while the camera backs away
+  const grey = seg(t, BREAK + 0.3, BREAK + 2.2);
+  (tube1.material as any).color.copy(SIGNAL_GL).lerp(new THREE.Color(0xb9bcc4), grey * (1 - seg(t, 104.8, 106)));
+  const pose = mix(P_word, P_far, seg(t, BREAK, BREAK + 6));
+  setCam(pose); renderer.render(scene, camera);
+  o2.globalAlpha = 1; o2.fillStyle = "#f7f8fa"; o2.fillRect(0, 0, W, H);
+  const gA = 1 - 0.75 * seg(t, 87.0, 88.0) * (1 - seg(t, 104.6, 105.4));
+  if (t < 105.4) { o2.globalAlpha = gA; o2.drawImage(glc, 0, 0, W, H); o2.globalAlpha = 1; }
+  // the ranking as of 1985 (the proof page, from landing.json)
+  const rk = seg(t, 87.6, 88.2) * (1 - seg(t, 94.0, 94.5));
+  if (rk > 0) {
+    words(160, 250, `Frozen at the end of ${landing.cutoff}: ${landing.candidates} candidate bridges, ranked`, 30, INK3, { alpha: rk });
+    const lines = swanson.map((b) => ({ txt: b.term ?? b.concept, rank: b.rank }));
+    const when = [90.3, 91.4, 92.5];
+    lines.forEach((l, i) => {
+      const a = rk * seg(t, when[i], when[i] + 0.4, E.cOut), y = 420 + i * 150;
+      if (l.rank) { words(160, y, `#${l.rank}`, 120, SIGNAL, { alpha: a, ls: -0.04 }); words(470, y, l.txt, 64, INK, { alpha: a, ls: -0.02 }); }
+      else { words(160, y, "Not in the top 10", 44, INK3, { alpha: a }); words(560, y, l.txt, 44, INK3, { alpha: a }); }
+    });
+    words(160, 880, "Swanson's three bridges, published in 1986", 26, INK3, { alpha: rk * seg(t, 92.8, 93.2) });
+  }
+  // the frozen benchmark: one axis, chance to perfect
+  const bk = seg(t, 94.6, 95.2) * (1 - seg(t, 104.4, 104.9));
+  if (bk > 0) {
+    const ax = (v: number) => 260 + (v - 0.5) / 0.5 * 1400;
+    words(160, 250, "A whole field frozen in 2014: 70,285 papers. ROC AUC on the links of 2015 to 2019", 30, INK3, { alpha: bk });
+    for (const [y, row] of [[520, 0], [760, 1]] as const) {
+      const ra = row === 0 ? bk : bk * seg(t, 102.6, 103.1);
+      o2.save(); o2.globalAlpha = ra; o2.strokeStyle = "rgba(34,37,46,0.25)"; o2.lineWidth = 2; o2.beginPath(); o2.moveTo(ax(0.5), y); o2.lineTo(ax(1), y); o2.stroke(); o2.restore();
+      words(ax(0.5), y + 44, "0.5 chance", 22, INK3, { alpha: ra }); words(ax(1), y + 44, "1.0", 22, INK3, { alpha: ra, align: "right" });
+      const [u, o, uName, oName, sub] = row === 0 ? [SB.main, SB.pa, "Unlinked", "Popularity (preferential attachment)", "Main benchmark"] : [SB.hard, SB.cos, "Unlinked", "Vector similarity wins here", "Popularity-matched hard set"];
+      const k1 = row === 0 ? seg(t, 97.4, 98.6, E.cOut) : seg(t, 103.0, 104.0, E.cOut), k2 = row === 0 ? seg(t, 98.2, 99.4, E.cOut) : seg(t, 103.3, 104.3, E.cOut);
+      words(160, y - 70, sub, 26, INK2, { alpha: ra });
+      const dot = (v: number, k: number, c: string, name: string, up: boolean) => { if (k <= 0) return; const x = lerp(ax(0.5), ax(v), k);
+        o2.save(); o2.globalAlpha = ra; o2.fillStyle = c; o2.beginPath(); o2.arc(x, y, 12, 0, 7); o2.fill(); o2.restore();
+        words(x, up ? y - 30 : y + 84, `${name} ${v.toFixed(3)}`, 30, c, { alpha: ra * k, align: "center" }); };
+      dot(o, k2, INK2, oName, false); dot(u, k1, SIGNAL, uName, true);
+    }
+  }
+  // the end: every work of the 1985 graph flies onto the mark's outline; the name lands on the last hit
+  if (t >= 104.6) {
+    if (!endDots) {
+      setCam(P_far); endDots = [];
+      const r1 = { x: MK.x + 6 * MK.k, y: MK.y + 4 * MK.k, w: 14 * MK.k, h: 24 * MK.k, r: 7 * MK.k }, r2 = { x: MK.x + 14 * MK.k, y: MK.y + 11 * MK.k, w: 14 * MK.k, h: 9 * MK.k, r: 4.5 * MK.k };
+      const ws = [...model.works.values()]; let i0 = 0, i1 = 0; const n0 = ws.filter((w) => w.lits[0] === 1).length, n1 = ws.length - n0;
+      for (const w of ws) { const s = toScreen(v3(w.pos)); if (!s) continue; const lit = w.lits[0] === 1 ? 1 : 0;
+        const e = lit === 1 ? onRect(r1.x, r1.y, r1.w, r1.h, r1.r, (i0++) / n0) : onRect(r2.x, r2.y, r2.w, r2.h, r2.r, (i1++) / n1); endDots.push({ s, e, lit }); }
+      setCam(pose);
+    }
+    const k = seg(t, 105.0, HIT - 0.1);
+    for (const [i, d] of endDots.entries()) {
+      const kk = E.cInOut(cl((k * 1.25) - (i % 97) / 97 * 0.25));
+      const x = lerp(d.s[0], d.e[0], kk), y = lerp(d.s[1], d.e[1], kk);
+      o2.fillStyle = d.lit === 1 ? INK : (kk > 0.7 ? SIGNAL : INK); o2.globalAlpha = 1 - seg(t, HIT, HIT + 0.3);
+      o2.beginPath(); o2.arc(x, y, 2.2, 0, 7); o2.fill();
+    }
+    o2.globalAlpha = 1;
+    const a = seg(t, HIT - 0.15, HIT + 0.2, E.cOut);
+    mark(MK.x, MK.y, MK.k, a);
+    o2.save(); o2.globalAlpha = a; o2.textBaseline = "alphabetic";
+    words(600, 470, "Unlinked", 150, INK, { w: 600, ls: -0.027, alpha: a });
+    words(606, 560, "solanathouu.github.io/unlinked", 48, SIGNAL, { alpha: a });
+    words(606, 640, "No install. No key for the examples.", 34, INK2, { alpha: seg(t, HIT + 0.3, HIT + 0.6) });
+    words(160, 900, "Graph: Relate by Neo4j, in the browser tab. Works: OpenAlex.", 26, INK3, { w: 400, alpha: seg(t, HIT + 0.5, HIT + 0.8) });
+    words(160, 940, "Music: Eleven Music (ElevenLabs). Voice: ElevenLabs.", 26, INK3, { w: 400, alpha: seg(t, HIT + 0.5, HIT + 0.8) });
+    o2.restore();
+  }
+}
+
+async function render(t: number) {
+  clear();
+  tube1.visible = true; (tube1.material as any).color.copy(SIGNAL_GL); g85.visible = true; g3.visible = false;
+  if (t < 11.0) await seg1(t);
+  else if (t < 21.0) await screen(t);
+  else if (t < 36.6) { scene.traverse((o: any) => { if (o.isMesh && o.geometry?.type === "SphereGeometry") o.visible = !o.userData.faintOf; }); await seg2(t); }
+  else if (t < 40.0) await screen(t);
+  else if (t < 47.6) await seg3(t);
+  else if (t < 56.4) await seg4(t);
+  else if (t < BREAK) await screen(t);
+  else await seg6(t);
   captionAt(t);
 }
 (window as any).render = render;
-(window as any).DUR = 112.24;
+(window as any).DUR = END;
 (window as any).still = async (name: string) => { await STILLS[name](); return true; };
 (window as any).W = W; (window as any).H = H;
 (window as any).ready = Promise.resolve(true);

@@ -346,7 +346,7 @@ async function render(t) {
   ctx.globalAlpha = 1;
   clicks(ctx, sh, t, camAt(sh, t));
   if (sh.fx) sh.fx(ctx, t);
-  drawCaption(ctx, t);
+  if (!location.search.includes("nocap")) drawCaption(ctx, t);
 }
 window.render = render;
 
