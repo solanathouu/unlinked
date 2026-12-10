@@ -360,7 +360,7 @@ function poseAt(t: number): Pose {
   if (t < 22.6) pose = mix(P_card, P_back, seg(t, 21.35, 22.6));
   else if (t < 27.8) pose = mix(P_back, P_inside, seg(t, 22.6, 27.8));
   else if (t < 29.8) pose = mix(P_inside, P_word, seg(t, 28.0, 29.8));
-  else pose = { ...P_word, pos: lerpV(P_word.pos, B, (t - 29.8) * 0.012) };
+  else pose = { ...P_word, pos: B.clone().add(P_word.pos.clone().sub(B).applyAxisAngle(new THREE.Vector3(0, 1, 0), (t - 29.8) * 0.045)).lerp(B, (t - 29.8) * 0.012) };
   return { ...pose, pos: pose.pos.clone().add(new THREE.Vector3(0, Math.sin(t * 0.5) * 0.08, 0)) };
 }
 const WORD_H = 2.2, WORD_PX = 300, WORD_PAD = 40;
@@ -578,7 +578,7 @@ async function seg3(t: number) {
   const P0 = { pos: B.clone().addScaledVector(side, 12).add(new THREE.Vector3(0, -0.6, 0)), look: B.clone(), fov: 40, focus: 12, ap: 0.06 };
   setCam(P0); const cr = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
   const look = B.clone().addScaledVector(cr, -2.6 + (t - 40) * 0.05).add(new THREE.Vector3(0, -0.9, 0));
-  const pose = { ...P0, pos: P0.pos.clone().addScaledVector(cr, (t - 40) * 0.12), look, ap: lerp(0.06, 0.16, seg(t, 42.4, 43.2)) };
+  const pose = { ...P0, pos: P0.pos.clone().addScaledVector(cr, (t - 40) * 0.32), look, ap: lerp(0.06, 0.16, seg(t, 42.4, 43.2)) };
   setCam(pose); renderer.render(scene, camera);
   o2.globalAlpha = 1; o2.fillStyle = "#f7f8fa"; o2.fillRect(0, 0, W, H); o2.drawImage(glc, 0, 0, W, H);
   const q0 = trace.events.find((e) => e.type === "query:start")!, r0 = trace.events.find((e) => e.type === "query:rows" && e.id === q0.id)!;
@@ -599,6 +599,7 @@ async function seg3(t: number) {
     });
     o2.restore();
   }
+  { const z = 1 + 0.012 * Math.max(0, t - 42.6); o2.save(); o2.translate(W / 2, H / 2); o2.scale(z, z); o2.translate(-W / 2, -H / 2);
   // "25 Cypher queries for this answer" and "about a third of a cent": the run's own table (This run)
   const a25 = seg(t, 42.6, 43.1, E.cOut) * (1 - seg(t, 47.1, 47.6));
   if (a25 > 0) {
@@ -608,13 +609,14 @@ async function seg3(t: number) {
     const ac = seg(t, 45.3, 45.8, E.cOut) * (1 - seg(t, 47.1, 47.6));
     words(960, yA, "$0.0035", 240, INK, { alpha: ac, ls: -0.05 }); words(970, yA + 70, "the whole run, claude-haiku-5-5", 34, INK2, { alpha: ac });
   }
+  o2.restore(); }
 }
 
 // ---- 0:47.6 to 0:56.4: three literatures, the concept all of them share, a sentence replayed in the graph
 const P3a: Pose = { pos: c3mid.clone().add(new THREE.Vector3(0, 7.5, 0)).addScaledVector(side, 21.5), look: c3mid.clone().add(new THREE.Vector3(0, 0.5, 0)), fov: 52, focus: 22, ap: 0.05 };
 async function seg4(t: number) {
   g85.visible = false; g3.visible = true;
-  const orbit = (t - 47.6) * 0.035, rel = P3a.pos.clone().sub(c3mid).applyAxisAngle(new THREE.Vector3(0, 1, 0), orbit);
+  const orbit = (t - 47.6) * 0.06, rel = P3a.pos.clone().sub(c3mid).applyAxisAngle(new THREE.Vector3(0, 1, 0), orbit);
   const push = seg(t, 52.4, 54.0);
   const look = lerpV(P3a.look, K1b.clone().add(new THREE.Vector3(0, 1.2, 0)), push);
   setCam({ ...P3a, pos: c3mid.clone().add(rel).addScaledVector(rel.clone().normalize(), -6 * push), look });
@@ -678,11 +680,13 @@ async function seg6(t: number) {
   // "not a proof": the blue of the answer goes grey while the camera backs away
   const grey = seg(t, BREAK + 0.3, BREAK + 2.2);
   (tube1.material as any).color.copy(SIGNAL_GL).lerp(new THREE.Color(0xb9bcc4), grey * (1 - seg(t, 104.8, 106)));
-  const pose = mix(P_word, P_far, seg(t, BREAK, BREAK + 6));
+  const far = { ...P_far, pos: C0.clone().add(P_far.pos.clone().sub(C0).applyAxisAngle(new THREE.Vector3(0, 1, 0), (t - BREAK) * 0.035)) };
+  const pose = mix(P_word, far, seg(t, BREAK, BREAK + 6));
   setCam(pose); renderer.render(scene, camera);
   o2.globalAlpha = 1; o2.fillStyle = "#f7f8fa"; o2.fillRect(0, 0, W, H);
   const gA = 1 - 0.75 * seg(t, 87.0, 88.0) * (1 - seg(t, 104.6, 105.4));
   if (t < 105.4) { o2.globalAlpha = gA; o2.drawImage(glc, 0, 0, W, H); o2.globalAlpha = 1; }
+  { const z = 1 + 0.012 * Math.max(0, t - 87.6); o2.save(); o2.translate(W / 2, H / 2); o2.scale(z, z); o2.translate(-W / 2, -H / 2);
   // the ranking as of 1985 (the proof page, from landing.json)
   const rk = seg(t, 87.6, 88.2) * (1 - seg(t, 94.0, 94.5));
   if (rk > 0) {
@@ -696,6 +700,8 @@ async function seg6(t: number) {
     });
     words(160, 880, "Swanson's three bridges, published in 1986", 26, INK3, { alpha: rk * seg(t, 92.8, 93.2) });
   }
+  o2.restore(); }
+  { const z = 1 + 0.012 * Math.max(0, t - 94.6); o2.save(); o2.translate(W / 2, H / 2); o2.scale(z, z); o2.translate(-W / 2, -H / 2);
   // the frozen benchmark: one axis, chance to perfect
   const bk = seg(t, 94.6, 95.2) * (1 - seg(t, 104.4, 104.9));
   if (bk > 0) {
@@ -714,10 +720,11 @@ async function seg6(t: number) {
       dot(o, k2, INK2, oName, false); dot(u, k1, SIGNAL, uName, true);
     }
   }
+  o2.restore(); }
   // the end: every work of the 1985 graph flies onto the mark's outline; the name lands on the last hit
   if (t >= 104.6) {
     if (!endDots) {
-      setCam(P_far); endDots = [];
+      setCam(pose); endDots = [];
       const r1 = { x: MK.x + 6 * MK.k, y: MK.y + 4 * MK.k, w: 14 * MK.k, h: 24 * MK.k, r: 7 * MK.k }, r2 = { x: MK.x + 14 * MK.k, y: MK.y + 11 * MK.k, w: 14 * MK.k, h: 9 * MK.k, r: 4.5 * MK.k };
       const ws = [...model.works.values()]; let i0 = 0, i1 = 0; const n0 = ws.filter((w) => w.lits[0] === 1).length, n1 = ws.length - n0;
       for (const w of ws) { const s = toScreen(v3(w.pos)); if (!s) continue; const lit = w.lits[0] === 1 ? 1 : 0;
