@@ -28,7 +28,7 @@ export function dumbbell(claims: Claim[], width = typeof matchMedia !== "undefin
   const lo = 0.6, hi = 1.0, left = narrow ? 200 : 260, right = width - 20, rowH = 62, top = 30;
   const X = (v: number) => left + ((v - lo) / (hi - lo)) * (right - left);
   const H = top + rows.length * rowH + 10;
-  const legend = `<p class="dleg"><span class="k-o"></span>Unlinked <span class="k-b"></span>the comparison named on the left <span class="k-h"></span>95% bootstrap interval. ROC AUC, higher is better.</p>`;
+  const legend = `<p class="dleg"><span class="k-o"></span>Unlinked <span class="k-b"></span>the comparison named on the left <span class="nw"><span class="k-h"></span>95% bootstrap interval.</span> ROC AUC, higher is better.</p>`;
   let s = legend + `<svg class="dumbbell" viewBox="0 0 ${width} ${H}" role="img" aria-label="ROC AUC of Unlinked against named baselines, with 95% intervals">`;
   s += `<defs><pattern id="ht" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1.4" style="fill: var(--ci-ours, oklch(0.40 0.16 300 / .8))"/></pattern><pattern id="htb" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1.4" fill="oklch(0.44 0.02 262 / .55)"/></pattern></defs>`;
   for (let v = lo; v <= hi + 1e-9; v += 0.1) {

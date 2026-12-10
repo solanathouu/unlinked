@@ -136,11 +136,11 @@ function captions() {
   const reveal1 = D.reveal[0], revealLast = D.reveal[D.reveal.length - 1];
   const A = esc(D.a.name), C = esc(D.c.name);
   return [
-    { from: 0, to: firstShared, k: `Pink plate: ${A}. Blue plate: ${C}. One dot, one paper of the case corpus, printed in its year.`, t: `Two literatures <span class="p">print</span> <span class="b">apart</span>, year after year.` },
-    { from: firstShared, to: 1984.5, k: "Terms printed by both plates, never on the same paper.", t: `They share findings: ${shared.map((b) => `<b>${esc(b.term!.toLowerCase())}</b> from ${b.shared_from}`).join(", ")}.` },
-    { from: 1984.5, to: 1986.2, k: `31 December ${D.cutoff}. Unlinked reads up to here, not beyond.`, t: `<span class="n">${nA}</span> <span class="p">${A}</span> papers, <span class="n">${nC}</span> <span class="b">${C}</span> papers, <span class="n">${both}</span> with <span class="v">both inks</span>.` + (pair?.p != null ? ` Model score for the link: <span class="n">${f3(pair.p)}</span>, 90% interval <span class="n">${f3(pair.lo!)}</span> to <span class="n">${f3(pair.hi!)}</span>.` : "") },
-    { from: 1986.2, to: 1988.7, k: `${reveal1.year}. The first paper that names both.`, t: `Swanson infers the bridge from the literature alone: <i>${esc(reveal1.title)}</i>` },
-    { from: 1988.7, to: 9999, k: `${revealLast.year}. A double-blind trial.`, t: `The plates meet. Where both inks fall on one paper, it prints <span class="v">violet</span>.` },
+    { from: 0, to: firstShared, k: `In ink: ${A}. In grey: ${C}. One dot, one work of the case corpus, printed in its year.`, t: `Two literatures <span class="p">print</span> <span class="b">apart</span>, year after year.` },
+    { from: firstShared, to: 1984.5, k: "Terms printed by both literatures, never in the same work.", t: `They share findings: ${shared.map((b) => `<b>${esc(b.term!.toLowerCase())}</b> from ${b.shared_from}`).join(", ")}.` },
+    { from: 1984.5, to: 1986.2, k: `31 December ${D.cutoff}. Unlinked reads up to here, not beyond.`, t: `<span class="n">${nA}</span> <span class="p">${A}</span> works, <span class="n">${nC}</span> <span class="b">${C}</span> works, <span class="n">${both}</span> with <span class="v">both inks</span>.` + (pair?.p != null ? ` Model score for the link: <span class="n">${f3(pair.p)}</span>, 90% interval <span class="n">${f3(pair.lo!)}</span> to <span class="n">${f3(pair.hi!)}</span>.` : "") },
+    { from: 1986.2, to: 1988.7, k: `${reveal1.year}. The first work that names both.`, t: `Swanson infers the bridge from the literature alone: <i>${esc(reveal1.title)}</i>` },
+    { from: 1988.7, to: 9999, k: `${revealLast.year}. A double-blind trial.`, t: `The literatures meet. Where both fall in one work, it prints <span class="v">blue</span>.` },
   ];
 }
 let CAPS: ReturnType<typeof captions> = [];
@@ -328,7 +328,7 @@ function frame(now = performance.now()) {
   const bothNow = D.reveal.filter((w) => w.year <= Math.floor(yshow)).length;
   $("both").textContent = String(bothNow);
   $("both").className = bothNow ? "ink" : "";
-  $("ylbl").textContent = year < 1984.5 ? "papers printed up to this year" : year < 1986.2 ? "31 December: Unlinked reads up to here" : year < 1988.95 ? "inferred: a keyline, not yet a trial" : "printed together";
+  $("ylbl").textContent = year < 1984.5 ? "works printed up to this year" : year < 1986.2 ? "31 December: Unlinked reads up to here" : year < 1988.95 ? "inferred: a keyline, not yet a trial" : "printed together";
   caption(year < 1988.95 ? Math.min(year, 1988.6) : 1989);
   const hero = $("hero");
   hero.style.opacity = String(1 - out); hero.style.transform = `translateY(${-out * 30}px)`; hero.style.pointerEvents = out > .5 ? "none" : "auto";
@@ -368,7 +368,7 @@ function fillStatic() {
   const list = $("lead-bridges");
   list.replaceChildren();
   const head = document.createElement("li");
-  head.innerHTML = `<b>Swanson's bridges</b><span class="r" title="In brackets: the rank when sorted by paper count">rank of ${D.candidates} (by count)</span>`;
+  head.innerHTML = `<b>Swanson's bridges</b><span class="r" title="In brackets: the rank when sorted by work count">rank of ${D.candidates} (by count)</span>`;
   list.append(head);
   for (const b of D.bridges) {
     const li = document.createElement("li");
@@ -381,14 +381,14 @@ function fillStatic() {
   if (sm) {
     const li = document.createElement("li");
     li.className = "recall";
-    li.innerHTML = `<b>Recall at 10</b><span class="r">${f3(sm.recall_at_10)}</span><small>Same weakest link without idf ${f3(sm.plain_recall_at_10)}, paper count ${f3(sm.count_recall_at_10)}, random order ${D.random_recall_at_10 === null ? "n/a" : f3(D.random_recall_at_10)}.${sm.plain_recall_at_10 === sm.recall_at_10 ? " Here idf adds nothing over the plain weakest link." : ""}</small>`;
+    li.innerHTML = `<b>Recall at 10</b><span class="r">${f3(sm.recall_at_10)}</span><small>Same weakest link without idf ${f3(sm.plain_recall_at_10)}, work count ${f3(sm.count_recall_at_10)}, random order ${D.random_recall_at_10 === null ? "n/a" : f3(D.random_recall_at_10)}.${sm.plain_recall_at_10 === sm.recall_at_10 ? " Here idf adds nothing over the plain weakest link." : ""}</small>`;
     list.append(li);
   }
-  $("key").innerHTML = `<span><i style="background:var(--pink)"></i>${esc(D.a.name)} papers</span><span><i style="background:var(--blue)"></i>${esc(D.c.name)} papers</span><span><i style="background:var(--violet)"></i>both on one paper</span>`;
+  $("key").innerHTML = `<span><i style="background:var(--pink)"></i>${esc(D.a.name)} works</span><span><i style="background:var(--blue)"></i>${esc(D.c.name)} works</span><span><i style="background:var(--violet)"></i>both on one paper</span>`;
 
   const ranked = D.bridges.filter((b) => b.rank !== null).map((b) => `${esc(b.term!)} #${b.rank}`).join(", ");
   const unranked = D.bridges.filter((b) => b.rank === null).map((b) => esc(b.concept)).join(", ");
-  $("how-closed").innerHTML = `On ${esc(D.a.name)} and ${esc(D.c.name)} as of ${D.cutoff}, Swanson's published bridges rank <b>${ranked}</b> of ${D.candidates} candidates${unranked ? `; ${unranked} is not ranked` : ""}. Recall at 10: <b>${D.recall_at_10.toFixed(3)}</b>; the same weakest link without idf ${D.summary ? D.summary.plain_recall_at_10.toFixed(3) : "n/a"}, ranking by paper count ${D.count_recall_at_10?.toFixed(3) ?? "n/a"}, a random order ${D.random_recall_at_10?.toFixed(3) ?? "n/a"}${D.summary && D.summary.plain_recall_at_10 === D.summary.recall_at_10 ? ": on this case idf adds nothing" : ""}.`;
+  $("how-closed").innerHTML = `On ${esc(D.a.name)} and ${esc(D.c.name)} as of ${D.cutoff}, Swanson's published bridges rank <b>${ranked}</b> of ${D.candidates} candidates${unranked ? `; ${unranked} is not ranked` : ""}. Recall at 10: <b>${D.recall_at_10.toFixed(3)}</b>; the same weakest link without idf ${D.summary ? D.summary.plain_recall_at_10.toFixed(3) : "n/a"}, ranking by work count ${D.count_recall_at_10?.toFixed(3) ?? "n/a"}, a random order ${D.random_recall_at_10?.toFixed(3) ?? "n/a"}${D.summary && D.summary.plain_recall_at_10 === D.summary.recall_at_10 ? ": on this case idf adds nothing" : ""}.`;
   const t = D.open_target;
   $("how-open").innerHTML = t && t.rank === null
     ? `From ${esc(D.a.name)} alone, ${esc(D.c.name)} is <b>not</b> an open-discovery candidate in this corpus: <b>${t.open_corpus_works_by_cutoff}</b> works of the open corpus mention it by ${D.cutoff}. The app shows the open ranking as it is.`
@@ -461,10 +461,10 @@ function abcDiagram() {
     }
     return s;
   };
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(D.a.name)} and ${esc(D.c.name)} as of ${D.cutoff}, through Swanson's bridges; one dot per paper">`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(D.a.name)} and ${esc(D.c.name)} as of ${D.cutoff}, through Swanson's bridges; one dot per work">`;
   const nA = countUpTo(D.a.years, D.cutoff), nC = countUpTo(D.c.years, D.cutoff);
   s += `<path d="M${ax} ${my + 26} C ${ax + 120} ${H + 10}, ${cxp - 120} ${H + 10}, ${cxp} ${my + 26}" fill="none" stroke="var(--graphite)" stroke-width="2.4" stroke-dasharray="9 7"/>`;
-  s += `<text x="${(ax + cxp) / 2}" y="${H - 18}" text-anchor="middle" class="dl">no paper names both by ${D.cutoff}: inferred</text>`;
+  s += `<text x="${(ax + cxp) / 2}" y="${H - 18}" text-anchor="middle" class="dl">no work names both by ${D.cutoff}: inferred</text>`;
   ranked.forEach((b, i) => {
     s += dots(ax, my, bx, by(i), b.n_ab!, "var(--pink)") + dots(bx, by(i), cxp, my, b.n_bc!, "var(--blue)");
     s += `<circle cx="${bx - 2}" cy="${by(i)}" r="11" fill="var(--paper)" stroke="var(--pink)" stroke-width="3"/><circle cx="${bx + 2}" cy="${by(i) + 1}" r="11" fill="none" stroke="var(--blue)" stroke-width="3" style="mix-blend-mode:multiply"/>`;
@@ -474,10 +474,10 @@ function abcDiagram() {
       const x = x1 + (x2 - x1) * 0.5, y = y1 + (y2 - y1) * 0.5;
       return `<text x="${x}" y="${y + (up ? -12 : 22)}" text-anchor="middle" class="dn ${cls}" paint-order="stroke" stroke="var(--paper)" stroke-width="5">${t}</text>`;
     };
-    s += lab(ax, my, bx, by(i), `${b.n_ab} papers with both`, "p") + lab(bx, by(i), cxp, my, `${b.n_bc} papers with both`, "b");
+    s += lab(ax, my, bx, by(i), `${b.n_ab} works with both`, "p") + lab(bx, by(i), cxp, my, `${b.n_bc} works with both`, "b");
   });
-  s += `<circle cx="${ax}" cy="${my}" r="22" fill="var(--pink)"/><text x="${ax}" y="${my + 50}" text-anchor="middle" class="an">${esc(D.a.name)}</text><text x="${ax}" y="${my + 68}" text-anchor="middle" class="dm">A, ${nA} papers</text>`;
-  s += `<circle cx="${cxp}" cy="${my}" r="22" fill="var(--blue)"/><text x="${cxp}" y="${my + 50}" text-anchor="middle" class="an">${esc(D.c.name)}</text><text x="${cxp}" y="${my + 68}" text-anchor="middle" class="dm">C, ${nC} papers</text>`;
+  s += `<circle cx="${ax}" cy="${my}" r="22" fill="var(--pink)"/><text x="${ax}" y="${my + 50}" text-anchor="middle" class="an">${esc(D.a.name)}</text><text x="${ax}" y="${my + 68}" text-anchor="middle" class="dm">A, ${nA} works</text>`;
+  s += `<circle cx="${cxp}" cy="${my}" r="22" fill="var(--blue)"/><text x="${cxp}" y="${my + 50}" text-anchor="middle" class="an">${esc(D.c.name)}</text><text x="${cxp}" y="${my + 68}" text-anchor="middle" class="dm">C, ${nC} works</text>`;
   return s + "</svg>";
 }
 
@@ -487,7 +487,7 @@ function abcDiagram() {
 async function main() {
   D = await (await fetch(`${BASE}landing.json`)).json();
   CAPS = captions();
-  $("cue").textContent = `Scroll: the papers print year by year, ${START} to ${D.reveal_year}`;
+  $("cue").textContent = `Scroll: the works print year by year, ${START} to ${D.reveal_year}`;
   fillStatic();
   void fillQuery();
   const [mA, mC] = await Promise.all([load(`${BASE}img/b-plate-pink.webp`), load(`${BASE}img/b-plate-blue.webp`), document.fonts.ready]);

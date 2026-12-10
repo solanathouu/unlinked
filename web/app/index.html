@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Unlinked app: bridges between two literatures, as of any year</title>
-<meta name="description" content="Closed discovery on a Relate graph in your browser: the terms bridging two literatures as of any year, with counts, Wilson intervals, the papers behind every link and the Cypher behind every number.">
+<meta name="description" content="Closed discovery on a Relate graph in your browser: the terms bridging two literatures as of any year, with counts, Wilson intervals, the works behind every link and the Cypher behind every number.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='13' cy='16' r='9' fill='%23ff48b0'/%3E%3Ccircle cx='19' cy='16' r='9' fill='%237ea8ee' style='mix-blend-mode:multiply'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://api.fontshare.com">
 <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=switzer@300,400,500,600&display=swap">
@@ -30,14 +30,14 @@
 <div class="view" id="view-replay" role="tabpanel" aria-labelledby="tab-replay">
   <main class="replay">
     <section class="graph" aria-label="Graph">
-      <div class="year"><div class="y" id="g-year"></div><div class="gboth"><span>papers with both</span><b id="g-both">0</b></div><p id="g-year-note"></p></div>
+      <div class="year"><div class="y" id="g-year"></div><div class="gboth"><span>works with both</span><b id="g-both">0</b></div><p id="g-year-note"></p></div>
       <svg class="g" id="g" role="img" aria-label="Topic A, its bridges and topic C"></svg>
       <div class="legend" aria-hidden="true">
-        <span><svg width="26" height="6"><path d="M0 3 H26" stroke="var(--pink)" stroke-width="3"/></svg><span id="lg-a">A</span> papers</span>
-        <span><svg width="26" height="6"><path d="M0 3 H26" stroke="var(--blue)" stroke-width="3"/></svg><span id="lg-c">C</span> papers</span>
+        <span><svg width="26" height="6"><path d="M0 3 H26" stroke="var(--pink)" stroke-width="3"/></svg><span id="lg-a">A</span> works</span>
+        <span><svg width="26" height="6"><path d="M0 3 H26" stroke="var(--blue)" stroke-width="3"/></svg><span id="lg-c">C</span> works</span>
         <span><svg width="26" height="6"><path d="M0 3 H26" stroke="var(--graphite)" stroke-width="2.4" stroke-dasharray="7 4"/></svg>inferred</span>
         <span><svg width="26" height="6"><path d="M0 3 H26" stroke="var(--violet)" stroke-width="3"/></svg>printed together</span>
-        <span><svg width="26" height="8"><circle cx="4" cy="4" r="3" fill="var(--pink)"/><circle cx="13" cy="4" r="3" fill="var(--pink)"/><circle cx="22" cy="4" r="3" fill="var(--blue)"/></svg>dot: one paper (selected bridge)</span>
+        <span><svg width="26" height="8"><circle cx="4" cy="4" r="3" fill="var(--pink)"/><circle cx="13" cy="4" r="3" fill="var(--pink)"/><circle cx="22" cy="4" r="3" fill="var(--blue)"/></svg>dot: one work (selected bridge)</span>
       </div>
       <div class="loading" id="loading" role="status"><b>Loading the graph</b><span id="phase">Starting Relate WASM</span></div>
     </section>

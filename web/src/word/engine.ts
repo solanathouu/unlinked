@@ -91,6 +91,8 @@ export type Engine = {
   focus(pathId: string | null): void;
   hover(pathId: string | null): void;
   pathCypher(lead: Lead): Promise<string>;
+  /** A critic's or writer's text with raw OpenAlex ids (W2053732677) replaced by the work's short title and year. */
+  readable(text: string): string;
   /** Stops the run under way (its events stop; the page decides where to go). */
   cancel(): void;
   key: { get(): string | null; openalex(): string | null; set(anthropic: string, openalex: string): void; forget(): void; mode(): string };
@@ -130,6 +132,7 @@ export function createEngine(o: { canvas: HTMLCanvasElement; overlay: HTMLElemen
   const paths = new Map<string, LeadPath>();
   const verified = new Set<string>(), struckP = new Set<string>();
   const meanings = new Map<number, Meaning>();
+  const titles = new Map<string, { title: string; year: number }>();
   let swanson: { a: string; c: string; bridges: { label: string; mesh: string[] }[] }[] = [];
   fetch(`${BASE}swanson-bridges.json`).then((r) => (r.ok ? r.json() : [])).then((x) => { swanson = x; }).catch(() => {});
   const pathState = (id: string): PathState => (verified.has(id) ? "verified" : struckP.has(id) ? "struck" : "found");
@@ -187,6 +190,7 @@ export function createEngine(o: { canvas: HTMLCanvasElement; overlay: HTMLElemen
         view.plan(s.lits.map((l) => ({ label: l.label, why: l.why })));
         break;
       case "fetch:page":
+        for (const w of e.works) titles.set(w.id.replace(/^.*\//, ""), { title: w.title, year: w.year });
         view.addWorks(e.lit, e.works);
         s.litWorks[e.lit] = (s.litWorks[e.lit] ?? 0) + e.works.length;
         if (e.total != null) s.litTotal[e.lit] = e.total;
@@ -319,7 +323,13 @@ export function createEngine(o: { canvas: HTMLCanvasElement; overlay: HTMLElemen
   /** A question to ask once the page is ready: one kept across a reload after a redeploy. */
   const pending = sessionStorage.getItem(PENDING);
   sessionStorage.removeItem(PENDING);
-  const eng: Engine = { state: s, view, ask, examples, cancel: () => { ctl?.abort(); ctl = null; s.running = false; }, focus: (id) => view.focus(id), hover: (id) => view.hover(id), pathCypher, key, warm, litName, pending };
+  const readable = (text: string) => text.replace(/\b(W\d{6,})\b/g, (id: string) => {
+    const w = titles.get(id);
+    if (!w) return "a cited work";
+    const words = w.title.split(/\s+/);
+    return `"${words.slice(0, 6).join(" ")}${words.length > 6 ? "..." : ""}" (${w.year})`;
+  });
+  const eng: Engine = { readable, state: s, view, ask, examples, cancel: () => { ctl?.abort(); ctl = null; s.running = false; }, focus: (id) => view.focus(id), hover: (id) => view.hover(id), pathCypher, key, warm, litName, pending };
 
   // capture aid: ?q=<example index>&t=<seconds> applies the recorded events up to t at once and pins the frame
   if (CAPTURE_T !== null) void (async () => {

@@ -93,11 +93,11 @@ export class Labels {
   }
 
   hover(pathId: string | null) {
-    for (const [id, L] of this.bridges) L.el.classList.toggle("hov", id === pathId);
+    for (const [id, L] of this.bridges) { L.el.classList.toggle("hov", id === pathId); L.line?.classList.toggle("hov", id === pathId); }
   }
 
   lead(pathId: string | null) {
-    for (const [id, L] of this.bridges) L.el.classList.toggle("islead", id === pathId);
+    for (const [id, L] of this.bridges) { L.el.classList.toggle("islead", id === pathId); L.line?.classList.toggle("islead", id === pathId); }
   }
 
   /** project(at) returns screen px, or null when behind the camera. iters: relaxation steps this call

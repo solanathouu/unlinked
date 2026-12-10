@@ -65,7 +65,7 @@ export async function mountProof(el: HTMLElement): Promise<void> {
       <header><h3>Swanson, replayed as of ${D.cutoff}</h3>
       <p>In 1986 Don Swanson proposed fish oil for Raynaud's syndrome by reading two literatures that never cited each other. Unlinked reads them as they stood at the end of ${D.cutoff}, nothing after.</p></header>
       <div class="pf-body">
-      <ol class="pf-ranks">${ranked.map((b) => `<li><b>#${b.rank}</b> ${esc(b.term)} <span>${b.n_ab} papers with ${esc(D.a.name)}, ${b.n_bc} with ${esc(D.c.name)}</span></li>`).join("")}</ol>
+      <ol class="pf-ranks">${ranked.map((b) => `<li><b>#${b.rank}</b> ${esc(b.term)} <span>${b.n_ab} works with ${esc(D.a.name)}, ${b.n_bc} with ${esc(D.c.name)}</span></li>`).join("")}</ol>
       <p class="pf-note">Counts here come from the case's full corpus, the same the <code>npx</code> command reads. The agents on the tool page read a random sample of each literature, so their counts there are lower.</p>
       <p class="pf-claim">${esc(claim("swanson_raynaud_recall"))} ${esc(claim("swanson_raynaud_count"))} ${esc(claim("swanson_raynaud_random"))}</p>
       <p class="pf-claim">${first ? `First printed together: ${first.year}, "${esc(first.title)}".` : ""} ${esc(D.reveal_label)}.</p>

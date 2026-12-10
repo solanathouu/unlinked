@@ -15,6 +15,10 @@ declare global {
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const BASE = import.meta.env.BASE_URL;
+/** The critic's reasons, one sentence each (they start with a capital), raw OpenAlex ids named by their works. */
+const reasons = (rs: string[]) => rs.map((r) => { const t = engine.readable(r.trim()); return /[.!?]$/.test(t) ? t : `${t}.`; }).join(" ");
+/** A sentence never starts in lower case, whatever the bridge's name. */
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const OUT = "cubic-bezier(.16, 1, .3, 1)";
 const capture = CAPTURE_T !== null;
 if (capture) document.body.classList.add("cap");
@@ -141,7 +145,7 @@ for (const el of [main, $("slot-work"), $("slot-fig")]) ro.observe(el);
 const q = $<HTMLTextAreaElement>("q");
 let emptyH = 0;
 /** The title field grows with the question, never below the example's height (no jump at the first keystroke). */
-function grow() { q.style.height = "auto"; if (!q.value) emptyH = q.scrollHeight; q.style.height = `${Math.max(q.scrollHeight, q.value ? 0 : emptyH)}px`; }
+function grow() { q.style.height = "auto"; if (!q.value) emptyH = q.scrollHeight; q.style.height = `${Math.max(q.scrollHeight, emptyH)}px`; }
 q.addEventListener("input", grow);
 q.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); $<HTMLFormElement>("form").requestSubmit(); } });
 $<HTMLFormElement>("form").addEventListener("submit", (ev) => { ev.preventDefault(); const v = q.value.trim(); if (v) run(v); else askFirst(); });
@@ -332,13 +336,13 @@ function renderLine(L: Lead) {
   if (L.status === "struck") { $("line").innerHTML = `The critic struck this bridge: its sentences do not hold in the graph.`; return; }
   if (L.concordance && p.spokes) {
     const k = p.spokes.length;
-    $("line").innerHTML = `${esc(L.bridge)} is a concept all ${NUM[k] ?? k} literatures meet${year}.`;
+    $("line").innerHTML = `${esc(cap(L.bridge))} is a concept all ${NUM[k] ?? k} literatures meet${year}.`;
     return;
   }
   const gap = s.gaps.find((g) => (g.from === p.from && g.to === p.to) || (g.from === p.to && g.to === p.from));
-  const a = esc(engine.litName(p.from)), c = esc(engine.litName(p.to)), b = esc(L.bridge);
+  const a = esc(engine.litName(p.from)), c = esc(engine.litName(p.to));
   const first = !gap ? "" : gap.n === 0 ? `No work in this sample names both ${a} and ${c}${year}. ` : `These fields already meet: ${works(gap.n)} in this sample name both ${a} and ${c}${year}. `;
-  $("line").innerHTML = `${first}<span class="b">${b}</span> meets both.`;
+  $("line").innerHTML = `${first}<span class="b">${esc(cap(L.bridge))}</span> meets both.`;
 }
 
 /** The counts behind the bridge, one quiet line: works naming the bridge with each literature (and the first year). */
@@ -358,7 +362,7 @@ function renderProof(L: Lead) {
   $("proof").innerHTML = L.sentences.map((sn) => {
     const mark = sn.status === "verified"
       ? `<span class="rp">Replayed in the graph</span>`
-      : `<span class="rp no">Struck: ${esc(sn.reasons.map((r) => r.replace(/\.$/, "")).join("; ") || "it does not hold in the graph")}.</span>`;
+      : `<span class="rp no">Struck: ${esc(reasons(sn.reasons) || "it does not hold in the graph.")}</span>`;
     const mean = sn.meaning ? `<span class="mn v-${sn.meaning.verdict}">${esc(MEANING_LABEL[sn.meaning.verdict])}</span>` : "";
     return `<li class="${sn.status}"><p class="st">${esc(sn.text)}</p><p class="vd">${mark}${mean}</p></li>`;
   }).join("");
@@ -414,7 +418,7 @@ morebtn.addEventListener("click", () => {
 $("again").addEventListener("click", () => { setUrl(null); setPhase("ask"); q.focus(); q.select(); });
 $("stop").addEventListener("click", stopRun);
 
-const meaningOf = (m: { verdict: keyof typeof MEANING_LABEL; reason: string } | undefined) => m ? `<p class="mr"><span class="mn v-${m.verdict}">${esc(MEANING_LABEL[m.verdict])}</span> ${esc(m.reason)}</p>` : "";
+const meaningOf = (m: { verdict: keyof typeof MEANING_LABEL; reason: string } | undefined) => m ? `<p class="mr"><span class="mn v-${m.verdict}">${esc(MEANING_LABEL[m.verdict])}</span> ${esc(engine.readable(m.reason))}</p>` : "";
 const pathLine = (p: LeadPath) => p.spokes?.length
   ? `${esc(p.pathId)}: ${p.spokes.map((k) => `${esc(natural(k.term.name, k.term.id))} ${fmt(k.n)}`).join(", ")}`
   : `${esc(p.pathId)}: ${esc(natural(p.a.name, p.a.id))} ${fmt(p.n_ab)}, ${esc(natural(p.c.name, p.c.id))} ${fmt(p.n_bc)}`;
@@ -430,7 +434,7 @@ function renderSheet() {
       <h3><span class="b">${esc(l.bridge)}</span> <small>${l.paths.map(pathLine).join("; ")}</small></h3>
       <p class="sum">${l.sentences.length - l.struck} of ${l.sentences.length} replayed${l.struck ? `, ${l.struck} struck` : ""}${l.meaning ? `; meaning: ${esc(l.meaning)}` : ""}</p>
       <ol>${l.sentences.map((sn) => `<li class="${sn.status}"><p>${esc(sn.text)}</p>
-        <p class="mr">${sn.status === "verified" ? `<span class="rp">Replayed</span>` : `<span class="rp no">Struck</span> ${esc(sn.reasons.join("; "))}`} <span class="pid">${esc(sn.pathIds.join(", "))}</span></p>${meaningOf(sn.meaning)}</li>`).join("")}</ol>
+        <p class="mr">${sn.status === "verified" ? `<span class="rp">Replayed</span>` : `<span class="rp no">Struck</span> ${esc(reasons(sn.reasons))}`} <span class="pid">${esc(sn.pathIds.join(", "))}</span></p>${meaningOf(sn.meaning)}</li>`).join("")}</ol>
       <button type="button" class="quiet cy" data-cy="${i}">Show the Cypher</button><pre class="code" hidden></pre></li>`).join("");
   const queries = s.queries.map((x) => `<details><summary><code>${esc(x.name)}</code><span>${esc(x.agent)}</span><span class="n">${x.rows === undefined ? "" : fmt(x.rows)}</span><span class="n">${x.ms === undefined ? "" : `${fmt(Math.round(x.ms))} ms`}</span></summary><pre class="code">${esc(x.cypher)}</pre><p class="params">${esc(JSON.stringify(x.params))}</p></details>`).join("");
   const ranked = A.ranked.map((r) => `<div class="rk"><code>${esc(r.name)}</code><ol>${r.rows.map((x) => `<li class="${x.picked ? "picked" : ""}">${esc(x.name)}${x.picked ? " <small>picked</small>" : ""}${x.swanson ? " <small>Swanson published it</small>" : ""}</li>`).join("")}</ol>${r.anyPicked ? "" : `<p class="note">The analyst picked none of these five.</p>`}</div>`).join("");
