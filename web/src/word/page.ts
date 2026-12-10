@@ -92,7 +92,7 @@ const engine = createEngine({ canvas: $<HTMLCanvasElement>("c"), overlay: $("ov"
 engine.view.setInsets(0, 0, 0);
 
 function onEvent(e: { type: string }, s: RunState) {
-  if (e.type === "reset") { shown.clear(); perch.hidden = true; }
+  if (e.type === "reset") { shown.clear(); perch.hidden = true; cyOpen.clear(); }
   if (e.type === "reset") { sel = 0; answerShown = false; setMore(false); $("sheet").innerHTML = ""; setPhase("work"); }
   if (e.type === "ended") {
     if (s.answer) { setPhase("answer"); }
@@ -453,16 +453,22 @@ function renderSheet() {
     <section class="s-queries"><h2>Cypher run on the graph</h2><div class="qs"><p class="qh"><span>Query</span><span>Agent</span><span class="n">Rows</span><span class="n">Time</span></p>${queries}</div></section>
     <section class="s-run"><h2>This run</h2><dl>${run.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl></section>
     <p class="foot"><a class="quiet" href="${BASE}proof/">How we know it works</a></p>`;
+  for (const b of $("sheet").querySelectorAll<HTMLButtonElement>("button[data-cy]")) if (cyOpen.has(Number(b.dataset.cy))) showCypher(b, true);
 }
-$("sheet").addEventListener("click", (ev) => {
-  const b = (ev.target as HTMLElement).closest<HTMLButtonElement>("button[data-cy]");
-  const L = b && leads()[Number(b.dataset.cy)];
-  if (!b || !L) return;
-  const pre = b.nextElementSibling as HTMLElement;
-  if (!pre.hidden) { pre.hidden = true; b.textContent = "Show the Cypher"; return; }
+/** The Cypher blocks open in Show more, by lead: they stay open when the sheet is redrawn for another bridge. */
+const cyOpen = new Set<number>();
+function showCypher(b: HTMLButtonElement, open: boolean) {
+  const i = Number(b.dataset.cy), L = leads()[i], pre = b.nextElementSibling as HTMLElement;
+  if (!L) return;
+  if (!open) { cyOpen.delete(i); pre.hidden = true; b.textContent = "Show the Cypher"; return; }
+  cyOpen.add(i);
   b.textContent = "Loading the Cypher";
   engine.pathCypher(L).then((t) => { pre.textContent = t; }, (err) => { pre.textContent = `Could not load the query: ${err instanceof Error ? err.message : String(err)}`; })
     .finally(() => { pre.hidden = false; b.textContent = "Hide the Cypher"; });
+}
+$("sheet").addEventListener("click", (ev) => {
+  const b = (ev.target as HTMLElement).closest<HTMLButtonElement>("button[data-cy]");
+  if (b) showCypher(b, (b.nextElementSibling as HTMLElement).hidden === true);
 });
 
 // ---------------------------------------------------------------------------------------------------------

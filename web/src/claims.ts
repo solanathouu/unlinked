@@ -15,6 +15,9 @@ const PAIRS: Array<{ label: string; sub: string; ours: string; base: string; bas
   { label: "Transfer", sub: "as is vs trained on that literature", ours: "transfer_as_is", base: "transfer_trained", baseName: "Trained on that literature" },
 ];
 
+/** True when two claims' 95% intervals overlap (a tie at that confidence); false when either has none. */
+export const overlap = (x: Claim, y: Claim) => !!x.ci95 && !!y.ci95 && x.ci95[0] <= y.ci95[1] && y.ci95[0] <= x.ci95[1];
+
 export const fmtClaim = (v: number) => Number.isInteger(v) ? String(v) : v < 0.1 ? v.toFixed(3) : v >= 2 ? v.toFixed(2) : v.toFixed(3);
 
 /** A dumbbell chart (SVG): one row per test, Unlinked in violet, the baseline hollow, 95% intervals in halftone. */
@@ -35,8 +38,10 @@ export function dumbbell(claims: Claim[], width = typeof matchMedia !== "undefin
     const y = top + i * rowH + rowH / 2;
     const o = by.get(r.ours)!, b = r.base ? by.get(r.base) : undefined;
     // the comparison is named on every screen, and a row where the baseline wins says so in words, not only by colour
-    const lost = !!b && b.value > o.value;
-    s += `<text x="0" y="${y - 3}" class="rl">${esc(r.label)}</text><text x="0" y="${y + 13}" class="rs">${esc(r.sub)}</text>` + (lost ? `<text x="0" y="${y + 27}" class="rw">${esc(r.baseName)} wins here</text>` : "");
+    // two results whose 95% intervals overlap are a tie, whichever point is higher
+    const tie = !!b && overlap(o, b), lost = !!b && !tie && b.value > o.value;
+    s += `<text x="0" y="${y - 3}" class="rl">${esc(r.label)}</text><text x="0" y="${y + 13}" class="rs">${esc(r.sub)}</text>`
+      + (lost ? `<text x="0" y="${y + 27}" class="rw">${esc(r.baseName)} wins here</text>` : tie ? `<text x="0" y="${y + 27}" class="rt">A tie within the 95% intervals</text>` : "");
     if (b) s += `<line x1="${X(Math.min(o.value, b.value))}" x2="${X(Math.max(o.value, b.value))}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-width="1.5"/>`;
     const dot = (c: Claim, ours: boolean, name: string, dy = 0) => {
       const yy = y + dy;
@@ -47,9 +52,9 @@ export function dumbbell(claims: Claim[], width = typeof matchMedia !== "undefin
       return `<a href="${SCOREBOARD_URL}"><title>${esc(name)}: ${fmtClaim(c.value)}${c.ci95 ? ` [${c.ci95[0].toFixed(3)}, ${c.ci95[1].toFixed(3)}]` : ""}. ${esc(c.path)}</title>${ci}${mark}${lab}</a>`;
     };
     // Near ties: the two dots are nudged apart vertically so both stay visible.
-    const tie = b && Math.abs(o.value - b.value) < 0.012;
-    if (b) s += dot(b, false, r.baseName, tie ? 6 : 0);
-    s += dot(o, true, "Unlinked", tie ? -6 : 0);
+    const near = b && Math.abs(o.value - b.value) < 0.012;
+    if (b) s += dot(b, false, r.baseName, near ? 6 : 0);
+    s += dot(o, true, "Unlinked", near ? -6 : 0);
   });
   return s + "</svg>";
 }
