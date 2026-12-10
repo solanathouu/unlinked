@@ -16,6 +16,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 import { CASES } from "../pipeline/cases.ts";
+import { exampleHtml, exampleRank } from "./src/examples.ts";
 
 const web = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(web, "..");
@@ -176,6 +177,12 @@ function unlinkedData(): Plugin {
     name: "unlinked-data",
     configResolved(config) {
       outDir = resolve(config.root, config.build.outDir);
+    },
+    // the recorded examples printed into the home page, so the first screen never waits for traces.json
+    transformIndexHtml(html, ctx) {
+      if (!/(^|\/)index\.html$/.test(ctx.path) || ctx.path.includes("/app/") || ctx.path.includes("/story/") || ctx.path.includes("/ask/")) return html;
+      const list = tracesIndex().sort((a, b) => exampleRank(a.slug) - exampleRank(b.slug));
+      return html.replace(`<div class="examples" id="examples"><span>Try</span></div>`, `<div class="examples" id="examples"><span>Try</span>${list.map((x) => exampleHtml(x.slug, x.question)).join("")}</div>`);
     },
     configureServer(server) {
       const base = server.config.base;

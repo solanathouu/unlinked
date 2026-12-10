@@ -44,6 +44,7 @@ export async function mountProof(el: HTMLElement): Promise<void> {
       <h3>Swanson, replayed as of ${D.cutoff}</h3>
       <p>In 1986 Don Swanson proposed fish oil for Raynaud's syndrome by reading two literatures that never cited each other. Unlinked reads them as they stood at the end of ${D.cutoff}, nothing after.</p>
       <ol class="pf-ranks">${ranked.map((b) => `<li><b>#${b.rank}</b> ${esc(b.term)} <span>${b.n_ab} papers with ${esc(D.a.name)}, ${b.n_bc} with ${esc(D.c.name)}</span></li>`).join("")}</ol>
+      <p class="pf-note">Counts here come from the case's full corpus, the same the <code>npx</code> command reads. The agents above read a random sample of each literature, so their counts are lower.</p>
       <p class="pf-claim">${esc(claim("swanson_raynaud_recall"))} ${esc(claim("swanson_raynaud_count"))} ${esc(claim("swanson_raynaud_random"))}</p>
       <p class="pf-claim">${first ? `First printed together: ${first.year}, "${esc(first.title)}".` : ""} ${esc(D.reveal_label)}.</p>
       <p class="pf-lose"><b>Where it falls short.</b> Given ${esc(D.a.name)} alone, ${esc(D.c.name)} is out of reach: ${D.open_target.open_corpus_works_by_cutoff} works in the open corpus by ${D.cutoff}. On ${g.held_out_cases} held-out Swanson cases, the median share of bridges in the top 10 is ${pct(g.median_recall_at_10)} against ${pct(g.median_count_recall_at_10)} for raw counts: better, but under the ${esc(g.criterion.match(/>= ([0-9.]+)/)?.[1] ?? "")} bar set before the test, so that gate ${g.passed ? "passed" : "failed"}.</p>

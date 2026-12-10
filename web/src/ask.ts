@@ -5,6 +5,7 @@
 import { Bus, type AgentEvent, type AgentName, type LeadPath, type Literature, type Trace } from "./agent/events.ts";
 import { makeView, type GraphView, type PathState } from "./graph3d/index.ts";
 import { nearSame } from "../../core/near-same.ts";
+import { exampleHtml, exampleRank } from "./examples.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const BASE = import.meta.env.BASE_URL;
@@ -86,7 +87,7 @@ const queries = new Map<string, HTMLElement>();
 const replays = new Map<string, { a: string; c: string }>();
 const gapsDrawn = new Set<string>();
 type RankedRow = { b: string; name: string };
-const ranked = new Map<string, { a: string; c: string; rows: RankedRow[] }>(); // analyst closed-discovery query id -> its rows
+const ranked = new Map<string, { name: string; a: string; c: string; rows: RankedRow[] }>(); // analyst closed-discovery query id (v2c or v2d) -> its rows
 /** Swanson's published bridges per case (pipeline/cases.ts, through swanson-bridges.json), to mark them where they are ranked. */
 let swanson: { a: string; c: string; bridges: { label: string; mesh: string[] }[] }[] = [];
 fetch(`${BASE}swanson-bridges.json`).then((r) => (r.ok ? r.json() : [])).then((x) => { swanson = x; }).catch(() => {});
@@ -121,7 +122,7 @@ function legend() {
   const total = litWorks.reduce((s, n) => s + n, 0);
   el.hidden = total === 0;
   // the dots are the works the researcher fetched (a sample); the store keeps only some of them, as evidence
-  el.innerHTML = (total ? `<p class="on-graph"><b>${fmt(view.model.works.size)}</b> works fetched from OpenAlex${replaying ? " when this run was recorded" : ""}${year ? `, as of ${year}` : ""}</p>` : "")
+  el.innerHTML = (total ? `<p class="on-graph"><b>${fmt(view.model.works.size)}</b> works fetched from OpenAlex${replaying ? " when this run was recorded" : ""}${year ? `, as of ${year}` : ""}, a sample <span class="smp" title="The agents read a random sample of each literature; the proof below and the npx command read the case's full corpus, so their counts are higher.">(the proof and the CLI read the full corpus)</span></p>` : "")
     + (store ? `<p>Relate store: ${fmt(store.terms)} terms, ${fmt(store.co_occurs)} co-occurrence edges, ${fmt(store.works)} of those works kept as evidence</p>` : "")
     + (concepts.length ? `<p>Terms: ${concepts.map((c) => `<span class="ink${c.lit}">${esc(c.name)}</span>`).join(", ")}</p>` : "")
     // how to read the picture, once there is something to read
@@ -188,7 +189,7 @@ function renderClaims() {
 function rankedLine(picked: LeadPath[]) {
   const ids = new Set(picked.map((p) => p.bridge.id));
   const ends = new Map(concepts.map((k) => [k.id, k.name]));
-  return [...ranked.values()].map(({ a, c, rows }) => {
+  return [...ranked.values()].map(({ name, a, c, rows }) => {
     // the analyst's own filter: a bridge that is an end, or restates one, is set aside
     const top = rows.filter((r) => !ends.has(r.b) && !nearSame(r.name, ends.get(a) ?? "") && !nearSame(r.name, ends.get(c) ?? "")).slice(0, 5);
     if (!top.length) return "";
@@ -196,7 +197,7 @@ function rankedLine(picked: LeadPath[]) {
     const isSwanson = (r: RankedRow) => !!known?.bridges.some((bc) => bc.mesh.includes(r.name.toLowerCase()));
     const item = (r: RankedRow, i: number) => { const t = `${i + 1}. ${esc(r.name)}${isSwanson(r) ? " (Swanson)" : ""}`; return ids.has(r.b) ? `<b>${t}</b>` : t; };
     const anyPicked = top.some((r) => ids.has(r.b));
-    return `<p class="ranked">Ranked first by <code>closed-discovery</code> in this sample: ${top.map(item).join(", ")}.${anyPicked ? " In bold, the bridges the analyst picked." : " The analyst picked none of these five."}${known ? " (Swanson) marks a bridge Swanson published." : ""} Counts come from the works fetched for this run, so they are lower than in the full literatures of the proof below.</p>`;
+    return `<p class="ranked">Ranked first by <code>${esc(name)}</code> in this sample: ${top.map(item).join(", ")}.${anyPicked ? " In bold, the bridges the analyst picked." : " The analyst picked none of these five."}${known ? " (Swanson) marks a bridge Swanson published." : ""} Counts come from the works fetched for this run, so they are lower than in the full literatures of the proof below.</p>`;
   }).join("");
 }
 
@@ -335,7 +336,7 @@ function handle(e: AgentEvent) {
       break;
     case "query:start":
       logQuery(e);
-      if (e.agent === "analyst" && e.name === "closed-discovery") ranked.set(e.id, { a: String(e.params.a), c: String(e.params.c), rows: [] });
+      if (e.agent === "analyst" && e.name.startsWith("closed-discovery")) ranked.set(e.id, { name: e.name, a: String(e.params.a), c: String(e.params.c), rows: [] });
       if (e.name === "path-replay") replays.set(e.id, { a: String(e.params.a), c: String(e.params.c) });
       break;
     case "query:rows": {
@@ -437,18 +438,10 @@ const loadOrchestrator = () => import("./agent/orchestrator.ts");
 /** The recorded runs shipped with the site, [{ slug, question }] (traces.json, generated by vite.config.ts). */
 type Recorded = { slug: string; question: string };
 let recorded: Promise<Recorded[]> | null = null;
-/** The examples in the order the page shows them: the measured domain (medicine) first, then the same method
- *  outside it; any other recorded run after those. */
-const EXAMPLES: Record<string, string> = {
-  "fish-oil-raynaud-1985": "Medicine, as of 1985: the two literatures had never met; Swanson linked them in 1986",
-  "magnesium-migraine-1987": "Medicine, held out: Swanson's second case, as of 1987; he linked them in 1988",
-  "data-center-heat": "Outside medicine, not measured: here the two fields already meet, and the answer says so",
-};
-const rank = (slug: string) => { const i = Object.keys(EXAMPLES).indexOf(slug); return i < 0 ? 99 : i; };
 const listRecorded = () => (recorded ??= fetch(`${BASE}traces.json`)
   .then((r) => (r.ok ? (r.json() as Promise<Recorded[]>) : []))
   .catch((): Recorded[] => [])
-  .then((list) => list.slice().sort((a, b) => rank(a.slug) - rank(b.slug))));
+  .then((list) => list.slice().sort((a, b) => exampleRank(a.slug) - exampleRank(b.slug))));
 const norm = (q: string) => q.trim().toLowerCase().replace(/\s+/g, " ");
 
 function notice(text: string, kind: "error" | "guide" = "error") {
@@ -520,8 +513,8 @@ async function ask(question: string) {
     } else {
       stopAgents();
       // the planner declining a question is an answer, not a failure
-      // the planner declining, or OpenAlex's keyless allowance spent, is guidance, not a failure
-      if (!answered) /^The planner declined|^OpenAlex limits/.test(msg) ? notice(msg, "guide") : notice(`The run stopped: ${msg}`);
+      // the planner declining, OpenAlex's keyless allowance spent, or no bridge in the sample is guidance, not a failure
+      if (!answered) /^The planner declined|^OpenAlex limits|^No bridge/.test(msg) ? notice(msg, "guide") : notice(`The run stopped: ${msg}`);
     }
   }
   if (signal.aborted) return;
@@ -538,17 +531,20 @@ $("askform").addEventListener("submit", (ev) => {
   if (q || FIXTURE) void ask(q);
 });
 function exampleButton(ex: Recorded) {
-  const wrap = document.createElement("div");
-  wrap.className = "ex";
-  if (EXAMPLES[ex.slug]) { const l = document.createElement("small"); l.textContent = EXAMPLES[ex.slug]; wrap.appendChild(l); }
-  const b = document.createElement("button");
-  b.type = "button";
-  b.textContent = ex.question;
-  b.addEventListener("click", () => { $<HTMLInputElement>("q").value = ex.question; void ask(ex.question); });
-  wrap.appendChild(b);
-  return wrap;
+  const t = document.createElement("template");
+  t.innerHTML = exampleHtml(ex.slug, ex.question);
+  return t.content.firstElementChild as HTMLElement;
 }
-void listRecorded().then((list) => { for (const ex of list) $("examples").appendChild(exampleButton(ex)); });
+// one listener for every example button, wherever it is (printed in index.html at build, or added after a run)
+document.addEventListener("click", (ev) => {
+  const b = (ev.target as HTMLElement).closest<HTMLButtonElement>("button[data-q]");
+  if (!b) return;
+  const q = b.dataset.q!;
+  $<HTMLInputElement>("q").value = q;
+  void ask(q);
+});
+// the build prints the examples into the page; without them (a dev server without the plugin), add them now
+if (!$("examples").querySelector("button")) void listRecorded().then((list) => { for (const ex of list) $("examples").appendChild(exampleButton(ex)); });
 
 // Warm-up: the agents' code and the WebAssembly engine load while the visitor reads the page (or as soon as
 // they point at an example or the question bar), so a click starts the run at once. Skipped on Save-Data.

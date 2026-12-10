@@ -13,6 +13,7 @@
 .pf-ranks li b { font-family: var(--display); font-weight: 900; font-size: 40px; color: var(--violet); line-height: 1; grid-row: span 2; }
 .pf-ranks li span { font-family: var(--mono); font-stretch: 80%; font-weight: 400; font-size: 12px; color: var(--ink-2); }
 .pf-claim { color: var(--ink-2); font-size: 14px !important; }
+.pf-note { font-family: var(--mono); font-stretch: 80%; font-size: 12px !important; color: var(--ink-2); border-left: 2px solid var(--blue); padding-left: 10px; }
 .pf-lose { border-left: 3px solid var(--foxing); padding-left: 12px; font-size: 14px !important; }
 .pf-lose b { color: var(--ink); }
 .pf-links { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 16px !important; }
