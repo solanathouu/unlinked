@@ -20,8 +20,17 @@ const MIME = { ".html": "text/html", ".js": "text/javascript", ".json": "applica
 
 execFileSync(path.join(ROOT, "node_modules/.bin/vite"), ["build", DIR, "--base", "./", "--outDir", "dist", "--emptyOutDir", "--logLevel", "warn"], { stdio: "inherit", cwd: ROOT });
 
+const TAKES = path.join(DIR, "takes");
+function takeIndex(take) {
+  const d = path.join(TAKES, take), meta = JSON.parse(fs.readFileSync(path.join(d, "meta.json"), "utf8"));
+  const fr = fs.readdirSync(d).filter((f) => f.endsWith(".jpg")).map((f) => ({ f, ts: +f.slice(6, -4) - meta.t0 })).sort((a, b) => a.ts - b.ts);
+  return { files: fr.map((x) => x.f), ts: fr.map((x) => x.ts) };
+}
 const srv = http.createServer((q, r) => {
-  const f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0]));
+  const u = decodeURIComponent(q.url.split("?")[0]);
+  const ti = u.match(/^\/takes\/([^/]+)\/index\.json$/);
+  if (ti) { r.writeHead(200, { "Content-Type": "application/json" }); r.end(JSON.stringify(takeIndex(ti[1]))); return; }
+  const f = path.join(ROOT, u);
   fs.readFile(f, (e, d) => {
     if (e) { r.writeHead(404); r.end(); return; }
     r.writeHead(200, { "Content-Type": MIME[path.extname(f)] || "application/octet-stream" });
@@ -45,6 +54,29 @@ if (process.argv[2] === "stills") {
     await page.locator("#out").screenshot({ path: path.join(OUT, `${name}.png`) });
     console.log(name, ((Date.now() - t0) / 1000).toFixed(1) + " s");
   }
+}
+if (process.argv[2] === "at") {
+  for (const t of process.argv.slice(3)) {
+    await page.evaluate((x) => window.render(+x), t);
+    await page.locator("#out").screenshot({ path: path.join(OUT, `t${t}.png`) });
+    console.log("t", t);
+  }
+}
+if (process.argv[2] === "video") {
+  const { spawn } = await import("node:child_process");
+  const fps = +process.argv[3], from = +process.argv[4], to = +process.argv[5];
+  const name = `video-${from}-${to}.mp4`;
+  const ff = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(fps), "-c:v", "png", "-i", "-",
+    "-t", String(to - from + 1), "-fs", "3000M", "-vf", "format=yuv420p", "-c:v", "libx264", "-preset", "medium", "-crf", "16", "-movflags", "+faststart", path.join(OUT, name)], { stdio: ["pipe", "inherit", "inherit"] });
+  const t0 = Date.now(), n0 = Math.round(from * fps), n1 = Math.round(to * fps);
+  for (let f = n0; f < n1; f++) {
+    await page.evaluate((x) => window.render(x), f / fps);
+    const png = await page.locator("#out").screenshot({ type: "png" });
+    if (!ff.stdin.write(png)) await new Promise((r) => ff.stdin.once("drain", r));
+    if ((f - n0) % (fps * 2) === 0) console.log("frame", f - n0, "/", n1 - n0, ((Date.now() - t0) / 1000).toFixed(0) + " s");
+  }
+  ff.stdin.end(); await new Promise((r) => ff.on("close", r));
+  console.log("->", path.join(OUT, name));
 }
 await browser.close();
 srv.close();
