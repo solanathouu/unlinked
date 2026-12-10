@@ -127,6 +127,9 @@ body.ask::after {
 #examples .ex:first-of-type button { background: var(--violet); color: var(--sheet); border-color: var(--violet); font-size: 16px; padding: 11px 18px; box-shadow: 4px 4px 0 var(--pink); }
 #examples .ex:first-of-type button:hover { box-shadow: 6px 6px 0 var(--pink); }
 
+/* an example clicked before the page's code loaded: the pointer says it is taken into account */
+body.early, body.early button { cursor: progress; }
+
 /* between the click and the first event: the scene stays, faded, and says what is loading */
 .empty .boot { display: none; }
 .empty.boot { background: transparent; }

@@ -11,6 +11,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Hanken+Grotesk:wght@400;500;600;700&family=Martian+Mono:wdth,wght@75..112.5,400..500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/src/tokens.css">
 <link rel="stylesheet" href="/src/ask.css">
+<!-- an example clicked before the page's code has loaded is kept, then run (web/src/ask.ts reads window.__askEarly) -->
+<script>addEventListener("click", function (e) { var b = e.target && e.target.closest && e.target.closest("button[data-q]"); if (!b || window.__askReady) return; window.__askEarly = b.getAttribute("data-q"); var q = document.getElementById("q"); if (q) q.value = window.__askEarly; document.body.classList.add("early"); }, true);</script>
 </head>
 <body class="ask">
 <header class="top">

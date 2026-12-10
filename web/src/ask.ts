@@ -611,6 +611,12 @@ async function capture(t: number) {
 
 const pending = sessionStorage.getItem(PENDING);
 sessionStorage.removeItem(PENDING);
+// an example clicked before this module ran (the buttons are in the HTML): run it now (inline script in index.html)
+const w0 = window as unknown as { __askReady?: boolean; __askEarly?: string };
+w0.__askReady = true;
+const early = w0.__askEarly ?? null;
+document.body.classList.remove("early");
 if (CAPTURE_T !== null) void capture(CAPTURE_T);
 else if (pending !== null) { $<HTMLInputElement>("q").value = pending; void ask(pending); }
+else if (early !== null) { $<HTMLInputElement>("q").value = early; void ask(early); }
 else if (FIXTURE && params.get("auto") !== "0") void ask("");
