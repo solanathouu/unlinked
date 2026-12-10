@@ -183,6 +183,7 @@ function run(question: string, push = true) {
 /** Stops the run under way and returns to the question, the question kept in the field. */
 function stopRun() {
   engine.cancel();
+  engine.state.message = { kind: "guide", text: "Run stopped." };
   setUrl(null, false);
   setPhase("ask");
   q.focus();
@@ -259,6 +260,17 @@ $("tally").addEventListener("click", (ev) => { if ((ev.target as HTMLElement).cl
 // ---------------------------------------------------------------------------------------------------------
 // Answer
 const leads = () => engine.state.answer?.leads ?? [];
+/** Sentences of a lead the critic read as supported by their sources. */
+const supported = (L: Lead) => L.sentences.filter((x) => x.meaning?.verdict === "supported").length;
+/** The bridge shown first: the most supported sentences and none struck; ties keep the analyst's order. Display
+ *  only: the leads keep their order in the data and in the list. */
+function best(): number {
+  const ls = leads();
+  let b = 0;
+  ls.forEach((L, i) => { const ok = L.status !== "struck" && !L.struck, bok = ls[b].status !== "struck" && !ls[b].struck;
+    if ((ok && !bok) || (ok === bok && supported(L) > supported(ls[b]))) b = i; });
+  return b;
+}
 const lead = () => leads()[sel] as Lead | undefined;
 const NUM = ["zero", "one", "two", "three", "four", "five", "six"];
 const works = (n: number) => `${fmt(n)} ${n === 1 ? "work" : "works"}`;
@@ -270,8 +282,8 @@ function showAnswer(s: RunState) {
   const cap = [s.works && `${works(s.works)} fetched`, s.lits.length && `${s.lits.length} literatures`, s.year && `up to ${s.year}`].filter(Boolean).join(", ");
   const src = FIXTURE ? "Development fixture, not real data. " : s.replaying ? `Recorded run, replayed in this tab${s.model ? ` (${s.model})` : ""}. ` : s.model ? `Live run, ${s.model}. ` : "";
   $("cap").textContent = `${src}${cap}.${engine.view.kind === "webgl" ? " Drag to turn the graph; click a bridge to read it." : ""}`;
-  select(0, true);
-  if (!capture) for (const el of document.querySelectorAll<HTMLElement>(".spread > :not(.fig), .aq")) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: 350, easing: OUT, fill: "backwards" });
+  select(best(), true);
+  // 5. no blank left column after the answer: the text is there at once (the word still opens, the graph recedes)
 }
 
 function select(i: number, first = false) {
@@ -281,7 +293,7 @@ function select(i: number, first = false) {
   const L = ls[sel];
   const word = $("word");
   // MeSH headings are inverted ("Fatty Acids, Nonesterified"): the word reads in natural order (display only)
-  word.textContent = L.bridge;
+  word.textContent = cap(L.bridge);
   word.classList.toggle("struck", L.status === "struck");
   fitWord();
   if (!capture) $("wordbox").animate([{ clipPath: "inset(-10% 100% -20% 0)" }, { clipPath: "inset(-10% 0 -20% 0)" }], { duration: 900, easing: OUT });
@@ -334,15 +346,19 @@ function renderLine(L: Lead) {
   const year = s.year ? `, up to ${s.year}` : "";
   if (!p) { $("line").textContent = ""; return; }
   if (L.status === "struck") { $("line").innerHTML = `The critic struck this bridge: its sentences do not hold in the graph.`; return; }
+  // the strong verb only when a source supports the bridge; a candidate otherwise; no claim when sources were not read
+  const read = L.sentences.some((x) => x.meaning), backed = supported(L) > 0;
+  const b = `<span class="b">${esc(cap(L.bridge))}</span>`;
+  const verdict = backed ? "" : read ? ", a candidate not confirmed by its sources" : " in the graph; their sources were not read";
   if (L.concordance && p.spokes) {
     const k = p.spokes.length;
-    $("line").innerHTML = `${esc(cap(L.bridge))} is a concept all ${NUM[k] ?? k} literatures meet${year}.`;
+    $("line").innerHTML = `All ${NUM[k] ?? k} literatures meet ${b}${year}${verdict}.`;
     return;
   }
   const gap = s.gaps.find((g) => (g.from === p.from && g.to === p.to) || (g.from === p.to && g.to === p.from));
   const a = esc(engine.litName(p.from)), c = esc(engine.litName(p.to));
   const first = !gap ? "" : gap.n === 0 ? `No work in this sample names both ${a} and ${c}${year}. ` : `These fields already meet: ${works(gap.n)} in this sample name both ${a} and ${c}${year}. `;
-  $("line").innerHTML = `${first}<span class="b">${esc(cap(L.bridge))}</span> meets both.`;
+  $("line").innerHTML = `${first}Both fields meet ${b}${verdict}.`;
 }
 
 /** The counts behind the bridge, one quiet line: works naming the bridge with each literature (and the first year). */
@@ -351,7 +367,8 @@ function renderCounts(L: Lead) {
   if (!p) { $("counts").textContent = ""; return; }
   const sp = L.concordance && p.spokes ? p.spokes : [{ lit: p.from, n: p.n_ab, first_year: 0 }, { lit: p.to, n: p.n_bc, first_year: 0 }];
   const upper = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
-  $("counts").innerHTML = (L.status === "partly" ? `<span class="sx">The critic struck ${L.struck} of the ${L.sentences.length} sentences for this bridge (below).</span>` : "") + `${esc(upper(L.bridge))} with ` + sp.map((k) => `<span class="ink${k.lit}">${esc(engine.litName(k.lit))}</span> ${works(k.n)}${k.first_year ? ` (first in ${k.first_year})` : ""}`).join(", ") + (s.year ? `, up to ${s.year}` : "") + "."
+  const ls = leads(), top = ls.length > 1 && sel === best() && supported(L) > 0;
+  $("counts").innerHTML = (top ? `<span class="bs">Best supported of ${ls.length} bridges.</span> ` : "") + (L.status === "partly" ? `<span class="sx">The critic struck ${L.struck} of the ${L.sentences.length} sentences for this bridge (below).</span>` : "") + `${esc(upper(L.bridge))} with ` + sp.map((k) => `<span class="ink${k.lit}">${esc(engine.litName(k.lit))}</span> ${works(k.n)}${k.first_year ? ` (first in ${k.first_year})` : ""}`).join(", ") + (s.year ? `, up to ${s.year}` : "") + "."
     // the answer's notice (no Anthropic key: template sentences; a premise; a concordance note) stays in view
     + (s.answer?.notice ? `<span class="nt">${esc(s.answer.notice)}</span>` : "");
 }
@@ -415,7 +432,7 @@ morebtn.addEventListener("click", () => {
   // the detail opens under the fold: bring it into view, the click asked for it
   requestAnimationFrame(() => $("sheet").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
 });
-$("again").addEventListener("click", () => { setUrl(null); setPhase("ask"); q.focus(); q.select(); });
+$("again").addEventListener("click", () => { setUrl(null); engine.view.clear(); setPhase("ask"); q.focus(); q.select(); });
 $("stop").addEventListener("click", stopRun);
 
 const meaningOf = (m: { verdict: keyof typeof MEANING_LABEL; reason: string } | undefined) => m ? `<p class="mr"><span class="mn v-${m.verdict}">${esc(MEANING_LABEL[m.verdict])}</span> ${esc(engine.readable(m.reason))}</p>` : "";
