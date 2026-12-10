@@ -20,6 +20,10 @@ export type PathGeo = {
   /** Fetched evidence works on each side (their positions). */
   evFrom: V3[];
   evTo: V3[];
+  /** A concordance (one bridge met by 3 or 4 literatures): the ends of its spokes past the first two. */
+  more: V3[];
+  /** The literatures the path joins: its two ends, or every spoke of a concordance. */
+  lits: number[];
 };
 
 export class GraphModel {
@@ -65,9 +69,21 @@ export class GraphModel {
     const end_ = (lit: number, ev: V3[]): V3 => { const c = this.layout.clusterMid(lit); return ev.length ? lerp(c, mean(ev), 0.6) : c; };
     const start = end_(p.from, evFrom), end = end_(p.to, evTo);
     const old = this.paths.get(p.pathId);
-    // paths between the same two literatures get their bridge nodes stacked apart
-    const k = [...this.paths.values()].filter((o) => o.path.pathId !== p.pathId && ((o.path.from === p.from && o.path.to === p.to) || (o.path.from === p.to && o.path.to === p.from))).length;
-    const g: PathGeo = { path: p, state: old?.state ?? "found", ord: old?.ord ?? this.paths.size, start, end, bridge: this.layout.bridgePos(p.bridge.id + p.pathId, start, end, k), evFrom, evTo };
+    const spokes = p.kind === "concordance" && p.spokes && p.spokes.length > 2 ? p.spokes : null;
+    let bridge: V3, more: V3[] = [];
+    if (spokes) {
+      // a concordance is a star: its bridge above the middle of the literatures it meets, one spoke to each;
+      // several concordances stack upward
+      more = spokes.slice(2).map((sp) => this.layout.clusterMid(sp.lit));
+      const k = [...this.paths.values()].filter((o) => o.path.pathId !== p.pathId && o.more.length).length;
+      bridge = this.layout.starPos(p.bridge.id + p.pathId, [start, end, ...more], k);
+    } else {
+      // paths between the same two literatures get their bridge nodes stacked apart
+      const k = [...this.paths.values()].filter((o) => o.path.pathId !== p.pathId && !o.more.length && ((o.path.from === p.from && o.path.to === p.to) || (o.path.from === p.to && o.path.to === p.from))).length;
+      bridge = this.layout.bridgePos(p.bridge.id + p.pathId, start, end, k);
+    }
+    const lits = spokes ? spokes.map((sp) => sp.lit) : [p.from, p.to];
+    const g: PathGeo = { path: p, state: old?.state ?? "found", ord: old?.ord ?? this.paths.size, start, end, bridge, evFrom, evTo, more, lits };
     this.paths.set(p.pathId, g);
     return g;
   }
@@ -80,6 +96,12 @@ export class GraphModel {
     this.perLit = [];
   }
 }
+
+/** The counts under a bridge's label: works with each literature it joins (each spoke of a concordance). */
+export const bridgeCounts = (p: LeadPath): string[] =>
+  p.kind === "concordance" && p.spokes?.length
+    ? p.spokes.map((sp, i, all) => `${sp.n} ${i === 0 ? "papers " : ""}with ${sp.term.name}${i < all.length - 1 ? "," : ""}`)
+    : [`${p.n_ab} papers with ${p.a.name},`, `${p.n_bc} with ${p.c.name}`];
 
 /** What the page asks of a graph view. Both the WebGL scene and the 2D fallback implement it. */
 export interface GraphView {

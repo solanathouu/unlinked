@@ -4,7 +4,7 @@
 import type { LeadPath, WorkDot } from "../agent/events.ts";
 import { Labels } from "./labels.ts";
 import { dotSize, inkOf, type V3 } from "./layout.ts";
-import { GraphModel, type GraphView, type PathState } from "./model.ts";
+import { bridgeCounts, GraphModel, type GraphView, type PathState } from "./model.ts";
 
 const css = (c: V3, a = 1) => `rgba(${Math.round(c[0] * 255)},${Math.round(c[1] * 255)},${Math.round(c[2] * 255)},${a})`;
 const VIOLET = "rgb(92,41,148)", GREY = "rgb(148,143,135)";
@@ -61,6 +61,8 @@ export function makeFlat(canvas: HTMLCanvasElement, overlay: HTMLElement): Graph
       ctx.lineWidth = (g.state === "verified" ? 2.6 : 3) * (on ? 1.4 : 1);
       ctx.setLineDash(g.state === "found" ? [0.1, 7] : g.state === "struck" ? [10, 8] : []);
       ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(cx, cy, ex, ey); ctx.stroke();
+      // a concordance's other spokes, from its bridge to each further literature
+      for (const e of g.more) { const [mx, my] = proj(e); ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(mx, my); ctx.stroke(); }
       ctx.setLineDash([]);
       ctx.fillStyle = g.state === "struck" ? GREY : VIOLET;
       ctx.beginPath(); ctx.arc(bx, by, on ? 8 : 6, 0, Math.PI * 2); ctx.fill();
@@ -88,7 +90,7 @@ export function makeFlat(canvas: HTMLCanvasElement, overlay: HTMLElement): Graph
     },
     addPath(p: LeadPath) {
       const g = model.addPath(p);
-      labels.bridge(p.pathId, p.bridge.name, [`${p.n_ab} papers with ${p.a.name},`, `${p.n_bc} with ${p.c.name}`], g.bridge, 0);
+      labels.bridge(p.pathId, p.bridge.name, bridgeCounts(p), g.bridge, 0);
       labels.state(p.pathId, g.state);
       redraw();
     },

@@ -5,14 +5,14 @@
 import * as THREE from "three";
 import type { LeadPath, WorkDot } from "../agent/events.ts";
 import { Labels } from "./labels.ts";
-import { dotSize, inkOf, mean, mid, dist, type V3 } from "./layout.ts";
-import { GraphModel, type GraphView, type PathGeo, type PathState } from "./model.ts";
+import { dotSize, inkOf, mean, mid, dist, THEME, type V3 } from "./layout.ts";
+import { bridgeCounts, GraphModel, type GraphView, type PathGeo, type PathState } from "./model.ts";
 
 const BG = 0xf3eee2;
-const VIOLET: V3 = [0.36, 0.16, 0.58];
-const GREY: V3 = [0.58, 0.56, 0.53];
+const VIOLET: V3 = THEME.path ?? [0.36, 0.16, 0.58];
+const GREY: V3 = THEME.grey ?? [0.58, 0.56, 0.53];
 
-const DOT_VERT = `
+let DOT_VERT = `
 attribute vec3 from; attribute float moveAt; attribute float birth; attribute float size; attribute vec3 color; attribute float hot;
 uniform float uTime; uniform float uScale; uniform float uFogNear; uniform float uFogFar;
 varying vec3 vColor; varying float vSeed; varying float vFog;
@@ -33,7 +33,7 @@ void main() {
 }`;
 
 // ink coverage: a solid dot with a grainy, slightly uneven edge, like a riso halftone cell
-const FRAG = `
+let FRAG = `
 varying vec3 vColor; varying float vSeed; varying float vFog;
 void main() {
   vec2 p = gl_PointCoord - 0.5; float r = length(p);
@@ -93,7 +93,7 @@ void main() {
 }`;
 
 // the path's ink; the bridge node prints as a solid core inside a ring (a registration mark)
-const PATH_FRAG = `
+let PATH_FRAG = `
 varying vec3 vColor; varying float vSeed; varying float vFog; varying float vKind; varying float vRing;
 void main() {
   vec2 p = gl_PointCoord - 0.5; float r = length(p);
@@ -121,7 +121,7 @@ void main() {
   gl_PointSize = vA <= 0.0 ? 0.0 : min(uSize * uScale * (260.0 / -mv.z), 10.0 * uScale);
   gl_Position = projectionMatrix * mv;
 }`;
-const GROUND_FRAG = `
+let GROUND_FRAG = `
 uniform vec3 uInk; uniform float uCov;
 varying float vA;
 void main() {
@@ -130,6 +130,18 @@ void main() {
   if (cov < 0.01) discard;
   gl_FragColor = vec4(mix(vec3(1.0), uInk, cov), 1.0);
 }`;
+
+if (THEME.dark || THEME.soft) {
+  const dark = (src: string) => !THEME.dark ? src : src
+    .replaceAll("mix(vColor, vec3(1.0), vFog)", "mix(vColor, vec3(0.0), vFog)")
+    .replaceAll("mix(vec3(1.0), ink, cov)", "ink * cov")
+    .replaceAll("mix(vec3(1.0), uInk, cov)", "uInk * cov");
+  const soft = (src: string) => !THEME.soft ? src : src
+    .replace("smoothstep(edge, edge - 0.08, r) * (0.82 + 0.18 * grain)", "pow(smoothstep(0.5, 0.0, r), 1.4) * 1.15")
+    .replace("smoothstep(0.47, 0.39, r) * (0.82 + 0.18 * grain)", "pow(smoothstep(0.5, 0.05, r), 1.2)");
+  if (THEME.soft) DOT_VERT = DOT_VERT.replace("vFog = 0.55 * fog", "vFog = 0.22 * fog");
+  FRAG = soft(dark(FRAG)); PATH_FRAG = soft(dark(PATH_FRAG)); GROUND_FRAG = dark(GROUND_FRAG);
+}
 
 const ease = (x: number) => 1 - Math.pow(1 - Math.min(Math.max(x, 0), 1), 3);
 const lerp3 = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -208,20 +220,20 @@ class Dots {
 export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts: { capture: boolean }): GraphView {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: opts.capture });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  renderer.setClearColor(BG, 1);
+  renderer.setClearColor(THEME.bg ?? BG, 1);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 400);
   const model = new GraphModel();
   const labels = new Labels(overlay);
 
-  const multiply = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor };
+  const multiply = THEME.dark ? { blending: THREE.AdditiveBlending } : { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor };
   const uTime = { value: 0 }, uScale = { value: 1 }, uFogNear = { value: 10 }, uFogFar = { value: 40 };
   const dotMat = new THREE.ShaderMaterial({ uniforms: { uTime, uScale, uFogNear, uFogFar }, vertexShader: DOT_VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, depthTest: false, ...multiply });
   const dots = new Dots(dotMat);
   const GROUND = -7.5;
   const uR = { value: 30 };
   const gridGeo = new THREE.BufferGeometry();
-  const grid = new THREE.Points(gridGeo, new THREE.ShaderMaterial({ uniforms: { uScale, uR, uSize: { value: 0.23 }, uInk: { value: new THREE.Vector3(0.42, 0.45, 0.6) }, uCov: { value: 0.5 } }, vertexShader: GROUND_VERT, fragmentShader: GROUND_FRAG, transparent: true, depthWrite: false, depthTest: false, ...multiply }));
+  const grid = new THREE.Points(gridGeo, new THREE.ShaderMaterial({ uniforms: { uScale, uR, uSize: { value: 0.23 }, uInk: { value: new THREE.Vector3(...(THEME.grid ?? [0.42, 0.45, 0.6])) }, uCov: { value: THEME.grid === null ? 0 : 0.5 } }, vertexShader: GROUND_VERT, fragmentShader: GROUND_FRAG, transparent: true, depthWrite: false, depthTest: false, ...multiply }));
   grid.frustumCulled = false;
   /** The halftone grid under the graph, sized to the layout. */
   const buildGrid = () => {
@@ -392,6 +404,13 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
       const q = curve.getPoint(i / n);
       pos.push(q.x, q.y, q.z); order.push(i / n); idx.push(i); base.push(0.42); kind.push(0);
     }
+    // a concordance's other spokes: from its bridge to each further literature, drawn with the second half
+    for (const e of g.more) {
+      const lift: V3 = [(g.bridge[0] + e[0]) / 2, Math.max(g.bridge[1], e[1]) + 0.6, (g.bridge[2] + e[2]) / 2];
+      const spoke = new THREE.CatmullRomCurve3([p(g.bridge), p(lift), p(e)]);
+      const m = Math.round(Math.min(400, Math.max(50, spoke.getLength() / 0.075)));
+      for (let i = 0; i <= m; i++) { const q = spoke.getPoint(i / m); pos.push(q.x, q.y, q.z); order.push(0.5 + 0.5 * i / m); idx.push(i); base.push(0.42); kind.push(0); }
+    }
     // threads from fetched evidence works to the end of the path they support (at most 8 per side)
     const threads = (ev: V3[], to: V3) => ev.slice(0, 8).forEach((w) => {
       const m = Math.max(4, Math.round(dist(w, to) / 0.16));
@@ -470,7 +489,7 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
       // cluster swings into the foreground
       if (fresh && !focused) flyTo(overview(bestAngle(camGoal.ang + spin), lerp3(CENTRE, mean([g.start, g.bridge, g.end]), 0.3)), 2.6);
       heat();
-      labels.bridge(p.pathId, p.bridge.name, [`${p.n_ab} papers with ${p.a.name},`, `${p.n_bc} with ${p.c.name}`], g.bridge, t + 0.5);
+      labels.bridge(p.pathId, p.bridge.name, bridgeCounts(p), g.bridge, t + 0.5);
       labels.state(p.pathId, g.state);
     },
     setPathState(pathId, s) {
@@ -495,7 +514,7 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
       heat();
       if (!g) { flyTo(overview(curAng()), 1.8); return; }
       // frame both literature clusters (with their names) and the bridge, seen broadside
-      const L = model.layout, lits = [g.path.from, g.path.to];
+      const L = model.layout, lits = g.lits;
       const balls: [V3, number][] = [...lits.map((i): [V3, number] => [L.clusterMid(i), 3.6]), ...lits.map((i): [V3, number] => [L.anchor(i), 1.6]), [g.bridge, 2.4]];
       const lo = [0, 1, 2].map((k) => Math.min(...balls.map(([p, r]) => p[k] - r))), hi = [0, 1, 2].map((k) => Math.max(...balls.map(([p, r]) => p[k] + r)));
       const centre: V3 = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];

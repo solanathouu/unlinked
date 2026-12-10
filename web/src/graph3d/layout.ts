@@ -9,12 +9,16 @@ export type V3 = [number, number, number];
 export const INKS: V3[] = [
   [1.0, 0.27, 0.56], // fluorescent pink
   [0.22, 0.45, 0.86], // blue
-  [1.0, 0.80, 0.16], // yellow
+  [0.95, 0.66, 0.06], // golden yellow, deep enough to read once multiplied on paper (a third literature)
   [0.30, 0.74, 0.68], // teal
   [1.0, 0.52, 0.20], // orange
   [0.45, 0.72, 0.30], // green
 ];
-/** Text versions of the same inks, dark enough to read on paper (class .ink0 .. .ink5 in ask.css). */
+/** Prototype theme (web/proto): a page may set window.__graphTheme before the modules load. */
+export type GraphTheme = { bg?: number; dark?: boolean; inks?: V3[]; grid?: V3 | null; path?: V3; grey?: V3; soft?: boolean };
+export const THEME: GraphTheme = ((globalThis as unknown as { __graphTheme?: GraphTheme }).__graphTheme) ?? {};
+if (THEME.inks) INKS.splice(0, INKS.length, ...THEME.inks);
+/** Text versions of the same inks, dark enough to read on paper (classes .ink0 .. .ink5 in the page CSS). */
 export const inkOf = (i: number) => INKS[((i % INKS.length) + INKS.length) % INKS.length];
 
 /** FNV-1a 32-bit. */
@@ -97,6 +101,13 @@ export class Layout {
     const along = side * 2.2, across = side * 1.4;
     const lift = 2.6 + Math.min(4, dist(from, to) * 0.1) + k * 2.4;
     return add(m, [(dx / len) * along - (dz / len) * across + gauss(r) * 0.6, lift + gauss(r) * 0.6, (dz / len) * along + (dx / len) * across + gauss(r) * 0.6]);
+  }
+
+  /** The bridge of a concordance: above the middle of the literatures it meets, k-th of its kind higher up. */
+  starPos(id: string, ends: V3[], k = 0): V3 {
+    const r = rng(hash(id));
+    const m = mean(ends);
+    return add(m, [gauss(r) * 0.5, 4.2 + k * 2.6 + gauss(r) * 0.4, gauss(r) * 0.5]);
   }
 
   /** Every point the scene can show, for framing. */

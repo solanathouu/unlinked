@@ -17,7 +17,7 @@ type Label = {
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const SVG = "http://www.w3.org/2000/svg";
-/** The STRUCK stamp hangs to the right of a struck bridge label (ask.css .lbl.brg.struck::after). */
+/** The STRUCK stamp hangs to the right of a struck bridge label (the page CSS styles .lbl.brg.struck). */
 const STAMP = 64;
 
 export class Labels {
