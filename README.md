@@ -1,36 +1,65 @@
-# Unlinked
+<p align="center">
+  <a href="https://solanathouu.github.io/unlinked/"><img src="docs/img/ask-answer.jpg" width="100%" alt="Unlinked after an example question: the five agents, the 3D graph of the fetched works with the bridges the analyst found, the Cypher log, and the answer with its leads"></a>
+</p>
 
-**Ask a question across the scientific literature.** Five agents fetch the papers from OpenAlex, build a Relate graph in your browser, query it with named Cypher, and answer with leads (concepts that bridge two fields) whose every sentence is replayed in the graph.
+<h1 align="center">Unlinked</h1>
 
-**Live demo, no install, no key: https://solanathouu.github.io/unlinked/** · [demo video](https://solanathouu.github.io/unlinked/video/unlinked.mp4) · [full evaluation report](eval/results/REPORT.md)
+<p align="center"><b>Ask a question across the scientific literature.</b><br>
+Five agents fetch the papers from OpenAlex, build a Relate graph in your browser, query it with named Cypher,<br>
+and answer with leads (concepts that bridge two fields) whose every sentence is replayed in the graph.</p>
 
-[![The home page after an example question: the five agents in the left column, the 3D graph of the fetched works with the bridges the analyst found, the Cypher log, and the answer with its leads](docs/img/ask-answer.jpg)](https://solanathouu.github.io/unlinked/)
+<p align="center">
+  <a href="https://github.com/solanathouu/unlinked/actions/workflows/ci.yml"><img alt="CI: tests, typecheck, number check, Relate stores, MCP smoke test, benchmark verify" src="https://github.com/solanathouu/unlinked/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/solanathouu/unlinked/actions/workflows/pages.yml"><img alt="Live site deploy" src="https://github.com/solanathouu/unlinked/actions/workflows/pages.yml/badge.svg"></a>
+  <a href="https://relatedb.ai"><img alt="Relate 1.6.0: WASM, Node, CLI, MCP" src="https://img.shields.io/badge/Relate-1.6.0%20%C2%B7%20WASM%20%C2%B7%20Node%20%C2%B7%20MCP-1B3350"></a>
+  <img alt="TypeScript strict" src="https://img.shields.io/badge/TypeScript-strict-1B3350">
+  <img alt="Node 22.18 or later" src="https://img.shields.io/badge/node-%3E%3D22.18-1B3350">
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-7A8696"></a>
+</p>
 
-| What we measured | Result |
+<p align="center">
+  <b><a href="https://solanathouu.github.io/unlinked/">Live demo</a></b> (no install, no key) ·
+  <a href="https://solanathouu.github.io/unlinked/video/unlinked.mp4">Video</a> ·
+  <a href="#run-it">One command</a> ·
+  <a href="#how-relate-is-used">How Relate is used</a> ·
+  <a href="#evaluation">Evaluation</a> ·
+  <a href="#for-reviewers-where-the-evidence-is">For reviewers</a>
+</p>
+
+## At a glance
+
+| | |
 |---|---|
-| Swanson's fish oil and Raynaud discovery, the literature frozen at the end of 1985 | his bridges ranked 2nd (Blood Viscosity) and 10th (Platelet Aggregation) |
-| Frozen 2015 benchmark, 70,285 headache and pain papers: which never-linked pairs of concepts are first printed together in 2015 to 2019 | ROC AUC 0.946, against 0.886 for preferential attachment |
-| Three held-out Swanson cases | median recall at 10 of 0.182: above raw counts (0.091), below the 0.25 bar we set before the test |
+| **Swanson, replayed as of 1985** | Fish oil and Raynaud's disease, the literature frozen at the end of 1985 (Swanson published the link in 1986, the trial followed in 1989): his bridge Blood Viscosity ranks 2nd, Platelet Aggregation 10th, and in the recorded example the analyst's first lead is Blood Viscosity. |
+| **Frozen 2015 benchmark** | 70,285 headache and pain papers frozen at the end of 2014: which never-linked pairs of concepts are first printed together in 2015 to 2019? ROC AUC 0.946, against 0.886 for preferential attachment. |
+| **Where it fails** | Three held-out Swanson cases: median recall at 10 of 0.182, above raw counts (0.091), below the 0.25 bar we set before the test. Said here, in the [report](eval/results/REPORT.md) and in [docs/evaluation.md](docs/evaluation.md). |
 
-**Relate features used**
+Every decimal figure in this README comes from a committed result file, and CI fails if one does not ([`scripts/check-numbers.ts`](scripts/check-numbers.ts)).
 
-- Relate 1.6.0 in three runtimes on the same named Cypher files: WASM in a browser worker, Node (`@relate/relate`), and `relate serve --mcp --read-only`.
-- A fresh store per question, built in the tab from 2 to 4 literatures, that five agents query with the named Cypher files (no free-form Cypher).
-- A time machine that is a Cypher filter on dated `years` lists: one store, every year, no copies.
-- Link-prediction metrics written in Cypher with `COUNT {}` (no GDS), equal to the TypeScript ones on 200 pairs.
-- Vector index + full-text index fused by reciprocal rank in one `CALL () { ... UNION ALL ... }` statement.
-- Read-only MCP (`get_schema`, `read_cypher`) with a Claude Code skill, smoke-tested in CI on the pinned CLI.
+## Why
 
-## Try it
+In 1986 Don Swanson noticed that papers on Raynaud's disease reported high blood viscosity and platelet aggregation, while separate papers on fish oil reported that it lowers both. The two literatures never cited each other; a double-blind trial followed in 1989 (DiGiacomo, Kremer and Shah, Am J Med). That is the A, B, C model of literature-based discovery: A and C never meet, but share bridges B.
 
-- **In the browser:** open the demo and click an example. Without a key it replays a recorded run: every Cypher query runs again in your tab and every sentence is checked again. With your Anthropic key (**Your key**), ask anything.
-- **One command** (Node >= 22.18, no key):
-  ```bash
-  npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz swanson raynaud-fish-oil
-  ```
-- **MCP in Claude Code:** `npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz mcp raynaud-fish-oil` prints the `claude mcp add` line for a read-only Relate server ([docs/mcp.md](docs/mcp.md)).
+A search engine finds papers. It does not find the link nobody has written down, because that link lives in no single paper: it is a path across two literatures. A graph is the natural place for it, and Relate lets that graph be built in the reader's own browser, per question, in seconds.
 
-Everything below says what was measured, how, and where it failed.
+**Who it is for**
+- **R&D scouting:** which mechanism links my field to an application nobody has tried?
+- **Grant writers:** is this combination really unexplored, and which papers support the link on each side?
+- **Systematic reviewers:** which pairs of topics have evidence on both sides but few papers that study them together?
+
+Each lead comes with its counts, its path and the papers behind each edge, so the reader can judge it.
+
+## Run it
+
+**In the browser, nothing to install:** open the [live demo](https://solanathouu.github.io/unlinked/) and click an example. Without a key it replays a recorded run: every Cypher query runs again in your tab and every sentence is checked again. With your Anthropic key (**Your key**), ask anything.
+
+**One command** (Node 22.18 or later, no key), Swanson's case from the committed snapshot:
+
+```bash
+npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz swanson raynaud-fish-oil
+```
+
+**Over MCP, in Claude Code or any MCP client:** `npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz mcp raynaud-fish-oil` prints the `claude mcp add` line for a read-only Relate server; a Claude Code skill ships in [`.claude/skills/unlinked`](.claude/skills/unlinked/SKILL.md) ([docs/mcp.md](docs/mcp.md)).
 
 ### Keys: what needs what
 
@@ -41,11 +70,30 @@ Everything below says what was measured, how, and where it failed.
 | Any other question | your Anthropic key | The planner, the analyst's choice and the writer call `claude-haiku-5-5` from your tab. |
 | More than a few live questions a day, a bigger sample | your OpenAlex key (optional, free at openalex.org) | Without it OpenAlex allows a few live runs a day per connection (a jury sharing one network shares that allowance) and the sample is 1,000 works per literature; with it, 4,000. |
 
-Both keys go in the **Your key** panel. They stay in your browser (`localStorage`) and are sent only to `api.anthropic.com` and `api.openalex.org`, from your tab, never to this site. **Forget my keys** erases them.
-
-Step by step, with timings and the MCP setup: [docs/run.md](docs/run.md).
+Both keys go in the **Your key** panel. They stay in your browser (`localStorage`) and are sent only to `api.anthropic.com` and `api.openalex.org`, from your tab, never to this site. **Forget my keys** erases them. Step by step, with timings: [docs/run.md](docs/run.md).
 
 ## What happens when you ask
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor You
+  participant P as Planner
+  participant R as Researcher
+  participant G as Relate store (WASM, in a worker)
+  participant A as Analyst
+  participant W as Writer
+  participant C as Critic
+  You->>P: a question ("as of 1985" allowed)
+  P->>R: 2 to 4 literatures to fetch, a cutoff year
+  R->>G: OpenAlex works from your tab, loaded with UNWIND batches
+  A->>G: closed-discovery-v2d, edge-evidence (named Cypher only)
+  G-->>A: ranked bridges for every pair, with their papers
+  A->>W: the bridges that answer the question
+  W->>C: two sentences per lead, citing paths and works
+  C->>G: path-replay, edge-evidence, terms-in-text
+  C-->>You: every sentence replayed, failures struck with reasons
+```
 
 Every step on screen is a real tool call, emitted as it happens ([`core/agents.ts`](core/agents.ts), event contract [`core/agent-events.ts`](core/agent-events.ts)):
 
@@ -59,36 +107,27 @@ Every step on screen is a real tool call, emitted as it happens ([`core/agents.t
 
 The 3D view draws one dot per fetched work in the ink of its literature, lights each path as the analyst finds it, and flies to a lead on click. Without WebGL, or with reduced motion, the same data is drawn in 2D.
 
-**Recorded runs are replays, not videos.** On the site the store is rebuilt from the recorded rows, each recorded query runs again in your tab and the critic re-checks every sentence; `core/agents.test.ts` checks in CI that the replay equals the recording.
+**Recorded runs are replays, not videos.** On the site the store is rebuilt from the recorded rows, each recorded query runs again in your tab and the critic re-checks every sentence; [`core/agents.test.ts`](core/agents.test.ts) checks in CI that the replay equals the recording.
 
-**What we measured on the agents** (details, protocols and every run: [docs/agents.md](docs/agents.md)):
+**What we measured on the agents** (protocols and every run: [docs/agents.md](docs/agents.md)):
 - On Swanson's four cases, as of each cutoff, 12 live runs: a published bridge is among the leads in 8 of 12 runs with the LLM analyst and in 9 of 12 with the top-ranked bridges, after the generic-bridge filter (v2d) was adopted by a rule committed before the runs (7 of 12 before it).
 - 12 stress questions (medicine, engineering, environment, computing, a bare topic, French, not science, two unrelated fields): 9 answered, 2 declined, 1 stopped, 53 of 54 sentences replayed. These are the questions we debugged on, not held out.
 - A pair needs a bridge with at least 3 works on each side, or the run says the fields share too little; it declined none of these questions, so pairs that share only a word (blockchain and quantum gravity) still get leads.
-- The three examples on the site were recorded once each with v2d and the meaning check (2026-12-10), kept as they came: as of 1985 the analyst's first lead is Blood Viscosity, Swanson's bridge.
-
-**The critic also reads meaning** ([protocol](docs/specs/2026-12-10-meaning-check-protocol.md), [`eval/results/meaning-check.json`](eval/results/meaning-check.json), `node eval/meaning-check.ts`): with a key, `claude-haiku-5-5` judges each sentence against its own cited sources: supported, contradicted or not addressed, with a reason. On the 12 stress questions: 28 of 54 sentences supported, 26 not addressed, 0 contradicted; two independent passes agree on 0.796 of the verdicts, under the 0.80 we required before letting a verdict strike a sentence, so the verdicts are shown and strike nothing. Recorded runs keep them, so the examples show them without a key.
-
-**Who it is for.**
-- **R&D scouting:** which mechanism links my field to an application nobody has tried?
-- **Grant writers:** is this combination really unexplored, and which papers support the link on each side?
-- **Systematic reviewers:** which pairs of topics have evidence on both sides but few papers that study them together?
-
-Each lead comes with its counts and the papers behind each edge, so the reader can judge it.
-
-## What it showed on Swanson's cases
-
-In 1986 Don Swanson noticed that papers on Raynaud's disease reported high blood viscosity and platelet aggregation, while separate papers on fish oil reported that it lowers both; a double-blind trial followed in 1989 (DiGiacomo, Kremer and Shah, Am J Med). That is the A, B, C model of literature-based discovery: A and C never meet, but share bridges B.
-
-- **Closed discovery works on the development case.** As of 31 Dec 1985, Blood Viscosity is the number 2 bridge between Raynaud Disease and Fish Oils (38 papers with Raynaud, 2 with fish oil) and Platelet Aggregation number 10: recall at 10 of Swanson's three bridges is 0.667, against 0.333 for the count baseline and 0.208 for a random ranking.
-- **The model score rose before the discovery**: 0.052 in 1981, 0.129 in 1985 (90% interval 0.098 to 0.170), read as a score, not a probability. [`/app/`](https://solanathouu.github.io/unlinked/app/?case=raynaud-fish-oil&year=1985) plays the years to 1989; [`/story/`](https://solanathouu.github.io/unlinked/story/) prints the two literatures year by year.
-
-Failures, said plainly (all of them, with numbers: [docs/evaluation.md](docs/evaluation.md)):
-- **The held-out test fails its bar.** Declared before the runs: median held-out recall at 10 above the count baseline and at least 0.25. Over three held-out cases it is 0.182 (count 0.091, random 0.019).
-- **IDF adds nothing on the Swanson cases**, and **open discovery does not reach fish oil** from Raynaud alone (0 papers in the open corpus by 1985), which is why the agents ask for the literatures.
-- On the benchmark's **hard set, plain vector similarity beats us** (ROC AUC 0.794 vs 0.737), and probabilities do not transfer across corpora.
+- The critic's meaning check ([protocol](docs/specs/2026-12-10-meaning-check-protocol.md), [results](eval/results/meaning-check.json)): on the 12 stress questions, 28 of 54 sentences supported, 26 not addressed, 0 contradicted. Two independent passes agree on 0.796 of the verdicts, under the 0.80 we required before letting a verdict strike a sentence, so the verdicts are shown and strike nothing.
+- The three examples on the site were recorded once each with v2d and the meaning check (2026-12-10) and kept as they came.
 
 ## How Relate is used
+
+| Relate feature | Where | Checked by |
+|---|---|---|
+| **WASM in a browser worker**: a fresh store per question, built in the tab from 2 to 4 literatures | [`web/src/graph.worker.ts`](web/src/graph.worker.ts), [`core/multi-snapshot.ts`](core/multi-snapshot.ts) | `core/multi-snapshot.test.ts`, replay of the recorded runs in `core/agents.test.ts` |
+| **Node** (`@relate/relate`): the stores of the Swanson cases and the benchmark | [`pipeline/store.ts`](pipeline/store.ts), [`eval/relate-check.ts`](eval/relate-check.ts) | CI: `pipeline/cli.ts store`, `bin/unlinked.js swanson` |
+| **CLI and read-only MCP**: `relate serve --mcp --read-only`, exposing `get_schema` and `read_cypher` only | [`mcp/smoke.ts`](mcp/smoke.ts), [`.mcp.json`](.mcp.json), [docs/mcp.md](docs/mcp.md) | CI: `npm run mcp:smoke` on the CLI pinned to 1.6.0 with its checksum |
+| **Named Cypher, one file per query**, the same text in the three runtimes and the agents' only tools (no free-form Cypher) | [`queries/`](queries/) | each query shown on the page with its parameters, row count and time |
+| **Time machine as a Cypher filter** on dated `years` lists: one store, every year, no copies | [`closed-discovery.cypher`](queries/closed-discovery.cypher) | Swanson replays as of each cutoff |
+| **Link-prediction metrics in Cypher** with `COUNT {}` (Relate has no GDS) | [`eval/queries/features.cypher`](eval/queries/features.cypher) | `npm run eval`: equal to TypeScript on 200 test pairs |
+| **Vector + full-text hybrid** fused by reciprocal rank in one `CALL () { ... UNION ALL ... }` statement | [`hybrid-evidence.cypher`](queries/hybrid-evidence.cypher) | run by the CLI (`query <case> hybrid-evidence`) and the `/app/` page |
+| **Cypher and TypeScript agree**: every snapshot is ranked twice and compared | [`pipeline/replay.ts`](pipeline/replay.ts) | `cypher_check` in each `data/snapshots/*/replay.json` |
 
 **Graph model** (one store per case or per question, [data contract](docs/specs/2026-12-08-data-contract.md)):
 
@@ -99,11 +138,7 @@ Failures, said plainly (all of them, with numbers: [docs/evaluation.md](docs/eva
 
 Indexes: full-text `term_name` and `work_text` (title, sentence), cosine vector index `work_embedding` (384 dimensions, all-MiniLM-L6-v2 computed offline, CLI and MCP only).
 
-**One set of named queries, three runtimes, five agents.** Each query lives once in [`queries/`](queries/) (`closed-discovery`, `open-discovery`, `edge-evidence`, `path-replay`, `terms-in-text`, `term-search`, `similar-works`, `hybrid-evidence`). The exact text runs in the browser worker (`@relate/relate-wasm`, rows loaded by `UNWIND` batches of 1000), in the CLI (`node bin/unlinked.js query <case> <name> k=v` prints rows and Cypher), over MCP, and as the agents' only tools: the page shows each one with its parameters, row count and time.
-
-**A store per question, in the tab.** [`core/multi-snapshot.ts`](core/multi-snapshot.ts) turns 2 to 4 fetched literatures into one store and ranks bridges for every pair with the pipeline's own rules.
-
-**The time machine is a filter, not a copy per year** ([`closed-discovery.cypher`](queries/closed-discovery.cypher)):
+**The time machine is a filter, not a copy per year:**
 
 ```cypher
 MATCH (a)-[r1:CO_OCCURS]-(b:Term)-[r2:CO_OCCURS]-(c)
@@ -111,7 +146,14 @@ WHERE r1.first_year <= $year AND r2.first_year <= $year AND NOT b.hub AND b.mech
 WITH b, df_a, df_c, size([y IN r1.years WHERE y <= $year]) AS n_ab, size([y IN r2.years WHERE y <= $year]) AS n_bc
 ```
 
-**Also:** link-prediction metrics written in Cypher with `COUNT {}` (no GDS), a vector and full-text hybrid in one `CALL () { ... UNION ALL ... }` statement, a read-only MCP smoke test in CI, and every snapshot ranked twice, in TypeScript and in Cypher, with equal results. The queries and their outputs: [docs/relate.md](docs/relate.md).
+```mermaid
+flowchart LR
+  Q[queries/*.cypher<br>one file per query] --> WASM[Browser worker<br>@relate/relate-wasm] --> AG[Five agents on the page]
+  Q --> NODE[Node<br>@relate/relate] --> CLI[CLI via npx]
+  Q --> MCP[relate serve --mcp --read-only] --> CC[Claude Code, any MCP client]
+```
+
+All queries, their outputs and the measured times: [docs/relate.md](docs/relate.md).
 
 ### Notes for the Relate team (learned on 1.6.0)
 
@@ -124,7 +166,7 @@ WITH b, df_a, df_c, size([y IN r1.years WHERE y <= $year]) AS n_ab, size([y IN r
 
 ## Evaluation
 
-All figures: [`eval/results/scoreboard.json`](eval/results/scoreboard.json), [`data/swanson-v2-summary.json`](data/swanson-v2-summary.json), and [`eval/results/REPORT.md`](eval/results/REPORT.md) for every table, interval and failure. 95% bootstrap intervals, 1000 resamples, seed 20261208.
+All figures: [`eval/results/scoreboard.json`](eval/results/scoreboard.json), [`data/swanson-v2-summary.json`](data/swanson-v2-summary.json), and [`eval/results/REPORT.md`](eval/results/REPORT.md) for every table, interval and failure. 95% bootstrap intervals, 1000 resamples, seed 20261208. Every protocol was committed before its results ([`docs/specs/`](docs/specs/)).
 
 **Temporal benchmark** (design of AGATHA and Science4Cast): the MeSH co-occurrence graph of 70,285 headache and pain papers frozen at the end of 2014; which never-linked pairs get co-mentioned in 2015 to 2019? 4,980 do, out of 11,492,207 candidates (0.04%). Logistic regression on path features, Platt calibration, every baseline on the same pairs. Reproduce: `npm run eval`, or keyless from the frozen test inputs: `npm run eval -- verify` (in CI).
 
@@ -135,9 +177,7 @@ All figures: [`eval/results/scoreboard.json`](eval/results/scoreboard.json), [`d
 | Adamic-Adar | 0.927 [0.924, 0.931] | 0.636 [0.625, 0.645] | 0.313 [0.260, 0.370] |
 | Vector similarity (TF-IDF cosine) | 0.909 [0.905, 0.913] | **0.794** [0.786, 0.803] | 0.313 [0.260, 0.370] |
 
-PR AUC, calibration, robustness, transfer, abstention and the protocol commits: [docs/evaluation.md](docs/evaluation.md).
-
-**Swanson replays**, closed discovery, frozen method v2c (`data/swanson-v2-summary.json`; reproduce: `npm run swanson`, then `node pipeline/cli.ts summary`):
+**Swanson replays**, closed discovery, frozen method v2c (reproduce: `npm run swanson`, then `node pipeline/cli.ts summary`):
 
 | Case (cutoff) | Role | Bridges | Recall@10 | Count | Plain (no IDF) | Random |
 |---|---|---|---|---|---|---|
@@ -146,7 +186,21 @@ PR AUC, calibration, robustness, transfer, abstention and the protocol commits: 
 | Arginine / somatomedin C (1989) | held-out | 2 | 0.5 | 0.5 | 0.5 | 0.012 |
 | Estrogen / Alzheimer (1995) | held-out | 1 | 0 | 0 | 0 | 0.019 |
 
-Random is the expected recall of a random order of the same candidates (`pipeline/replay.ts`). Two further cases were dropped because their bridge lists could not be verified.
+Random is the expected recall of a random order of the same candidates ([`pipeline/replay.ts`](pipeline/replay.ts)). Two further cases were dropped because their bridge lists could not be verified. As of 1985, Blood Viscosity has 38 papers with Raynaud and 2 with fish oil; the model score of the pair rose before the discovery, 0.052 in 1981 and 0.129 in 1985 (90% interval 0.098 to 0.170), read as a score, not a probability. [`/app/`](https://solanathouu.github.io/unlinked/app/?case=raynaud-fish-oil&year=1985) plays the years to 1989; [`/story/`](https://solanathouu.github.io/unlinked/story/) prints the two literatures year by year.
+
+**Failures, said plainly** (all of them, with numbers: [docs/evaluation.md](docs/evaluation.md)):
+- **The held-out test fails its bar.** Declared before the runs: median held-out recall at 10 above the count baseline and at least 0.25. Over three held-out cases it is 0.182 (count 0.091, random 0.019).
+- **IDF adds nothing on the Swanson cases**, and **open discovery does not reach fish oil** from Raynaud alone (0 papers in the open corpus by 1985), which is why the agents ask for the literatures.
+- On the benchmark's **hard set, plain vector similarity beats us** (ROC AUC 0.794 vs 0.737), and probabilities do not transfer across corpora.
+
+## Built to be checked
+
+- **No figure without a file.** `npm run check:numbers` fails CI if a decimal figure in the README, the Devpost text or the main docs is not found in a committed result file, or if a dash slipped in.
+- **Protocols before results.** Each test has a protocol in [`docs/specs/`](docs/specs/), committed before its run; the git history shows the order.
+- **CI on every push** ([ci.yml](.github/workflows/ci.yml)): strict typecheck, the `node:test` suites of `core/`, `pipeline/` and `eval/`, the number check, the Relate stores built from the snapshots, the Swanson replay, the Relate CLI downloaded at 1.6.0 and checked against its published SHA256, the MCP smoke test, and every benchmark metric recomputed from the frozen inputs.
+- **No build step for Node.** The CLI and the pipeline are TypeScript run by Node's type stripping (`erasableSyntaxOnly`), so the code you read is the code that runs.
+- **Replays, not recordings.** A recorded agent run stores the rows and the decisions, never the result screen: the site and CI execute it again.
+- **Keys stay with the user.** The site has no backend; keys live in `localStorage` and go only to Anthropic and OpenAlex.
 
 ## Architecture
 
@@ -165,16 +219,27 @@ flowchart LR
 
 ```
 bin/        CLI entry for npx (native type stripping, no build step)
-core/       agents, event contract, multi-literature store builder, verifier, features, model, calibration
+core/       agents, event contract, multi-literature store builder, verifier, meaning check, features, model, calibration
 pipeline/   OpenAlex client, terms, graph, Relate store, snapshots, Swanson replay
 queries/    named Cypher shared by the web app, the agents, the CLI and MCP
-eval/       temporal benchmark, frozen inputs, results (eval/results/)
+eval/       temporal benchmark, agents measurements, frozen inputs, results (eval/results/)
 mcp/        read-only MCP smoke test
 web/        Vite + TypeScript site on Relate WASM: agents demo (home), app, story; GitHub Pages
 data/       committed snapshots, recorded agent runs (data/traces), MeSH trees, Swanson summary
-docs/       protocols (specs/), agents, evaluation, Relate and run details, MCP guide, run times, design, Devpost text
+docs/       agents, evaluation, Relate and run details, MCP guide, run times, protocols (specs/), design, video sources
 scripts/    record-trace.ts, stress-agents.ts, check-numbers.ts
 ```
+
+## For reviewers: where the evidence is
+
+| Criterion | Where to look |
+|---|---|
+| Relate and connected context | [How Relate is used](#how-relate-is-used), [`queries/`](queries/), [`web/src/graph.worker.ts`](web/src/graph.worker.ts), [`mcp/smoke.ts`](mcp/smoke.ts), [docs/relate.md](docs/relate.md) |
+| Ease of running | the [live demo](https://solanathouu.github.io/unlinked/) with no key, the [one-line `npx`](#run-it), [docs/run.md](docs/run.md) with measured times ([docs/run-times.md](docs/run-times.md)) |
+| Functionality | [`core/agents.ts`](core/agents.ts), [`core/brief.ts`](core/brief.ts), [`core/agents.test.ts`](core/agents.test.ts), the [CI runs](https://github.com/solanathouu/unlinked/actions/workflows/ci.yml) |
+| Usefulness | [Why](#why), the Swanson replays and the benchmark in [Evaluation](#evaluation), [docs/agents.md](docs/agents.md) |
+| Documentation | this README, [`docs/`](docs/), [CONTRIBUTING.md](CONTRIBUTING.md), the protocols in [`docs/specs/`](docs/specs/) |
+| Honesty of the claims | [Failures](#evaluation), [Limitations](#limitations), [`scripts/check-numbers.ts`](scripts/check-numbers.ts) |
 
 ## Reproduce
 
@@ -186,7 +251,7 @@ npm run eval -- verify
 npm run dev
 ```
 
-What each step needs (the Relate CLI for `mcp:smoke`, keys for recording runs) and why the flags: [docs/run.md](docs/run.md). CI ([ci.yml](.github/workflows/ci.yml)) runs the tests, the typecheck, the number check, the stores, the replay, the MCP smoke test and `eval -- verify` on every push.
+What each step needs (the Relate CLI for `mcp:smoke`, keys for recording runs) and why the flags: [docs/run.md](docs/run.md).
 
 ## Limitations
 
@@ -203,4 +268,4 @@ Built with Claude Code (`claude-opus-5-5`) orchestrating sub-agents per lane. In
 
 ## Credits and license
 
-Swanson DR, Perspect Biol Med 1986;30(1):7-18, 1988 and 1990; Smalheiser and Swanson, Neurology 1996; DiGiacomo, Kremer and Shah, Am J Med 1989. [OpenAlex](https://openalex.org) (CC0) and NLM MeSH. AGATHA (Sybrandt et al., arXiv 2002.05635) and Science4Cast (Krenn et al., arXiv 2210.00881). [Relate by Neo4j](https://relatedb.ai) 1.6.0. MIT license ([LICENSE](LICENSE)).
+Swanson DR, Perspect Biol Med 1986;30(1):7-18, 1988 and 1990; Smalheiser and Swanson, Neurology 1996; DiGiacomo, Kremer and Shah, Am J Med 1989. [OpenAlex](https://openalex.org) (CC0) and NLM MeSH. AGATHA (Sybrandt et al., arXiv 2002.05635) and Science4Cast (Krenn et al., arXiv 2210.00881). [Relate by Neo4j](https://relatedb.ai) 1.6.0. MIT license ([LICENSE](LICENSE)). Contributing: [CONTRIBUTING.md](CONTRIBUTING.md).
