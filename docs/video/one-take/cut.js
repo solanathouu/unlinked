@@ -218,7 +218,7 @@ function build() {
   const runSec = Math.round(answer - enter); // Enter to the answer, in the take
   const lc = TAKE[f].events.find((e) => e.name === 'click_lead');
   const L = 'live', lType = ev(L, 'type_start'), lEnter = ev(L, 'enter'), lAna = ev(L, 'analyst_on'), lWri = ev(L, 'writer_on');
-  const lAns = ev(L, 'answer'), lStop = ev(L, 'stop');
+  const lAns = ev(L, 'answer'), lStop = ev(L, 'stop'), lCrit = ev(L, 'critic_on');
   const dcClick = ev('dc', 'click_dc'), dcAns = ev('dc', 'answer');
   const liveTypeSpeed = (lEnter - .03 - lType + .4) / (bar(15) - bar(13));
   // the live run's clock: real seconds since Enter in the take, whatever the speed of the shot
@@ -256,13 +256,13 @@ function build() {
     { a: B(4), b: B(5), take: f, src: mono([[B(4), enter - .02 + BAR()], [B(4) + .3, enter + 2.4], [B(5) - .3, q1 - .8], [B(5), q1 - .45]]),
       cam: camPath([[B(4), 560, 170, 620], [B(4) + .9, 620, 200, 760, E.cInOut], [B(5), 1060, 600, 1150, E.cInOut]]) },
     // 5. The analyst's first Cypher queries on Relate (1x)
-    { a: B(5), b: B(6), take: f, src: mono([[B(5), q1 - .45], [B(6), q1 + 2.0]]),
+    { a: B(5), b: B(6), take: f, src: mono([[B(5), q1 - .45], [B(6), q1 + 1.0]]),
       cam: camPath([[B(5), 660, 860, 1300], [B(5) + .35, 650, 1000, 860, E.spring], [B(6), 650, 1000, 820, E.lin]]) },
     // 6. The bridges light up in the graph
-    { a: B(6), b: B(7), take: f, src: mono([[B(6), q1 + 2.0], [B(7), q1 + 3.6]]),
+    { a: B(6), b: B(7), take: f, src: mono([[B(6), q1 + 1.0], [B(7), q1 + 2.75]]),
       cam: camPath([[B(6), 900, 600, 1250], [B(7), 930, 560, 1000, E.lin]]) },
     // 7. Writer and critic: 6 of 6 sentences hold; the answer arrives (wide)
-    { a: B(7), b: B(8), take: f, src: mono([[B(7), q1 + 3.6], [B(8), answer + .9]]),
+    { a: B(7), b: B(8), take: f, src: mono([[B(7), q1 + 2.75], [B(8), answer + .9]]),
       cam: camPath([[B(7), 170, 880, 560], [B(7) + 1.0, 170, 930, 540, E.cInOut], [B(7) + 1.35, 960, 540, 1920, E.spring], [B(8), 960, 540, 1880, E.lin]]) },
     // 8. The answer column: the camera glides down the three leads, then onto the one that gets clicked
     { a: B(8), b: B(10), take: f, src: mono([[B(8), answer + .9], [B(10) - .1, lead - .9], [B(10), lead - .75]]),
@@ -289,13 +289,13 @@ function build() {
     { a: B(18), b: B(19), take: L, src: mono([[B(18), lAna], [B(19), lWri]]),
       cam: camPath([[B(18), 650, 1000, 860], [B(19), 650, 1000, 820, E.lin]]), fx: liveClock },
     // 15. The writer, about x3, the paths lit in the graph
-    { a: B(19), b: B(21), take: L, src: mono([[B(19), lWri], [B(21), lAns - .15]]),
+    { a: B(19), b: B(21), take: L, src: mono([[B(19), lWri], [B(21), lCrit]]),
       cam: camPath([[B(19), 1000, 560, 1350], [B(21), 1000, 520, 1050, E.lin]]), fx: liveClock },
     // 16. The critic replays every sentence; the answer arrives
-    { a: B(21), b: B(22), take: L, src: mono([[B(21), lAns - .15], [B(22), lAns + 1.6]]),
+    { a: B(21), b: B(22), take: L, src: mono([[B(21), lCrit], [B(22), lAns + 1.0]]),
       cam: camPath([[B(21), 170, 930, 560], [B(21) + .9, 960, 540, 1920, E.spring], [B(22), 960, 540, 1880, E.lin]]), fx: liveClock },
     // 17. The answer, read close
-    { a: B(22), b: B(25), take: L, src: mono([[B(22), lAns + 1.6], [B(25), lStop - .2]]),
+    { a: B(22), b: B(25), take: L, src: mono([[B(22), lAns + 1.0], [B(25), lStop - .2]]),
       cam: camPath([[B(22), 1690, 330, 760], [B(24), 1690, 520, 760, E.cInOut], [B(25), 1600, 600, 1000, E.cInOut]]),
       fx: (c, t) => bigText(c, 'Your key, kept in your browser.', t, B(23), B(25) - .05, { size: 92, y: 990 }) },
     // 18. Not only medicine: a recorded example from another field, about x2
@@ -360,11 +360,11 @@ function build() {
     { k: 'key', t: B(3) },
     { k: 'whoosh', t: B(3) + .3, lead: .2 }, { k: 'whoosh', t: B(3) + .8, lead: .3 },
     { k: 'whoosh', t: B(5) + .35, lead: .3 }, { k: 'whoosh', t: B(6), lead: .3, amp: .15 },
-    { k: 'stamp', t: B(7) + (ev(f, 'critic_on') - q1 - 3.6) / (answer + .9 - q1 - 3.6) * BAR() }, { k: 'whoosh', t: B(7) + 1.35, lead: .3 },
+    { k: 'stamp', t: B(7) + (answer - q1 - 2.75) / (answer + .9 - q1 - 2.75) * BAR() }, { k: 'whoosh', t: B(7) + 1.35, lead: .3 },
     { k: 'click', t: B(10) + .75 * BAR() / 1.9 }, { k: 'click', t: B(12) - .02 },
     { k: 'whoosh', t: B(11) + .9, lead: .5 }, { k: 'whoosh', t: B(12) + .3, lead: .25 },
     // live
-    { k: 'typing', t: B(13) + .4 / liveTypeSpeed, n: 44, cps: 44 / ((ev(L, 'type_end') - lType) / liveTypeSpeed) },
+    { k: 'typing', t: B(13) + .4 / liveTypeSpeed, n: 46, cps: 46 / ((ev(L, 'type_end') - lType) / liveTypeSpeed) },
     { k: 'stamp', t: B(13) + .2 }, { k: 'key', t: B(15) },
     { k: 'whoosh', t: B(15) + .45, lead: .3 }, { k: 'whoosh', t: B(16), lead: .3, amp: .15 }, { k: 'whoosh', t: B(18), lead: .3, amp: .15 },
     { k: 'whoosh', t: B(19), lead: .3, amp: .15 }, { k: 'whoosh', t: B(21) + .9, lead: .3 }, { k: 'whoosh', t: B(22), lead: .3, amp: .15 },
