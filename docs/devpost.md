@@ -1,6 +1,6 @@
 # Devpost submission text
 
-Paste each section into the matching Devpost field. Every figure is checked by `npm run check:numbers` against committed result files.
+Paste each section into the matching Devpost field. Every decimal figure is checked by `npm run check:numbers` against committed result files (integer counts by hand).
 
 ## Project name
 
@@ -40,7 +40,7 @@ The proof is in medicine. Given fish oil and Raynaud's disease as printed by 198
 - With the literature frozen at the end of 1985, Blood Viscosity is the number 2 bridge between Raynaud's disease and fish oil and Platelet Aggregation number 10: recall at 10 of Swanson's three bridges is 0.667, against 0.333 for a count baseline.
 - Asked "As of 1985, could fish oil help people with Raynaud's syndrome?", the agents read only what was printed by the end of 1985, when no paper of the sample co-mentions the two; in the recorded example (one take, 2026-12-10) the analyst's first lead is Blood Viscosity, Swanson's bridge, then Epoprostenol and Prostaglandins, 6 of 6 sentences replayed. Over 3 live runs it keeps Blood Viscosity in 2.
 - On a temporal benchmark (70,285 headache and pain papers frozen at the end of 2014, which never-linked pairs get co-mentioned in 2015 to 2019), ROC AUC 0.946 against 0.886 for preferential attachment.
-- Across 3 and 4 literatures, ten questions fixed before the runs, each run once, live: 9 of 10 answered with a concordance (the bar set beforehand: 6), 39 of 40 concordance sentences replayed in the graph, none judged contradicted. The failure: our critic struck a sentence over a word ("running through" read as the concept Running).
+- Across 3 and 4 literatures, ten questions fixed before the runs, each run once, live: all 10 answered with a concordance, 9 of 10 met the success rule (the bar set beforehand: 6), 39 of 40 concordance sentences replayed in the graph, none judged contradicted. The failure: our critic struck a sentence over a word ("running through" read as the concept Running).
 
 What it did not do, said plainly: on three held-out Swanson cases median recall at 10 is 0.182 (count baseline 0.091), below the 0.25 bar we set before the test; starting from Raynaud alone, fish oil is out of reach (0 papers in the open corpus by 1985), which is why the agents ask for the literatures; on popularity-matched pairs, plain vector similarity beats us (0.794 vs 0.737). Outside medicine (the data centers example) the same method runs on OpenAlex keywords and is not measured.
 
@@ -55,7 +55,7 @@ Who it is for: R&D scouting (which mechanism links my field to an application no
 - No GDS in Relate, so link-prediction features (common neighbours, Adamic-Adar, preferential attachment) are written in Cypher with `COUNT {}` and checked against TypeScript: 200 pairs, 0 mismatches.
 - Hybrid search in one statement: a vector index over paper embeddings and a full-text index, fused by reciprocal rank inside `CALL () { ... UNION ALL ... }`.
 - The 3D graph is three.js, one points buffer with multiply blending on a paper background, depth cues, an idle orbit, and a 2D fallback without WebGL or with reduced motion. The page gives one subject per screen: the question, then the agent at work over the growing graph, then the bridge word with its proof, and everything else behind "Show more".
-- CI runs the tests (including the keyless replays), the typecheck, a script that traces every figure in the README to a committed file, the Swanson replay, the read-only MCP smoke test on the pinned Relate CLI, and `npm run eval -- verify`, which recomputes every benchmark metric from frozen inputs with no key.
+- CI runs the tests (including the keyless replays), the typecheck, a script that finds every decimal figure of the README and this text in a committed file, the Swanson replay, the read-only MCP smoke test on the pinned Relate CLI, and `npm run eval -- verify`, which recomputes every benchmark metric from frozen inputs with no key.
 
 ## Challenges we ran into
 
@@ -96,7 +96,7 @@ Relate by Neo4j 1.6.0 (`@relate/relate`, `@relate/relate-wasm`, Relate CLI MCP s
 ## AI tools used
 
 - Development: built with Claude Code running Claude Opus (`claude-opus-5-5`), which orchestrated sub-agents per lane (pipeline, evaluation, web, agents, 3D, video, docs). The human author set the goals, rules and checkpoints, approved each spending and installation, chose the art direction, and reviewed the results.
-- In the product: the planner, the analyst's choice and the writer call Claude Haiku (`claude-haiku-5-5`) through the Anthropic API with the visitor's own key, kept in the browser's localStorage and never in the bundle. The recorded runs were made with the same model. The critic uses no LLM.
+- In the product: the planner, the analyst's choice, the writer and the critic's meaning check call Claude Haiku (`claude-haiku-5-5`) through the Anthropic API with the visitor's own key, kept in the browser's localStorage and never in the bundle. The recorded runs were made with the same model. The critic's replay in the graph uses no LLM; in a keyless replay, the meaning verdicts shown are the recorded ones.
 - Embeddings: all-MiniLM-L6-v2, computed offline, CLI and MCP only.
 - Images: the paper and plate textures of the `/story/` page, and the agent portraits and scene of an earlier version, were generated with GPT Image (`gpt-image-2-5`) on kie.ai, ledger in `docs/design/kie-ledger.md`.
 - The core (graph, ranking, confidence, verification) uses no LLM.
