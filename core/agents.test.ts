@@ -80,3 +80,36 @@ for (const slug of slugs) {
     assert.equal(out.filter((e) => e.type === "answer").length, 1);
   });
 }
+
+test("a recorded contradicted meaning verdict strikes its sentence in the replay, with the reason; the others keep their verdicts", async () => {
+  const slug = "fish-oil-raynaud-1985";
+  if (!existsSync(`${TRACES}/${slug}`)) return;
+  const trace: Trace = JSON.parse(readFileSync(`${TRACES}/${slug}/trace.json`, "utf8"));
+  const lines = (f: string) => readFileSync(`${TRACES}/${slug}/${f}`, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+  const rows = { nodes: lines("nodes.jsonl"), rels: lines("rels.jsonl") };
+  // a synthetic verdict on sentence 0, inserted where a live run emits it (just before its claim event)
+  const at = trace.events.findIndex((e) => (e.type === "claim:verified" || e.type === "claim:struck") && e.index === 0);
+  const first = trace.events[at] as Extract<AgentEvent, { type: "claim:verified" }>;
+  const events = [...trace.events.slice(0, at), { type: "claim:meaning", index: 0, text: first.text, verdict: "contradicted", reason: "the source reports the opposite effect", workIds: [] } as AgentEvent, ...trace.events.slice(at)];
+  const times = [...trace.times.slice(0, at), trace.times[at], ...trace.times.slice(at)];
+  let conn: any = null;
+  const out: AgentEvent[] = [];
+  await replayAgents({ ...trace, events, times }, rows, {
+    loadRows: async (nodes, rels) => {
+      ({ conn } = writeStore(":memory:", {
+        terms: nodes.filter((n) => n.label === "Term") as any, works: nodes.filter((n) => n.label === "Work") as any,
+        mentions: rels.filter((r) => r.type === "MENTIONS") as any, edges: rels.filter((r) => r.type === "CO_OCCURS") as any,
+      }));
+      conn.query("CREATE FULLTEXT INDEX work_text FOR (w:Work) ON EACH [w.title, w.sentence]");
+    },
+    runQuery: async (name, params) => runQuery(conn, name, params),
+  }, (e) => out.push(e), { sleep: async () => {} });
+  const claims = out.filter((e) => e.type.startsWith("claim:")).map((e: any) => `${e.type} ${e.index}`);
+  assert.deepEqual(claims.slice(0, 2), ["claim:meaning 0", "claim:struck 0"]);
+  assert.equal(claims.filter((c) => c.endsWith(" 0")).length, 2, "sentence 0 emitted once");
+  const answer = out.find((e) => e.type === "answer") as Extract<AgentEvent, { type: "answer" }>;
+  assert.equal(answer.sentences[0].status, "struck");
+  assert.equal(answer.sentences[0].meaning?.verdict, "contradicted");
+  assert.ok(answer.sentences[0].reasons.some((r) => r.startsWith("contradicted by its source")));
+  assert.ok(answer.sentences.slice(1).every((s) => s.status === "verified" && !s.meaning));
+});

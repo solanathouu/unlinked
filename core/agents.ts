@@ -17,6 +17,7 @@ import { LIVE } from "./live-snapshot.ts";
 import { MAX_SENTENCES, briefSchema, buildBriefInput, deterministicBrief, parseBrief, renderPack, verifyBrief, type Brief, type BridgeInput, type BriefPack, type EvidenceWork, type QueryRow, type VerifiedBrief } from "./brief.ts";
 import { BRIEF_MODELS, costUsd } from "./brief-model.ts";
 import { nearSame } from "./near-same.ts";
+import { MEANING_STRIKES, contradictionReason, judgeMeaning, meaningItems, type Meaning } from "./meaning.ts";
 import type { OAWork } from "../pipeline/oa.ts";
 import { shortId } from "../pipeline/oa.ts";
 
@@ -342,10 +343,11 @@ export async function runAgents(question: string, deps: AgentDeps, emit: Emit): 
 
   // 5. Critic
   start("critic");
-  const verified = await critique(drafts, query("critic"), emit);
+  const crit = await critique(question, drafts, query("critic"), emit, deps.llm, model);
+  spent += crit.cost;
 
   // 6. Answer
-  emitAnswer(drafts, verified, leads.map((l) => l.path), emit, spent,
+  emitAnswer(crit.checked, leads.map((l) => l.path), emit, spent,
     !deps.llm ? "No Anthropic key: deterministic analyst and template sentences."
       : plan.premise ? `The question asserts a claim; Unlinked does not test claims. It answered the open question "${plan.premise}": the leads show which concepts the two literatures share in a sample, and co-mention is not evidence of cause or effect.` : null);
 }
@@ -394,28 +396,47 @@ async function pickLeads(llm: Anthropic, model: string, question: string, year: 
   return null;
 }
 
-/** Replays every draft sentence in the graph and emits one claim event per sentence (global index and path ids). */
-async function critique(drafts: { pack: BriefPack; brief: Brief; ids: Record<string, string> }[], runQuery: (name: string, params: Record<string, unknown>) => Promise<QueryRow[]>, emit: Emit): Promise<VerifiedBrief[]> {
-  const out: VerifiedBrief[] = [];
-  let index = 0;
-  for (const d of drafts) {
-    const v = await verifyBrief(d.brief, d.pack, runQuery);
-    out.push(v);
-    for (const s of v.sentences) {
-      const pathIds = s.path_ids.map((p) => d.ids[p] ?? p);
-      emit(s.status === "verified"
-        ? { type: "claim:verified", index: index++, text: s.text, pathIds }
-        : { type: "claim:struck", index: index++, text: s.text, pathIds, reasons: s.reasons });
-    }
+/** Replays every draft sentence in the graph, then (with a key) judges its meaning against its own sources,
+ *  and emits per sentence a claim:meaning event (when judged) and a claim:verified or claim:struck event. */
+async function critique(question: string, drafts: { pack: BriefPack; brief: Brief; ids: Record<string, string> }[], runQuery: (name: string, params: Record<string, unknown>) => Promise<QueryRow[]>, emit: Emit, llm: Anthropic | null, model: string): Promise<{ checked: CheckedClaims; cost: number }> {
+  const verified: VerifiedBrief[] = [];
+  for (const d of drafts) verified.push(await verifyBrief(d.brief, d.pack, runQuery));
+  let meanings: (Meaning | null)[] = [];
+  let cost = 0;
+  if (llm) {
+    emit({ type: "agent:status", agent: "critic", text: "Reading each sentence against its own sources" });
+    const r = await judgeMeaning(llm, model, question, meaningItems(drafts.map((d, k) => ({ pack: d.pack, sentences: verified[k].sentences })))).catch(() => null);
+    if (r) { meanings = r.verdicts; cost = r.cost; }
   }
-  const all = out.flatMap((v) => v.sentences);
-  emit({ type: "agent:done", agent: "critic", text: `${all.filter((s) => s.status === "verified").length} of ${all.length} sentences hold in the graph; ${all.filter((s) => s.status === "struck").length} struck` });
-  return out;
+  const checked = combineClaims(drafts, verified, meanings);
+  for (const c of checked.claims) emit(c);
+  const all = checked.sentences;
+  const judged = all.filter((s) => s.meaning).length;
+  const contra = all.filter((s) => s.meaning?.verdict === "contradicted").length;
+  emit({ type: "agent:done", agent: "critic", text: `${all.filter((s) => s.status === "verified").length} of ${all.length} sentences hold in the graph; ${all.filter((s) => s.status === "struck").length} struck${judged ? `; meaning read against the sources: ${all.filter((s) => s.meaning?.verdict === "supported").length} supported, ${contra} contradicted` : ""}` });
+  return { checked, cost };
 }
 
-function emitAnswer(drafts: { brief: Brief; ids: Record<string, string> }[], verified: VerifiedBrief[], paths: LeadPath[], emit: Emit, spent: number, notice: string | null) {
-  const sentences = verified.flatMap((v, k) => v.sentences.map((s) => ({ text: s.text, pathIds: s.path_ids.map((p) => drafts[k].ids[p] ?? p), status: s.status, reasons: s.reasons })));
-  emit({ type: "answer", sentences, paths, notice, costUsd: Math.round(spent * 1e5) / 1e5 });
+/** The mechanical verdicts and the meaning verdicts (by global sentence index) into claim events and answer sentences. */
+function combineClaims(drafts: { ids: Record<string, string> }[], verified: VerifiedBrief[], meanings: (Meaning | null | undefined)[]): CheckedClaims {
+  const claims: AgentEvent[] = [];
+  const sentences: CheckedClaims["sentences"] = [];
+  verified.forEach((v, k) => v.sentences.forEach((s) => {
+    const index = sentences.length;
+    const pathIds = s.path_ids.map((p) => drafts[k].ids[p] ?? p);
+    const m = meanings[index] ?? null;
+    const contradicted = MEANING_STRIKES && m?.verdict === "contradicted";
+    const status: "verified" | "struck" = s.status === "verified" && !contradicted ? "verified" : "struck";
+    const reasons = contradicted ? [...s.reasons, contradictionReason(m!)] : s.reasons;
+    sentences.push({ text: s.text, pathIds, status, reasons, ...(m ? { meaning: m } : {}) });
+    if (m) claims.push({ type: "claim:meaning", index, text: s.text, verdict: m.verdict, reason: m.reason, workIds: m.workIds });
+    claims.push(status === "verified" ? { type: "claim:verified", index, text: s.text, pathIds } : { type: "claim:struck", index, text: s.text, pathIds, reasons });
+  }));
+  return { claims, sentences };
+}
+
+function emitAnswer(checked: CheckedClaims, paths: LeadPath[], emit: Emit, spent: number, notice: string | null) {
+  emit({ type: "answer", sentences: checked.sentences, paths, notice, costUsd: Math.round(spent * 1e5) / 1e5 });
 }
 
 // ---------------------------------------------------------------- replay
@@ -434,6 +455,10 @@ export async function replayAgents(trace: Trace, rows: { nodes: Record<string, u
   const drafts: { pack: BriefPack; brief: Brief; ids: Record<string, string> }[] = [];
   let live: CheckedClaims | null = null;
   let paths: LeadPath[] = [];
+  // Meaning verdicts need an LLM: a replay shows the recorded ones (the mechanical checks are re-run live).
+  const recordedMeaning: Meaning[] = [];
+  for (const e of trace.events) if (e.type === "claim:meaning") recordedMeaning[e.index] = { verdict: e.verdict, reason: e.reason, workIds: e.workIds };
+  const shown = new Set<number>();
   for (let i = 0; i < trace.events.length; i++) {
     if (deps.signal?.aborted) throw new DOMException("stopped", "AbortError");
     const e = trace.events[i];
@@ -457,14 +482,16 @@ export async function replayAgents(trace: Trace, rows: { nodes: Record<string, u
       case "query:rows": break; // replaced by the live rows above
       case "path:highlight": paths.push(e.path); emit(e); break;
       case "draft": drafts.push({ pack: e.pack, brief: e.brief, ids: e.pathIds }); emit(e); break;
-      case "claim:verified": case "claim:struck": {
-        live ??= await liveClaims(drafts, deps.runQuery);
-        const c = live.claims[e.index];
-        if (c) emit(c);
+      case "claim:meaning": case "claim:verified": case "claim:struck": {
+        // the first event of a sentence emits all of that sentence's live events (meaning, then the verdict)
+        live ??= await liveClaims(drafts, deps.runQuery, recordedMeaning);
+        if (shown.has(e.index)) break;
+        shown.add(e.index);
+        for (const c of live.claims) if ((c as { index?: number }).index === e.index) emit(c);
         break;
       }
       case "answer": {
-        live ??= await liveClaims(drafts, deps.runQuery);
+        live ??= await liveClaims(drafts, deps.runQuery, recordedMeaning);
         emit({ ...e, sentences: live.sentences, paths: paths.length ? paths : e.paths, notice: e.notice });
         break;
       }
@@ -473,19 +500,10 @@ export async function replayAgents(trace: Trace, rows: { nodes: Record<string, u
   }
 }
 
-type CheckedClaims = { claims: AgentEvent[]; sentences: { text: string; pathIds: string[]; status: "verified" | "struck"; reasons: string[] }[] };
+type CheckedClaims = { claims: AgentEvent[]; sentences: { text: string; pathIds: string[]; status: "verified" | "struck"; reasons: string[]; meaning?: Meaning }[] };
 
-async function liveClaims(drafts: { pack: BriefPack; brief: Brief; ids: Record<string, string> }[], runQuery: (name: string, params: Record<string, unknown>) => Promise<QueryRow[]>): Promise<CheckedClaims> {
-  const claims: AgentEvent[] = [];
-  const sentences: CheckedClaims["sentences"] = [];
-  for (const d of drafts) {
-    const v = await verifyBrief(d.brief, d.pack, runQuery);
-    for (const s of v.sentences) {
-      const pathIds = s.path_ids.map((p) => d.ids[p] ?? p);
-      const index = sentences.length;
-      sentences.push({ text: s.text, pathIds, status: s.status, reasons: s.reasons });
-      claims.push(s.status === "verified" ? { type: "claim:verified", index, text: s.text, pathIds } : { type: "claim:struck", index, text: s.text, pathIds, reasons: s.reasons });
-    }
-  }
-  return { claims, sentences };
+async function liveClaims(drafts: { pack: BriefPack; brief: Brief; ids: Record<string, string> }[], runQuery: (name: string, params: Record<string, unknown>) => Promise<QueryRow[]>, meanings: (Meaning | undefined)[]): Promise<CheckedClaims> {
+  const verified: VerifiedBrief[] = [];
+  for (const d of drafts) verified.push(await verifyBrief(d.brief, d.pack, runQuery));
+  return combineClaims(drafts, verified, meanings);
 }

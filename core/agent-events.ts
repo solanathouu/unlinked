@@ -4,6 +4,7 @@
 // Relate queries are executed again on the replayed store, so the numbers on screen are real.
 
 import type { Brief, BriefPack } from "./brief.ts";
+import type { Meaning, MeaningVerdict } from "./meaning.ts";
 
 export type AgentName = "planner" | "researcher" | "analyst" | "critic" | "writer";
 
@@ -50,9 +51,12 @@ export type AgentEvent =
   | { type: "path:highlight"; path: LeadPath }
   /** The writer's draft over one pair of literatures (the critic replays it; replay mode re-verifies it live). */
   | { type: "draft"; pair: number; from: number; to: number; pack: BriefPack; brief: Brief; pathIds: Record<string, string>; model: string | null; costUsd: number }
+  /** The critic's meaning check of sentence `index` against its own sources (LLM, recorded; docs/specs/2026-12-10-meaning-check-protocol.md).
+   *  Emitted just before that sentence's claim:verified or claim:struck. Replays show the recorded verdict. */
+  | { type: "claim:meaning"; index: number; text: string; verdict: MeaningVerdict; reason: string; workIds: string[] }
   | { type: "claim:verified"; index: number; text: string; pathIds: string[] }
   | { type: "claim:struck"; index: number; text: string; pathIds: string[]; reasons: string[] }
-  | { type: "answer"; sentences: { text: string; pathIds: string[]; status: "verified" | "struck"; reasons: string[] }[]; paths: LeadPath[]; notice: string | null; costUsd: number }
+  | { type: "answer"; sentences: { text: string; pathIds: string[]; status: "verified" | "struck"; reasons: string[]; meaning?: Meaning }[]; paths: LeadPath[]; notice: string | null; costUsd: number }
   | { type: "error"; agent: AgentName | null; message: string };
 
 /** A recorded run: what replay mode plays back (keyless). */
