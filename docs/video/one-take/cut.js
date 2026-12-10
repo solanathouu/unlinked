@@ -165,8 +165,8 @@ function bigText(c, s, t, t0, t1, o = {}) {
   const out = clamp((t1 - t) / .12);
   if (o.band !== false) {
     const k = E.cOut(clamp((t - t0) / .18));
-    c.globalAlpha = out; c.fillStyle = C.paper; c.fillRect(x - 36, y - size * .86 - 22, (total + 72) * k, size + 34);
-    c.fillStyle = C.pink; c.fillRect(x - 36, y + 12, (total + 72) * k, 8);
+    c.globalAlpha = out; c.fillStyle = C.paper; c.fillRect(0, y - size * .86 - 22, W * k, size + 34);
+    c.fillStyle = C.pink; c.fillRect(0, y + 12, W * k, 8);
   }
   words.forEach((w, i) => {
     const ti = t0 + .08 + i * step; if (t < ti) { x += ws[i] + sp; return; }
@@ -199,11 +199,13 @@ function term(c, x, y, w, h, lines, t, t0, o = {}) {
   c.beginPath(); c.rect(x, y, w, h); c.clip();
   c.font = F.mono(o.size || 21, 500); c.letterSpacing = '0px'; c.textBaseline = 'top';
   const lh = (o.size || 21) * 1.55; let budget = (t - t0) * (o.cps || 900), yy = y + 22;
+  const cw = c.measureText('M').width, per = Math.max(10, Math.floor((w - 48) / cw));
   for (const [txt, col] of lines) {
     if (budget <= 0) break;
     const shown = txt.slice(0, Math.max(0, Math.floor(budget)));
     budget -= txt.length + 6;
-    c.fillStyle = col || '#e9e4f5'; c.fillText(shown, x + 24, yy); yy += lh;
+    c.fillStyle = col || '#e9e4f5';
+    for (let k = 0; k < Math.max(1, shown.length); k += per) { c.fillText((k ? '    ' : '') + shown.slice(k, k + per - (k ? 4 : 0)), x + 24, yy); yy += lh; if (k) k -= 4; }
   }
   c.restore();
 }
@@ -294,7 +296,7 @@ function build() {
     // 17. The answer, read close
     { a: B(22), b: B(25), take: L, src: mono([[B(22), lAns + 1.6], [B(25), lStop - .2]]),
       cam: camPath([[B(22), 1690, 330, 760], [B(24), 1690, 520, 760, E.cInOut], [B(25), 1600, 600, 1000, E.cInOut]]),
-      fx: (c, t) => { liveClock(c, t); bigText(c, 'Your key stays in your browser.', t, B(23), B(25) - .05, { size: 92, y: 990 }); } },
+      fx: (c, t) => bigText(c, 'Your key, kept in your browser.', t, B(23), B(25) - .05, { size: 92, y: 990 }) },
     // 18. Not only medicine: a recorded example from another field, about x2
     { a: B(25), b: B(29), take: 'dc', src: mono([[B(25), dcClick - .9], [B(26), dcClick + .6], [B(28), dcAns + .2], [B(29), dcAns + 2.6]]),
       cam: camPath([[B(25), 1125, 489, 1000], [B(26), 1000, 560, 1500, E.cInOut], [B(28), 980, 540, 1300, E.lin], [B(28) + .5, 1690, 360, 800, E.spring], [B(29), 1690, 420, 780, E.lin]]),
@@ -306,7 +308,7 @@ function build() {
       fx: (c, t) => chip(c, '1  In the browser: Relate compiled to WebAssembly', 64, 64, seg(t, B(29) + .1, B(29) + .3), { size: 30 }) },
     // 20. In a terminal: one npx command, the same closed-discovery query (real output)
     { a: B(31), b: B(33), draw: (c, t) => {
-        panel(c, 120, 120, 1680, 840, 'npx, nothing installed', 'the real output of the command, captured on 2026-12-09');
+        panel(c, 120, 120, 1680, 840, 'npx, one command', 'an excerpt of its real output, captured on 2026-12-09 (Node 22.18 or later)');
         term(c, 120, 240, 1680, 720, TERMLINES, t, B(31) + .2, { size: 18, cps: 650 });
       }, fx: (c, t) => chip(c, '2  In a terminal: the same named Cypher', 64, 960, seg(t, B(31) + .1, B(31) + .3), { size: 30 }) },
     // 21. In Claude Code over MCP: read_cypher on the read-only server (real exchange)
@@ -315,13 +317,13 @@ function build() {
         term(c, 120, 240, 1680, 720, MCPLINES, t, B(33) + .2, { size: 24, cps: 420 });
       }, fx: (c, t) => chip(c, '3  In your assistant: the same Relate store', 64, 960, seg(t, B(33) + .1, B(33) + .3), { size: 30 }) },
     // 22. The three side by side
-    { a: B(35), b: B(37), extra: () => [[f, answer + 3.8]], draw: (c, t) => {
+    { a: B(35), b: B(37), extra: () => [[f, q1 + .3]], draw: (c, t) => {
         const cols = [[60, 'Browser'], [660, 'Terminal'], [1260, 'MCP']], k = (i) => E.spring(clamp((t - B(35) - i * BEAT()) / .3));
         cols.forEach(([x, name], i) => {
           c.save(); c.globalAlpha = clamp(k(i) * 3); c.translate(0, (1 - k(i)) * 80);
-          panel(c, x, 140, 600, 680, name, i === 0 ? 'Relate WASM, in the tab' : i === 1 ? 'npx, Node 22' : 'relate serve --mcp --read-only');
-          if (i === 0) drawFoot(c, f, answer + 3.8, [346, 880, 600, 200], [x + 20, 260, 560, 187]);
-          else term(c, x + 20, 260, 560, 520, (i === 1 ? TERMLINES : MCPLINES).slice(0, 14), 99, 0, { size: 14 });
+          panel(c, x, 140, 600, 680, name, i === 0 ? 'Relate WASM, in the tab' : i === 1 ? 'npx (Node 22.18 or later)' : 'relate serve --mcp --read-only');
+          if (i === 0) { drawFoot(c, f, q1 + .3, [346, 990, 600, 75], [x + 20, 270, 560, 70]); term(c, x + 20, 370, 560, 420, THREE[0], 99, 0, { size: 17 }); }
+          else term(c, x + 20, 270, 560, 520, THREE[i], 99, 0, { size: 17 });
           c.restore();
         });
       }, fx: (c, t) => bigText(c, 'Same Cypher. Three runtimes.', t, B(36) - .2, B(37) - .05, { size: 96, y: 1000 }) },
@@ -334,7 +336,7 @@ function build() {
     { a: B(41), b: B(45), take: 'proof', src: mono([[B(41), 8], [B(45), 12]]),
       cam: camPath([[B(41), 390, 560, 820], [B(43), 390, 600, 800, E.lin], [B(43) + .4, 1500, 420, 950, E.spring], [B(45), 1520, 440, 860, E.lin]]) },
     { a: B(45), b: B(51), take: 'proof', src: mono([[B(45), 16], [B(51), 22]]),
-      cam: camPath([[B(45), 1400, 500, 900], [B(47), 1390, 540, 720, E.cInOut], [B(47) + .4, 390, 600, 820, E.spring], [B(49), 390, 640, 800, E.lin], [B(49) + .4, 1310, 570, 1150, E.spring], [B(51), 1300, 600, 1050, E.lin]]),
+      cam: camPath([[B(45), 1290, 510, 1150], [B(47), 1280, 530, 1060, E.cInOut], [B(47) + .4, 390, 600, 820, E.spring], [B(49), 390, 640, 800, E.lin], [B(49) + .4, 1310, 570, 1150, E.spring], [B(51), 1300, 600, 1050, E.lin]]),
       fx: (c, t) => bigText(c, 'Where it loses, it says so.', t, B(45) + .1, B(47) - .05, { size: 96, y: 1000 }) },
     // ---------- the recap: the film again, one cut per beat, then per half beat ----------
     ...recap(B(51), B(61)),
@@ -342,10 +344,11 @@ function build() {
     { a: B(61), b: B(61) + 2.0, take: 'proof', src: mono([[B(61), 32], [B(61) + 2, 33]]), punch: false,
       cam: camPath([[B(61), 520, 930, 1500], [B(61) + .5, 520, 900, 1050, E.spring], [B(61) + 2, 520, 900, 1000, E.lin]]),
       fx: (c, t) => {
-        const a = seg(t, B(61) + .35, B(61) + .7);
-        chip(c, 'solanathouu.github.io/unlinked', 1040, 820, a, { size: 34 });
-        chip(c, 'No install. No key for the examples.', 1040, 908, seg(t, B(61) + .55, B(61) + .9), { size: 26, bg: C.violet });
-        c.save(); c.globalAlpha = seg(t, B(61) + .8, B(61) + 1.1); c.font = F.mono(18, 500); c.fillStyle = C.ink2; c.fillText('Music: Eleven Music (ElevenLabs)', 1040, 1030); c.restore();
+        const a = seg(t, B(61) + .3, B(61) + .6);
+        c.save(); c.globalAlpha = a; c.fillStyle = C.paper; c.fillRect(0, 0, W, 300); c.fillStyle = C.pink; c.fillRect(0, 300, W * a, 6); c.restore();
+        chip(c, 'solanathouu.github.io/unlinked', 64, 56, a, { size: 40 });
+        chip(c, 'No install. No key for the examples.', 64, 150, seg(t, B(61) + .45, B(61) + .75), { size: 28, bg: C.violet });
+        c.save(); c.globalAlpha = seg(t, B(61) + .55, B(61) + .85); c.font = F.mono(24, 500); c.fillStyle = C.ink; c.letterSpacing = '0px'; c.fillText('Music: Eleven Music (ElevenLabs)', 64, 262); c.restore();
       } },
     ];
   DRUMS = [[B(3), B(37)], [B(39), B(61)]];
@@ -414,8 +417,15 @@ window.ready = (async () => {
   try { const g = await (await fetch('music/grid.json')).json(); BPM = g.bpm; DOWN = g.downbeat; } catch { /* plan grid */ }
   await Promise.all(['fish', 'fly', 'live', 'dc', 'proof'].map(loadTake));
   const term1 = await (await fetch('/docs/video/src/cards/term.json')).json();
-  window.TERMLINES = [['$ ' + term1.cmd1, '#ff8ac4'], ...term1.out1.map((l) => [l, /Swanson:/.test(l) ? '#c7b3ff' : '#e9e4f5'])];
+  window.TERMLINES = [['$ ' + term1.cmd1, '#ff8ac4'], ...term1.out1.filter((l, i) => [0, 3].includes(i) || (i >= 5 && i <= 16) || i === 18).map((l) => [l, /Swanson|recall@10/.test(l) ? '#c7b3ff' : '#e9e4f5'])];
   window.MCP = await (await fetch('/docs/video/motion/mcp-capture.json')).json();
+  // the same named query in the three runtimes (texts from the captures and the page)
+  window.THREE = [
+    [['queries/closed-discovery.cypher', '#ff8ac4'], ['run by the analyst in the tab,'], ['on the store this run built'], ['(the first row of the log above)']],
+    [['$ ' + term1.cmd1, '#ff8ac4'], [term1.out1[18], '#c7b3ff'], [term1.out1[6]], [term1.out1[14]]],
+    [['read_cypher: queries/closed-discovery.cypher', '#ff8ac4'], [`${MCP.read_cypher.rows_returned} rows in ${MCP.read_cypher.elapsed_ms.toFixed(1)} ms`, '#c7b3ff'],
+     ['2. Blood Viscosity    n_ab 38  n_bc 2'], ['10. Platelet Aggregation  n_ab 8  n_bc 9']],
+  ];
   const r = MCP.read_cypher;
   window.MCPLINES = [['> unlinked: get_schema', '#ff8ac4'], [`:Work ${MCP.get_schema.Work.count.toLocaleString('en-US')}  (MENTIONS -> :Term)    :Term ${MCP.get_schema.Term.count.toLocaleString('en-US')}  (CO_OCCURS -> :Term)`],
     ['> unlinked: read_cypher  queries/closed-discovery.cypher  ' + JSON.stringify(r.parameters), '#ff8ac4'],
