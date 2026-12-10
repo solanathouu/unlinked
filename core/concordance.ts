@@ -46,7 +46,7 @@ Rules, all checked by a program that replays every concordance in the graph data
 - Name concepts as in the pack. A name the pack writes inverted around a comma (MeSH style, for example "Fatty Acids, Omega-3") may be written in natural order instead ("omega-3 fatty acids"), singular or plural. Name only B and the literatures, unless the word appears in the title or sentence of a work you cite.
 - Write "1 work", never "1 works".
 - Say nothing about anything after the cutoff year. Do not present the link as an established fact.
-- Do not put concordance ids or work ids inside the text. No dashes as punctuation (no em dash or en dash).`;
+- Do not put concordance ids or work ids (W followed by digits) inside the text: refer to a work by its title or its year. No dashes as punctuation (no em dash or en dash).`;
 
 /** JSON schema of the answer: path_ids are the pack's concordance ids, work_ids its works. */
 export function concordanceSchema(pack: ConcordancePack): Record<string, unknown> {

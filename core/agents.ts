@@ -15,7 +15,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import type { AgentEvent, AgentName, LeadPath, Literature, Spoke, Trace, WorkDot } from "./agent-events.ts";
 import { MULTI, buildMultiSnapshot, multiPlan } from "./multi-snapshot.ts";
 import { LIVE } from "./live-snapshot.ts";
-import { MAX_SENTENCES, briefSchema, buildBriefInput, deterministicBrief, parseBrief, renderPack, verifyBrief, type Brief, type BridgeInput, type BriefPack, type EvidenceWork, type QueryRow, type VerifiedBrief } from "./brief.ts";
+import { MAX_SENTENCES, briefSchema, buildBriefInput, deterministicBrief, parseBrief, stripWorkIds, renderPack, verifyBrief, type Brief, type BridgeInput, type BriefPack, type EvidenceWork, type QueryRow, type VerifiedBrief } from "./brief.ts";
 import { BRIEF_MODELS, costUsd } from "./brief-model.ts";
 import { nearSame } from "./near-same.ts";
 import { MEANING_STRIKES, contradictionReason, judgeMeaning, meaningItems, type Meaning, type MeaningItem } from "./meaning.ts";
@@ -143,7 +143,7 @@ Rules, all checked by a program that replays every path in the graph database an
 - Name concepts as in the pack. A name the pack writes inverted around a comma (MeSH style, for example "Fatty Acids, Omega-3") may be written in natural order instead ("omega-3 fatty acids"), singular or plural. Name only the concepts of the path you cite, unless the word appears in the title or sentence of a work you cite.
 - Write "1 work", never "1 works".
 - Say nothing about anything after the cutoff year. Do not present the link as an established fact.
-- Do not put path ids or work ids inside the text. No dashes as punctuation (no em dash or en dash).`;
+- Do not put path ids or work ids (W followed by digits) inside the text: refer to a work by its title or its year. No dashes as punctuation (no em dash or en dash).`;
 
 async function draftAnswer(llm: Anthropic, model: string, pack: BriefPack): Promise<{ brief: Brief | null; cost: number; model: string }> {
   const res = await llm.messages.create({
@@ -153,7 +153,7 @@ async function draftAnswer(llm: Anthropic, model: string, pack: BriefPack): Prom
   } as any) as any;
   const cost = usageCost(res);
   if (res.stop_reason === "refusal" || res.stop_reason === "max_tokens") return { brief: null, cost, model: res.model };
-  try { return { brief: parseBrief(textOf(res)).brief, cost, model: res.model }; } catch { return { brief: null, cost, model: res.model }; }
+  try { return { brief: stripWorkIds(parseBrief(textOf(res)).brief, pack.paths.flatMap((p) => [...p.works_ab, ...p.works_bc])), cost, model: res.model }; } catch { return { brief: null, cost, model: res.model }; }
 }
 
 async function draftConcordance(llm: Anthropic, model: string, pack: ConcordancePack): Promise<{ brief: Brief | null; cost: number; model: string }> {
@@ -164,7 +164,7 @@ async function draftConcordance(llm: Anthropic, model: string, pack: Concordance
   } as any) as any;
   const cost = usageCost(res);
   if (res.stop_reason === "refusal" || res.stop_reason === "max_tokens") return { brief: null, cost, model: res.model };
-  try { return { brief: parseBrief(textOf(res)).brief, cost, model: res.model }; } catch { return { brief: null, cost, model: res.model }; }
+  try { return { brief: stripWorkIds(parseBrief(textOf(res)).brief, pack.stars.flatMap((s) => s.spokes.flatMap((sp) => sp.works))), cost, model: res.model }; } catch { return { brief: null, cost, model: res.model }; }
 }
 
 /** A concordance offered to the analyst: k is its index in that list. */

@@ -157,6 +157,21 @@ export function renderPack(pack: BriefPack): string {
   return lines.join("\n");
 }
 
+/**
+ * An OpenAlex work id written inside a sentence ("with W7172263154 reporting") becomes "a <year> work" when the
+ * sentence cites that work (its year is then a number the critic accepts), else "a work". Ids belong in work_ids only;
+ * the writer is told so, and this catches the ones it still writes. Applied to live drafts before the critic replays them.
+ */
+export function stripWorkIds(brief: Brief, works: EvidenceWork[]): Brief {
+  const year = new Map(works.map((w) => [w.id, w.year]));
+  return {
+    sentences: brief.sentences.map((s) => ({
+      ...s,
+      text: s.text.replace(/\b(W\d{4,})\b/g, (_, id: string) => (s.work_ids.includes(id) && year.has(id) ? `a ${year.get(id)} work` : "a work")),
+    })),
+  };
+}
+
 /** Parses the model's JSON answer; keeps at most MAX_SENTENCES sentences. */
 export function parseBrief(text: string): { brief: Brief; dropped: number } {
   const raw = JSON.parse(text) as Brief;

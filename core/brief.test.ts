@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildBriefInput, deterministicBrief, gatherPack, nameForms, nameSpans, pickEvidence, numbersIn, renderPack, briefSchema, verifyBrief, type BriefCase, type QueryRow } from "./brief.ts";
+import { buildBriefInput, deterministicBrief, gatherPack, nameForms, nameSpans, pickEvidence, stripWorkIds, numbersIn, renderPack, briefSchema, verifyBrief, type BriefCase, type QueryRow } from "./brief.ts";
 
 // A toy store answering the named queries the brief uses, as of 1985.
 const CASE: BriefCase = { id: "toy", title: "Toy case", a: { id: "mesh:A", name: "Raynaud Disease" }, c: { id: "mesh:C", name: "Fish Oils" } };
@@ -151,4 +151,22 @@ test("evidence works: English titles first, then those with a sentence, then the
   const w = (id: string, year: number, title: string, sentence: string | null = null) => ({ id, year, title, sentence });
   const got = pickEvidence([w("P", 2026, "IMPACTO DA EXPOSIÇÃO A TELAS NA SECREÇÃO DE MELATONINA", "frase"), w("S", 2026, "Melatonina y glaucoma: conocimientos actuales"), w("E1", 2001, "Melatonin for the prevention of jet lag"), w("E2", 2010, "Light and melatonin in shift work", "One sentence.")]);
   assert.deepEqual(got.map((x) => x.id), ["E2", "E1", "P"]);
+});
+
+test("a work id written in a sentence becomes \"a <year> work\" when the sentence cites it, else \"a work\"; the critic accepts the result", async () => {
+  const pack = await gatherPack(CASE, 1985, runQuery);
+  const w2 = pack.paths[0].works_bc.find((w) => w.id === "W2")!;
+  const works = pack.paths.flatMap((p) => [...p.works_ab, ...p.works_bc]).map((w) => (w.id === "W2" ? { ...w, id: "W7172263154" } : w));
+  const out = stripWorkIds({ sentences: [
+    { text: "Blood Viscosity links them, with W7172263154 reporting that fish oil lowered blood viscosity.", path_ids: ["P1"], work_ids: ["W7172263154"] },
+    { text: "Blood Viscosity links them, as W4402232291 suggests.", path_ids: ["P1"], work_ids: [] },
+    { text: "Blood Viscosity links them (see W2).", path_ids: ["P1"], work_ids: ["W2"] },
+  ] }, works);
+  assert.deepEqual(out.sentences.map((s) => s.text), [
+    `Blood Viscosity links them, with a ${w2.year} work reporting that fish oil lowered blood viscosity.`,
+    "Blood Viscosity links them, as a work suggests.",
+    "Blood Viscosity links them (see W2).",
+  ]);
+  const v = await verifyBrief({ sentences: [{ ...out.sentences[0], work_ids: ["W2"] }] }, pack, runQuery);
+  assert.deepEqual(v.sentences[0].reasons, []);
 });
