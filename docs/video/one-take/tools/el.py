@@ -48,6 +48,26 @@ def main():
             sys.exit(f"http {code}: {raw.decode(errors='replace')[:800]}")
         Path(out).write_text(json.dumps(json.loads(raw), indent=2, ensure_ascii=False))
         print("ok", out)
+    elif a[0] == "tts":
+        # tts <dest.mp3> <voice_id> <text> [previous_text] [next_text]: one voice-over line, eleven_v4
+        dest, vid, text = Path(a[1]), a[2], a[3]
+        body = {"text": text, "model_id": os.environ.get("EL_MODEL", "eleven_v4"),
+                "voice_settings": {"stability": float(os.environ.get("EL_STAB", "0.45")),
+                                   "similarity_boost": 0.75, "style": float(os.environ.get("EL_STYLE", "0.2")),
+                                   "use_speaker_boost": True}}
+        if len(a) > 4 and a[4]: body["previous_text"] = a[4]
+        if len(a) > 5 and a[5]: body["next_text"] = a[5]
+        code, h, raw = call("POST", f"/v1/text-to-speech/{vid}?output_format=mp3_44100_128", body)
+        hdr = {k.lower(): v for k, v in h.items() if k.lower() in ("character-cost", "request-id")}
+        if code != 200:
+            log({"op": "tts", "http": code, "voice": vid, "error": raw.decode(errors="replace")[:600]})
+            sys.exit(f"http {code}: {raw.decode(errors='replace')[:800]}")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(raw)
+        res = {"op": "tts", "http": code, "file": str(dest.relative_to(HERE)) if dest.is_relative_to(HERE) else dest.name,
+               "voice": vid, "model": body["model_id"], "chars": len(text), "headers": hdr}
+        log(res)
+        print(json.dumps(res))
     elif a[0] == "music":
         dest, pf = Path(a[1]), a[2]
         plan = json.loads(Path(pf).read_text())

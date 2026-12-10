@@ -27,13 +27,14 @@ function takeIndex(take) {
   const meta = JSON.parse(fs.readFileSync(path.join(d, "meta.json"), "utf8"));
   // screencast frames can arrive out of order: sort by their timestamp, not by their file number
   const fr = fs.readdirSync(d).filter((f) => f.endsWith(".jpg")).map((f) => ({ f, ts: +f.slice(6, -4) - meta.t0 })).sort((a, b) => a.ts - b.ts);
-  return { take, dpr: meta.dpr, events: meta.events.map((e) => ({ ...e, t: e.t - meta.t0 })), files: fr.map((x) => x.f), ts: fr.map((x) => x.ts) };
+  return { take, dpr: meta.dpr, pageH: meta.pageH || 1080, events: meta.events.map((e) => ({ ...e, t: e.t - meta.t0 })), files: fr.map((x) => x.f), ts: fr.map((x) => x.ts) };
 }
 const srv = http.createServer((q, r) => {
   const u = decodeURIComponent(q.url.split("?")[0]);
   let f;
   if (u.startsWith("/rec/")) {
     const [, , take, file] = u.split("/");
+    if (file === "index.json" && !fs.existsSync(path.join(REC, take, "meta.json"))) { r.writeHead(404); r.end(); return; }
     if (file === "index.json") { r.writeHead(200, { "Content-Type": "application/json" }); r.end(JSON.stringify(takeIndex(take))); return; }
     f = path.join(REC, take, file);
   } else f = path.join(ROOT, u);

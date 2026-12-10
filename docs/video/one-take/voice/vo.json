@@ -1,0 +1,273 @@
+[
+ {
+  "id": "l01",
+  "file": "voice/takes/l01-a.mp3",
+  "dur": 9.36,
+  "speech": 9.196,
+  "pauses": [
+   [
+    1.378,
+    1.5
+   ],
+   [
+    2.621,
+    2.726
+   ]
+  ],
+  "show": "In 1986, Don Swanson read two medical literatures that never cited each other, and proposed that fish oil might help Raynaud's syndrome."
+ },
+ {
+  "id": "l02",
+  "file": "voice/takes/l02-a.mp3",
+  "dur": 5.6,
+  "speech": 5.307,
+  "pauses": [
+   [
+    2.083,
+    2.534
+   ]
+  ],
+  "show": "Unlinked does that reading for you. Ask a question, and five agents take it."
+ },
+ {
+  "id": "l03",
+  "file": "voice/takes/l03-a.mp3",
+  "dur": 12.8,
+  "speech": 12.373,
+  "pauses": [
+   [
+    2.188,
+    2.293
+   ],
+   [
+    4.063,
+    4.274
+   ],
+   [
+    6.409,
+    6.523
+   ],
+   [
+    8.508,
+    8.979
+   ],
+   [
+    10.861,
+    11.083
+   ],
+   [
+    11.512,
+    11.668
+   ]
+  ],
+  "show": "They fetch the literature from OpenAlex and build a graph in Relate, Neo4j's graph database, running right here in the browser tab. Then they query it in Cypher, write, and check."
+ },
+ {
+  "id": "l04",
+  "file": "voice/takes/l04-a.mp3",
+  "dur": 7.84,
+  "speech": 7.236,
+  "pauses": [
+   [
+    1.045,
+    1.474
+   ],
+   [
+    3.478,
+    3.958
+   ],
+   [
+    6.225,
+    6.342
+   ]
+  ],
+  "show": "Blood viscosity: one of the bridges Swanson published. Unlinked offers it as a hypothesis, not a fact."
+ },
+ {
+  "id": "l05",
+  "file": "voice/takes/l05-a.mp3",
+  "dur": 10.08,
+  "speech": 10.08,
+  "pauses": [
+   [
+    1.072,
+    1.459
+   ],
+   [
+    2.326,
+    2.612
+   ],
+   [
+    3.791,
+    3.982
+   ],
+   [
+    4.794,
+    5.512
+   ],
+   [
+    7.913,
+    8.167
+   ],
+   [
+    9.53,
+    9.794
+   ]
+  ],
+  "show": "Nothing is hidden: every query, the rows it returned, its timing. 25 Cypher queries for this answer, about a third of a cent."
+ },
+ {
+  "id": "l06",
+  "file": "voice/takes/l06-a.mp3",
+  "dur": 4.24,
+  "speech": 3.507,
+  "pauses": [
+   [
+    1.498,
+    1.616
+   ]
+  ],
+  "show": "Ask about three fields, and it looks for what all of them share."
+ },
+ {
+  "id": "l07",
+  "file": "voice/takes/l07-a.mp3",
+  "dur": 13.36,
+  "speech": 12.819,
+  "pauses": [
+   [
+    1.437,
+    1.541
+   ],
+   [
+    3.164,
+    3.365
+   ],
+   [
+    5.628,
+    6.108
+   ],
+   [
+    6.463,
+    6.777
+   ],
+   [
+    7.586,
+    8.052
+   ],
+   [
+    8.385,
+    8.735
+   ],
+   [
+    9.654,
+    10.133
+   ]
+  ],
+  "show": "Then the critic replays every sentence in the graph, and reads it against its own sources. Here: supported. Here: not addressed. A sentence that fails the graph is struck."
+ },
+ {
+  "id": "l08",
+  "file": "voice/takes/l08-a.mp3",
+  "dur": 9.68,
+  "speech": 9.254,
+  "pauses": [
+   [
+    2.469,
+    2.793
+   ],
+   [
+    3.23,
+    3.456
+   ],
+   [
+    4.298,
+    4.846
+   ],
+   [
+    5.967,
+    6.115
+   ],
+   [
+    7.575,
+    7.942
+   ]
+  ],
+  "show": "The examples replay recorded runs, free, with no key. For your own question, add your Anthropic key. It stays in your browser."
+ },
+ {
+  "id": "l09",
+  "file": "voice/takes/l09-a.mp3",
+  "dur": 1.68,
+  "speech": 1.327,
+  "pauses": [],
+  "show": "This one is live."
+ },
+ {
+  "id": "l11",
+  "file": "voice/takes/l11-a.mp3",
+  "dur": 10.08,
+  "speech": 9.633,
+  "pauses": [
+   [
+    2.068,
+    2.619
+   ],
+   [
+    5.046,
+    5.268
+   ]
+  ],
+  "show": "A good answer is not a proof. Frozen at the end of 1985, Unlinked ranks two of Swanson's three bridges 2nd and 10th."
+ },
+ {
+  "id": "l12",
+  "file": "voice/takes/l12-a.mp3",
+  "dur": 11.04,
+  "speech": 10.453,
+  "pauses": [
+   [
+    2.823,
+    3.013
+   ],
+   [
+    4.438,
+    4.614
+   ],
+   [
+    4.639,
+    4.86
+   ],
+   [
+    6.171,
+    6.276
+   ],
+   [
+    8.08,
+    8.624
+   ],
+   [
+    9.527,
+    9.656
+   ]
+  ],
+  "show": "On a whole field frozen in 2014, it beats popularity, 0.946 against 0.886. Where it loses, it says so."
+ },
+ {
+  "id": "l13",
+  "file": "voice/takes/l13-a.mp3",
+  "dur": 7.36,
+  "speech": 7.037,
+  "pauses": [
+   [
+    2.556,
+    2.819
+   ],
+   [
+    4.541,
+    4.703
+   ]
+  ],
+  "show": "The same named queries run in a terminal, and for your AI assistant, through a read-only MCP server."
+ }
+]
