@@ -36,11 +36,26 @@ export async function mountProof(el: HTMLElement): Promise<void> {
   const ord = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
   const ranks = ranked.map((b) => ord(b.rank!));
   const rankText = ranks.length > 1 ? `${ranks.slice(0, -1).join(", ")} and ${ranks[ranks.length - 1]}` : ranks[0] ?? "";
+  // the benchmark sentence, from the results: where Unlinked wins and where a baseline does (ROC AUC, 3 decimals)
+  const v = (id: string) => claims.get(id)?.value;
+  const f3 = (x: number) => x.toFixed(3);
+  const tests = [
+    { o: "main_auc", b: "main_pa_auc", who: "preferential attachment", where: "on the main benchmark" },
+    { o: "era_auc", b: "era_pa_auc", who: "preferential attachment", where: "on Swanson-era literature" },
+    { o: "main_hard_full", b: "main_hard_cosine", who: "vector similarity", where: "on the popularity-matched hard set" },
+    { o: "transfer_as_is", b: "transfer_trained", who: "a model trained on the target literature", where: "on transfer" },
+  ].filter((t) => v(t.o) !== undefined && v(t.b) !== undefined);
+  const won = tests.filter((t) => v(t.o)! > v(t.b)!), lost = tests.filter((t) => v(t.o)! < v(t.b)!);
+  const benchText = [
+    won.length ? `On frozen benchmarks it beats ${won.map((t) => `${t.who} ${t.where} (ROC AUC ${f3(v(t.o)!)} against ${f3(v(t.b)!)})`).join(" and ")}.` : "",
+    ...lost.map((t) => `${t.who[0].toUpperCase()}${t.who.slice(1)} beats it ${t.where} (${f3(v(t.b)!)} against ${f3(v(t.o)!)}).`),
+  ].filter(Boolean).join(" ");
 
   el.innerHTML = `
   <header class="pf-head">
     <h1>How we know it works</h1>
-    <h2>${ranks.length ? `From the ${D.cutoff} literature, it ranks Swanson's ${ranks.length === 1 ? "bridge" : "bridges"} <b>${rankText}</b>.` : `From the ${D.cutoff} literature, none of Swanson's bridges reaches its top 10.`} On a frozen benchmark, it beats the standard baselines, and says where it does not.</h2>
+    <h2>${ranks.length ? `From the ${D.cutoff} literature, it ranks Swanson's ${ranks.length === 1 ? "bridge" : "bridges"} <b>${rankText}</b>.` : `From the ${D.cutoff} literature, none of Swanson's bridges reaches its top 10.`} </h2>
+    <p class="pf-bench">${esc(benchText)}</p>
   </header>
 
     <section class="pf-sec">
@@ -83,7 +98,7 @@ npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz mcp ${esc(D.c
     <ul>
       <li>Graph engine: <a href="https://relatedb.ai">Relate by Neo4j</a> ${esc(RELATE)}, compiled to WebAssembly, in this tab</li>
       <li>Works: <a href="https://openalex.org">OpenAlex</a> (CC0); terms: NLM MeSH</li>
-      <li>3D: <a href="https://threejs.org">three.js</a> (MIT); type: Switzer by the Indian Type Foundry (Fontshare, ITF Free Font License) on the tool and this page; Big Shoulders, Hanken Grotesk, Martian Mono (OFL) on the app and the story</li>
+      <li>3D: <a href="https://threejs.org">three.js</a> (MIT); type: Switzer by the Indian Type Foundry (Fontshare, ITF Free Font License), and the system monospace for code</li>
       <li>Swanson DR, Perspect Biol Med 1986; DiGiacomo, Kremer and Shah, Am J Med 1989</li>
       <li><a href="${REPO}">Source</a>, MIT license; <a href="${REPO}#readme">README</a></li>
     </ul>

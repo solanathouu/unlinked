@@ -22,7 +22,7 @@ export function dumbbell(claims: Claim[], width = typeof matchMedia !== "undefin
   const by = new Map(claims.map((c) => [c.id, c]));
   const rows = PAIRS.filter((p) => by.has(p.ours));
   const narrow = width < 600;
-  const lo = 0.6, hi = 1.0, left = narrow ? 150 : 230, right = width - 20, rowH = 52, top = 30;
+  const lo = 0.6, hi = 1.0, left = narrow ? 200 : 260, right = width - 20, rowH = 62, top = 30;
   const X = (v: number) => left + ((v - lo) / (hi - lo)) * (right - left);
   const H = top + rows.length * rowH + 10;
   const legend = `<p class="dleg"><span class="k-o"></span>Unlinked <span class="k-b"></span>the comparison named on the left <span class="k-h"></span>95% bootstrap interval. ROC AUC, higher is better.</p>`;
@@ -34,7 +34,9 @@ export function dumbbell(claims: Claim[], width = typeof matchMedia !== "undefin
   rows.forEach((r, i) => {
     const y = top + i * rowH + rowH / 2;
     const o = by.get(r.ours)!, b = r.base ? by.get(r.base) : undefined;
-    s += `<text x="0" y="${y - 3}" class="rl">${esc(r.label)}</text>` + (narrow ? "" : `<text x="0" y="${y + 13}" class="rs">${esc(r.sub)}</text>`);
+    // the comparison is named on every screen, and a row where the baseline wins says so in words, not only by colour
+    const lost = !!b && b.value > o.value;
+    s += `<text x="0" y="${y - 3}" class="rl">${esc(r.label)}</text><text x="0" y="${y + 13}" class="rs">${esc(r.sub)}</text>` + (lost ? `<text x="0" y="${y + 27}" class="rw">${esc(r.baseName)} wins here</text>` : "");
     if (b) s += `<line x1="${X(Math.min(o.value, b.value))}" x2="${X(Math.max(o.value, b.value))}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-width="1.5"/>`;
     const dot = (c: Claim, ours: boolean, name: string, dy = 0) => {
       const yy = y + dy;

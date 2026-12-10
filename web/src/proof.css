@@ -5,6 +5,7 @@
 .pf-head h1 { font-weight: 500; font-size: clamp(44px, 6.4vw, 96px); line-height: .98; letter-spacing: -.04em; margin: 0; }
 .pf-head h2 { margin: 22px 0 0; font-weight: 500; font-size: clamp(20px, 2.1vw, 28px); line-height: 1.26; letter-spacing: -.015em; max-width: 34em; }
 .pf-head h2 b { color: var(--signal); font-weight: 500; }
+.pf-bench { margin: 14px 0 0; font-size: 16px; line-height: 1.55; color: var(--ink-2); max-width: 70ch; }
 .pf-sec { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 20px 64px; padding: 34px 0 40px; border-top: 1px solid var(--rule); }
 .pf-sec > header h3 { font-weight: 500; font-size: 26px; letter-spacing: -.02em; line-height: 1.12; margin: 0 0 10px; }
 .pf-sec > header p { color: var(--ink-2); font-size: 15px; line-height: 1.55; margin: 0; max-width: 40ch; }

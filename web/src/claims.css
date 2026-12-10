@@ -3,7 +3,7 @@ svg.dumbbell { width: 100%; height: auto; display: block; }
 .claims .dleg { max-width: none; } .dleg { border-top: 3px solid var(--ink); padding-top: 10px; margin: 0; font-size: 13.5px; color: var(--ink-2); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; max-width: none; }
 .dleg span { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; }
 .dleg .k-o { background: var(--violet); } .dleg .k-b { border: 2px solid var(--ink); background: var(--paper); margin-left: 10px; }
-.dleg .k-h { width: 26px; border-radius: 0; margin-left: 10px; background: radial-gradient(circle, oklch(0.40 0.16 300 / .8) 1.4px, transparent 1.6px) 0 0 / 5px 5px; }
+.dleg .k-h { width: 26px; border-radius: 0; margin-left: 10px; background: radial-gradient(circle, var(--ci-ours, oklch(0.40 0.16 300 / .8)) 1.4px, transparent 1.6px) 0 0 / 5px 5px; }
 svg.dumbbell .tk { font-family: var(--mono); font-stretch: 78%; font-size: 11px; fill: var(--ink-2); }
 svg.dumbbell .rl { font-family: var(--display); font-weight: 800; font-size: 21px; text-transform: uppercase; fill: var(--ink); }
 svg.dumbbell .rs { font-size: 12.5px; fill: var(--ink-2); }
@@ -20,3 +20,5 @@ svg.dumbbell a:hover circle { stroke: var(--pink); stroke-width: 3; }
 .claimlist li.loss b { color: var(--error); }
 @media (max-width: 980px) { .claimlist { grid-template-columns: 1fr; } }
 @media (max-width: 760px) { svg.dumbbell .rl { font-size: 19px; } svg.dumbbell .tk, svg.dumbbell .vo, svg.dumbbell .vb { font-size: 13px; } }
+svg.dumbbell .rw { font-size: 12px; font-weight: 600; fill: var(--error); }
+@media (max-width: 760px) { svg.dumbbell .rs { font-size: 11px; } }
