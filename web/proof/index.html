@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Unlinked: how we know it works</title>
+<meta name="description" content="Swanson's fish oil case replayed from the literature as of 1985, a frozen benchmark against named baselines with 95% intervals, and the commands to run it yourself.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='4' width='14' height='24' rx='7' fill='none' stroke='%231a1d24' stroke-width='3.5'/%3E%3Crect x='14' y='11' width='14' height='9' rx='4.5' fill='none' stroke='%232340ff' stroke-width='3.5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://api.fontshare.com">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=switzer@300,400,500,600&display=swap">
+<link rel="stylesheet" href="/src/word/word.css">
+<link rel="stylesheet" href="/src/word/mascots.css">
+</head>
+<body class="proofpage">
+<header class="bar">
+  <a class="brand" href="../">Unlinked</a>
+  <nav><a class="quiet" href="../">Ask a question</a></nav>
+</header>
+<main class="screen">
+  <section class="proof" id="proof" aria-label="How we know it works"></section>
+</main>
+<script type="module">
+  import { mountProof } from "/src/proof.ts";
+  import { mascot } from "/src/word/mascots.ts";
+  mountProof(document.getElementById("proof")).then(() => {
+    const m = mascot(); m.dataset.state = "critic"; m.classList.add("pf-link");
+    document.querySelector(".pf-head")?.prepend(m);
+  });
+</script>
+</body>
+</html>

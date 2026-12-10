@@ -2,74 +2,95 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Unlinked: ask a question across the scientific literature</title>
-<meta name="description" content="Five agents plan, fetch works from OpenAlex, query a Relate graph in your browser, replay every claim in the graph, and answer with the paths and the Cypher behind each lead.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='13' cy='16' r='9' fill='%23ff48b0'/%3E%3Ccircle cx='19' cy='16' r='9' fill='%237ea8ee' style='mix-blend-mode:multiply'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Hanken+Grotesk:wght@400;500;600;700&family=Martian+Mono:wdth,wght@75..112.5,400..500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/src/tokens.css">
-<link rel="stylesheet" href="/src/ask.css">
-<!-- an example clicked before the page's code has loaded is kept, then run (web/src/ask.ts reads window.__askEarly) -->
-<script>addEventListener("click", function (e) { var b = e.target && e.target.closest && e.target.closest("button[data-q]"); if (!b || window.__askReady) return; window.__askEarly = b.getAttribute("data-q"); var q = document.getElementById("q"); if (q) q.value = window.__askEarly; document.body.classList.add("early"); }, true);</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Unlinked: the word two literatures never said together</title>
+<meta name="description" content="Ask a question across the scientific literature. Five agents build a Relate graph from OpenAlex in your browser, find the concept two fields never said together, replay every sentence in the graph and show the Cypher behind it.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='4' width='14' height='24' rx='7' fill='none' stroke='%231a1d24' stroke-width='3.5'/%3E%3Crect x='14' y='11' width='14' height='9' rx='4.5' fill='none' stroke='%232340ff' stroke-width='3.5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://api.fontshare.com">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=switzer@300,400,500,600&display=swap">
+<link rel="stylesheet" href="/src/word/word.css">
+<link rel="stylesheet" href="/src/word/mascots.css">
+<script>
+  // graph theme, read by the graph module at load: literatures in black and greys, the bridge in the signal blue
+  window.__graphTheme = {
+    bg: 0xf7f8fa, dark: false, soft: true, grid: null,
+    inks: [[0.09, 0.09, 0.11], [0.43, 0.44, 0.47], [0.66, 0.67, 0.70], [0.56, 0.50, 0.43]],
+    path: [0.13, 0.25, 1.0], grey: [0.62, 0.63, 0.66],
+  };
+  // an example clicked before the page's code has loaded is kept, then run (web/src/word/page.ts reads window.__askEarly)
+  addEventListener("click", function (e) { var b = e.target && e.target.closest && e.target.closest("button[data-q]"); if (!b || window.__askReady) return; window.__askEarly = b.getAttribute("data-q"); }, true);
+</script>
+<script type="module" src="/src/word/page.ts"></script>
 </head>
-<body class="ask">
-<header class="top">
-  <a class="wordmark" href="./">Unlinked</a>
-  <form class="askbar" id="askform" role="search">
-    <label class="sr-only" for="q">Question</label>
-    <input id="q" name="q" type="text" autocomplete="off" placeholder="Ask a question across the scientific literature">
-    <button class="go" type="submit">Ask</button>
-  </form>
-  <div class="keywrap">
-    <button class="keybtn" id="keybtn" type="button" aria-expanded="false" aria-controls="keypanel">Your key</button>
-    <div class="keypanel misreg" id="keypanel" hidden>
-      <label for="key">Anthropic API key</label>
-      <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-...">
-      <p>Kept in this browser (localStorage) and sent only to api.anthropic.com, from this tab.</p>
-      <label for="oakey">OpenAlex API key, optional</label>
-      <input id="oakey" type="password" autocomplete="off" spellcheck="false" placeholder="free at openalex.org">
-      <p>Kept in this browser and sent only to api.openalex.org. Without it, OpenAlex allows a few live runs a day per connection; with it, the sample grows from 1,000 to 4,000 works per literature. The examples need no key at all.</p>
-      <div class="acts"><button class="btn small" id="keysave" type="button">Use these keys</button><button class="linkish" id="keyforget" type="button">Forget my keys</button></div>
-    </div>
-  </div>
-  <p class="mode" id="mode" role="status"></p>
+<body data-phase="ask">
+<header class="bar">
+  <a class="brand" href="./">Unlinked</a>
+  <nav>
+    <a class="quiet" href="proof/">How we know it works</a>
+    <button type="button" class="quiet" id="keybtn">Your key</button>
+  </nav>
 </header>
 
-<main class="main">
-  <aside class="agents" id="agents" aria-label="Agents"></aside>
+<main id="main">
+  <section id="ask" class="screen">
+    <form id="form" autocomplete="off">
+      <label class="sr" for="q">Your question</label>
+      <textarea id="q" rows="1" spellcheck="false" placeholder="What have two literatures never said together?"></textarea>
+      <div class="go">
+        <span class="hint">Type your question above, or pick an example</span>
+        <button type="submit" class="ask" aria-label="Ask">Ask</button>
+      </div>
+    </form>
+    <p id="msg" class="msg" hidden></p>
+    <ol id="examples" class="examples"></ol>
+      </section>
 
-  <section class="stage" id="stage" aria-label="Literature graph">
-    <div class="viz">
-    <canvas id="c" aria-hidden="true"></canvas>
-    <div class="ov" id="ov" aria-hidden="true"></div>
+  <section id="work" class="screen" hidden>
+    <p class="wq" id="wq"></p>
+    <div class="crew">
+      <ol class="glyphs" id="glyphs"></ol>
+      <p class="now" id="now"><b></b><span></span></p>
+    </div>
+    <p class="tally" id="tally"></p>
+    <div class="slot" id="slot-work"></div>
+  </section>
 
-    <div class="empty" id="empty">
-      <p class="boot" id="boot" role="status"></p>
-      <img src="img/r-scene.webp" alt="Illustration: small printers stretch threads between a pink cloud of dots and a blue one." width="1600" height="1063">
-      <div class="pitch">
-        <h1>Ask a question across the scientific literature</h1>
-        <p>Unlinked finds hidden connections between scientific fields that never cite each other.</p>
-        <div class="examples" id="examples"><span>Try</span></div>
+  <section id="answer" class="screen" hidden>
+    <p class="aq" id="aq"></p>
+    <div class="wordbox" id="wordbox"><h1 class="word" id="word"></h1></div>
+    <div class="rays" id="rays" hidden></div>
+    <div class="spread">
+      <p class="line" id="line"></p>
+      <ol class="proof" id="proof"></ol>
+      <nav class="others" id="others" aria-label="Bridges"></nav>
+      <figure class="fig">
+        <div class="slot" id="slot-fig"></div>
+        <figcaption id="cap"></figcaption>
+      </figure>
+      <div class="acts">
+        <button type="button" class="more" id="morebtn" aria-expanded="false" aria-controls="sheet">Show more</button>
+        <button type="button" class="quiet" id="again">Ask another question</button>
       </div>
     </div>
-
-    <div class="legend" id="legend" hidden></div>
-    <div class="tag" id="tag" hidden></div>
-    </div>
-
-    <section class="log" id="log" aria-label="Cypher queries run on Relate" hidden>
-      <h2>Cypher on Relate <span id="logcount"></span></h2>
-      <ol id="loglist"></ol>
-    </section>
-
-    <section class="answer" id="answer" aria-label="Answer" aria-live="polite" hidden></section>
+    <div class="sheet" id="sheet" hidden></div>
   </section>
-</main>
-<section class="proof" id="proof" aria-label="The proof"></section>
 
-<script type="module" src="/src/ask.ts"></script>
-<script type="module">import { mountProof } from "/src/proof.ts"; mountProof(document.getElementById("proof"));</script>
+  <div class="stage" id="stage"><canvas id="c"></canvas><div class="ov" id="ov"></div></div>
+</main>
+
+<dialog id="keydlg" class="keydlg">
+  <form method="dialog" id="keyform">
+    <p class="mode" id="mode"></p>
+    <label>Anthropic API key<input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-..."></label>
+    <p class="fine">Kept in this browser (localStorage) and sent only to api.anthropic.com, from this tab.</p>
+    <label>OpenAlex API key, optional<input id="oakey" type="password" autocomplete="off" spellcheck="false" placeholder="free at openalex.org"></label>
+    <p class="fine">Kept in this browser and sent only to api.openalex.org. Without it, OpenAlex allows a few live runs a day per connection; with it, the sample grows from 1,000 to 4,000 works per literature. The examples need no key at all.</p>
+    <div class="row">
+      <button type="submit" value="save" class="ask">Save</button>
+      <button type="submit" value="forget" class="quiet">Forget my keys</button>
+      <button type="submit" value="close" class="quiet">Close</button>
+    </div>
+  </form>
+</dialog>
 </body>
 </html>

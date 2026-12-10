@@ -1,5 +1,5 @@
 // Vite config for the site (root = web/, served under /unlinked/ on GitHub Pages).
-// Pages: the agents demo and the proof (index.html), the Swanson scroll story (story/index.html), the app
+// Pages: the agents demo (index.html), the proof of the method (proof/index.html), the Swanson scroll story (story/index.html), the app
 // (app/index.html), and ask/index.html, which redirects to the home page (old links).
 // The "unlinked-data" plugin publishes, with the site:
 //   snapshots/<case>/*       data/snapshots/<case>/ (manifest, nodes, rels, rankings, replay; no embeddings)
@@ -180,9 +180,9 @@ function unlinkedData(): Plugin {
     },
     // the recorded examples printed into the home page, so the first screen never waits for traces.json
     transformIndexHtml(html, ctx) {
-      if (!/(^|\/)index\.html$/.test(ctx.path) || ctx.path.includes("/app/") || ctx.path.includes("/story/") || ctx.path.includes("/ask/")) return html;
+      if (!/(^|\/)index\.html$/.test(ctx.path) || ctx.path.includes("/app/") || ctx.path.includes("/story/") || ctx.path.includes("/ask/") || ctx.path.includes("/proof/") || ctx.path.includes("/proto/")) return html;
       const list = tracesIndex().sort((a, b) => exampleRank(a.slug) - exampleRank(b.slug));
-      return html.replace(`<div class="examples" id="examples"><span>Try</span></div>`, `<div class="examples" id="examples"><span>Try</span>${list.map((x) => exampleHtml(x.slug, x.question)).join("")}</div>`);
+      return html.replace(`<ol id="examples" class="examples"></ol>`, `<ol id="examples" class="examples">${list.map((x) => exampleHtml(x.slug, x.question)).join("")}</ol>`);
     },
     configureServer(server) {
       const base = server.config.base;
@@ -248,7 +248,7 @@ export default defineConfig({
     target: "es2022",
     outDir: "dist",
     emptyOutDir: true,
-    rollupOptions: { input: { home: join(web, "index.html"), app: join(web, "app", "index.html"), story: join(web, "story", "index.html"), ask: join(web, "ask", "index.html") } },
+    rollupOptions: { input: { home: join(web, "index.html"), proof: join(web, "proof", "index.html"), app: join(web, "app", "index.html"), story: join(web, "story", "index.html"), ask: join(web, "ask", "index.html") } },
   },
   plugins: [unlinkedData()],
 });

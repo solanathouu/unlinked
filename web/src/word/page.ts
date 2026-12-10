@@ -1,0 +1,450 @@
+// The tool page, "The word": the five agents converge on one word, the bridge two literatures never said together.
+// One subject per screen: the question as the title, then Link and the agent at work over the graph, then the word,
+// huge, with its proof, small and exact. Everything else waits behind "Show more"; the proof of the method has its
+// own page (proof/). Struck sentences and the critic's meaning verdicts never fold.
+import { mascot } from "./mascots.ts";
+import { exampleHtml } from "../examples.ts";
+import { createEngine, AGENTS, MEANING_LABEL, CAPTURE_T, FIXTURE, esc, fmt, type Lead, type RunState } from "./engine.ts";
+import type { AgentName, LeadPath } from "../agent/events.ts";
+
+declare global {
+  interface Window {
+    __proto: { run(match: string): void; answered(): boolean; lead(i: number): void; more(open: boolean): void };
+  }
+}
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const BASE = import.meta.env.BASE_URL;
+const OUT = "cubic-bezier(.16, 1, .3, 1)";
+const capture = CAPTURE_T !== null;
+if (capture) document.body.classList.add("cap");
+
+type Phase = "ask" | "work" | "answer";
+let phase: Phase = "ask";
+let sel = 0;
+let moreOpen = false;
+let answerShown = false;
+
+// ---------------------------------------------------------------------------------------------------------
+// The five glyphs: two circles (the planner splits the question in two), a stack (the works fetched), a junction
+// (the analyst's paths meet), a line (the writer), a check (the critic).
+const GLYPH: Record<AgentName, string> = {
+  planner: `<circle cx="12" cy="16" r="7"/><circle cx="20" cy="16" r="7"/>`,
+  researcher: `<rect x="6" y="13" width="16" height="12" rx="1.5"/><path d="M10 9h16v12"/>`,
+  analyst: `<path d="M6 8l10 8-10 8M16 16h10"/><circle cx="16" cy="16" r="2.4" class="fill"/>`,
+  writer: `<path d="M6 16h20"/>`,
+  critic: `<path d="M7 16.5l6 6L25 10"/>`,
+};
+const glyph = (id: AgentName) => `<svg viewBox="0 0 32 32" aria-hidden="true">${GLYPH[id]}</svg>`;
+
+const glyphs = $("glyphs");
+glyphs.innerHTML = AGENTS.map((a) => `<li data-a="${a.id}" title="${esc(a.name)}: ${esc(a.role)}">${glyph(a.id)}<span class="sr">${esc(a.name)}</span></li>`).join("");
+
+// Link (mascots.ts) works beside the agent's line, then climbs onto the bridge word when it is found.
+const link = mascot();
+link.classList.add("crewm");
+$("now").before(link);
+glyphs.hidden = true; // the five glyphs stay for the agents' list in "Show more"
+const perch = document.createElement("div");
+perch.className = "perch";
+perch.hidden = true;
+const hooked = mascot();
+hooked.dataset.state = "found";
+perch.append(hooked);
+$("answer").append(perch);
+/** Link stands on the x-height of the word's last letters (the line box's bottom is about 0.24 em under the baseline). */
+function placePerch() {
+  const w = $("word"), host = $("answer");
+  const r = document.createRange(); r.selectNodeContents(w);
+  const rects = r.getClientRects(), last = rects[rects.length - 1];
+  if (!last || w.classList.contains("struck")) { perch.hidden = true; return; }
+  perch.hidden = false;
+  const h = host.getBoundingClientRect(), ph = perch.offsetHeight, pw = perch.offsetWidth;
+  const size = parseFloat(getComputedStyle(w).fontSize);
+  perch.style.left = `${Math.max(0, Math.min(last.right - h.left - pw * 0.55, host.clientWidth - pw))}px`;
+  perch.style.top = `${last.bottom - h.top - size * 0.68 - ph}px`;
+}
+/** Link hops again at every bridge. */
+function hop() {
+  if (capture) return;
+  hooked.dataset.state = "idle"; void hooked.offsetWidth; hooked.dataset.state = "found";
+}
+/** Numbers in the tally count up instead of jumping. */
+const shown = new Map<string, number>();
+function countUp(root: HTMLElement) {
+  if (capture) return;
+  for (const el of root.querySelectorAll<HTMLElement>("[data-n]")) {
+    const k = el.dataset.k!, to = Number(el.dataset.n), from = shown.get(k) ?? 0;
+    shown.set(k, to);
+    if (from === to) continue;
+    const t0 = performance.now();
+    const step = (t: number) => { const p = Math.min(1, (t - t0) / 700), e = 1 - Math.pow(1 - p, 3); el.textContent = fmt(Math.round(from + (to - from) * e)); if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Engine
+const engine = createEngine({ canvas: $<HTMLCanvasElement>("c"), overlay: $("ov"), onEvent });
+engine.view.setInsets(0, 0, 0);
+
+function onEvent(e: { type: string }, s: RunState) {
+  if (e.type === "reset") { shown.clear(); perch.hidden = true; }
+  if (e.type === "reset") { sel = 0; answerShown = false; setMore(false); $("sheet").innerHTML = ""; setPhase("work"); }
+  if (e.type === "ended") {
+    if (s.answer) { setPhase("answer"); }
+    else if (s.message?.kind === "guide") { setPhase("ask"); }
+  }
+  if (phase === "work") renderWork(s);
+  if (phase === "answer" && !answerShown) showAnswer(s);
+}
+
+function setPhase(p: Phase) {
+  if (p === phase) return;
+  const from = phase;
+  phase = p;
+  document.body.dataset.phase = p;
+  $("ask").hidden = p !== "ask";
+  $("work").hidden = p !== "work";
+  $("answer").hidden = p !== "answer";
+  if (p === "ask") { renderMsg(); scrollTo(0, 0); }
+  place(from === "work" && p === "answer");
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// The stage (canvas + labels) is one element that moves between two slots: the main frame while the agents
+// work, the figure beside the answer. Moving it (not the canvas inside) keeps the WebGL view sharp.
+const stage = $("stage"), main = $("main");
+let glideTimer = 0;
+function place(glide = false) {
+  const slot = phase === "work" ? $("slot-work") : phase === "answer" ? $("slot-fig") : null;
+  stage.classList.toggle("off", !slot);
+  if (!slot) return;
+  const r = slot.getBoundingClientRect(), m = main.getBoundingClientRect();
+  if (glide && !capture) {
+    stage.classList.add("glide");
+    clearTimeout(glideTimer);
+    glideTimer = window.setTimeout(() => stage.classList.remove("glide"), 1100);
+  }
+  Object.assign(stage.style, { left: `${r.left - m.left}px`, top: `${r.top - m.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+  // the camera frames for the canvas's shape: tell the view now, not on the next resize callback
+  engine.view.resize();
+}
+const ro = new ResizeObserver(() => { place(); if (phase === "answer") { fitWord(); drawRays(); placePerch(); } });
+for (const el of [main, $("slot-work"), $("slot-fig")]) ro.observe(el);
+
+// ---------------------------------------------------------------------------------------------------------
+// Ask
+const q = $<HTMLTextAreaElement>("q");
+function grow() { q.style.height = "auto"; q.style.height = `${q.scrollHeight}px`; }
+q.addEventListener("input", grow);
+q.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); $<HTMLFormElement>("form").requestSubmit(); } });
+$<HTMLFormElement>("form").addEventListener("submit", (ev) => { ev.preventDefault(); const v = q.value.trim(); if (v) run(v); else q.focus(); });
+requestAnimationFrame(grow);
+document.fonts.ready.then(grow);
+
+function run(question: string) {
+  q.value = question; grow();
+  engine.state.message = null;
+  void engine.ask(question);
+}
+
+void engine.examples().then((list) => {
+  $("examples").innerHTML = list.map((x) => exampleHtml(x.slug, x.question)).join("");
+});
+$("examples").addEventListener("click", (ev) => {
+  const b = (ev.target as HTMLElement).closest<HTMLButtonElement>("button[data-q]");
+  if (b?.dataset.q) run(b.dataset.q);
+});
+
+function renderMsg() {
+  const m = engine.state.message, el = $("msg");
+  el.hidden = !m;
+  el.textContent = m?.text ?? "";
+  el.classList.toggle("err", m?.kind === "error");
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Work: the question, the five glyphs, one line for the agent at work, the graph.
+function renderWork(s: RunState) {
+  $("wq").textContent = s.question;
+  for (const li of glyphs.children as HTMLCollectionOf<HTMLElement>) li.dataset.s = s.agents[li.dataset.a as AgentName].state;
+  link.dataset.state = s.current ?? "idle";
+  const cur = s.current ? AGENTS.find((a) => a.id === s.current) : null;
+  const now = $("now");
+  if (s.message?.kind === "error") {
+    now.classList.add("err");
+    now.innerHTML = `<b>Stopped</b><span>${esc(s.message.text)}</span>`;
+  } else if (cur) {
+    now.classList.remove("err");
+    const t = s.agents[cur.id].text || cur.role;
+    now.innerHTML = `<b>${esc(cur.name)}</b><span>${esc(t)}</span>`;
+  } else {
+    now.classList.remove("err");
+    now.innerHTML = `<b>Starting</b><span>${s.replaying ? "Replaying the recorded run" : "Loading the agents"}</span>`;
+  }
+  const num = (k: string, n: number) => `<span data-k="${k}" data-n="${n}">${fmt(capture ? n : shown.get(k) ?? 0)}</span>`;
+  const bits = [
+    FIXTURE ? `<span class="src">Development fixture, not real data</span>` : s.replaying ? `<span class="src">Recorded run, replayed in this tab${s.model ? ` (${esc(s.model)})` : ""}</span>` : s.model ? `<span class="src">Live run, ${esc(s.model)}</span>` : "",
+    s.lits.length && `${s.lits.length} literatures`,
+    s.works && `${num("w", s.works)} works`,
+    s.store && `${num("t", s.store.terms)} concepts`,
+    s.queries.length && `${num("q", s.queries.length)} ${s.queries.length === 1 ? "query" : "queries"}`,
+    s.claims.length && `${s.claims.filter((c) => c.status === "verified").length} of ${s.claims.length} sentences replayed`,
+    s.year && `up to ${s.year}`,
+  ].filter(Boolean);
+  $("tally").innerHTML = bits.map((b) => `<span>${b}</span>`).join("") + (s.message?.kind === "error" ? `<button type="button" class="quiet" data-back>Ask another question</button>` : "");
+  countUp($("tally"));
+}
+$("tally").addEventListener("click", (ev) => { if ((ev.target as HTMLElement).closest("[data-back]")) setPhase("ask"); });
+
+// ---------------------------------------------------------------------------------------------------------
+// Answer
+const leads = () => engine.state.answer?.leads ?? [];
+const lead = () => leads()[sel] as Lead | undefined;
+const NUM = ["zero", "one", "two", "three", "four", "five", "six"];
+const works = (n: number) => `${fmt(n)} ${n === 1 ? "work" : "works"}`;
+
+function showAnswer(s: RunState) {
+  answerShown = true;
+  const from = FIXTURE ? "Development fixture, not real data" : s.replaying ? `Recorded run, replayed in this tab${s.model ? ` (${s.model})` : ""}` : `Live run${s.model ? `, ${s.model}` : ""}`;
+  $("aq").innerHTML = `${esc(s.question)} <span class="src">${esc(from)}</span>`;
+  const cap = [s.works && works(s.works), s.lits.length && `${s.lits.length} literatures`, s.year && `up to ${s.year}`].filter(Boolean).join(", ");
+  const src = FIXTURE ? "Development fixture, not real data. " : s.replaying ? `Recorded run, replayed in this tab${s.model ? ` (${s.model})` : ""}. ` : s.model ? `Live run, ${s.model}. ` : "";
+  $("cap").textContent = `${src}${cap}.${engine.view.kind === "webgl" ? " Drag to turn the graph; click a bridge to read it." : ""}`;
+  select(0, true);
+  if (!capture) for (const el of document.querySelectorAll<HTMLElement>(".spread > :not(.fig), .aq")) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: 350, easing: OUT, fill: "backwards" });
+}
+
+function select(i: number, first = false) {
+  const ls = leads();
+  if (!ls.length) { renderEmpty(); return; }
+  sel = ((i % ls.length) + ls.length) % ls.length;
+  const L = ls[sel];
+  const word = $("word");
+  word.textContent = L.bridge;
+  word.classList.toggle("struck", L.status === "struck");
+  fitWord();
+  if (!capture) $("wordbox").animate([{ clipPath: "inset(-10% 100% -20% 0)" }, { clipPath: "inset(-10% 0 -20% 0)" }], { duration: 900, easing: OUT });
+  renderLine(L);
+  renderProof(L);
+  renderOthers();
+  renderRays(L);
+  requestAnimationFrame(() => { placePerch(); hop(); });
+  // the first time, the camera flies to the bridge once the graph has receded into its figure
+  if (first && !capture) window.setTimeout(() => { if (sel === 0 && phase === "answer") engine.focus(L.pathId || null); }, 1000);
+  else engine.focus(L.pathId || null);
+  if (moreOpen) renderSheet();
+  if (!first) place();
+}
+
+function renderEmpty() {
+  const s = engine.state;
+  $("word").textContent = "No bridge";
+  $("word").classList.add("struck");
+  fitWord();
+  $("line").textContent = s.answer?.notice ?? s.message?.text ?? "The agents found no concept that both literatures meet.";
+  $("proof").innerHTML = "";
+  $("others").innerHTML = "";
+  $("rays").hidden = true;
+}
+
+/** Biggest size at which the word fits its box without cutting: one line, or two if one line would be small. */
+function fitWord() {
+  const w = $("word"), box = $("wordbox");
+  if (!w.textContent || box.clientWidth === 0) return;
+  const phone = innerWidth < 700;
+  const max = phone ? Math.min(112, innerWidth * 0.28) : Math.min(232, innerHeight * 0.24);
+  const fit = (lines: number) => {
+    for (let size = max; size > 14; size *= 0.96) {
+      w.style.fontSize = `${size}px`;
+      if (w.scrollWidth <= w.clientWidth + 1 && w.offsetHeight <= size * (0.95 * lines + 0.06) + 4) return size;
+    }
+    return 14;
+  };
+  const one = fit(1);
+  if (one >= max * 0.62) { w.style.fontSize = `${one}px`; return; }
+  const two = fit(2);
+  w.style.fontSize = `${Math.max(one, two)}px`;
+}
+
+/** The answer in one line or two, from the graph's counts. */
+function renderLine(L: Lead) {
+  const s = engine.state, p = L.paths[0];
+  const year = s.year ? `, up to ${s.year}` : "";
+  if (!p) { $("line").textContent = ""; return; }
+  if (L.status === "struck") { $("line").innerHTML = `The critic struck this bridge: its sentences do not hold in the graph.`; return; }
+  if (L.concordance && p.spokes) {
+    const k = p.spokes.length;
+    $("line").innerHTML = `${esc(L.bridge)} is a concept all ${NUM[k] ?? k} literatures meet${year}.`;
+    return;
+  }
+  const gap = s.gaps.find((g) => (g.from === p.from && g.to === p.to) || (g.from === p.to && g.to === p.from));
+  const a = esc(p.a.name), c = esc(p.c.name), b = esc(L.bridge);
+  const first = !gap ? "" : gap.n === 0 ? `No work in this sample names both ${a} and ${c}${year}. ` : `${works(gap.n)} in this sample name both ${a} and ${c}${year}. `;
+  $("line").innerHTML = `${first}<span class="b">${b}</span> meets both.`;
+}
+
+/** The writer's sentences for this bridge, each with the critic's two readings: replayed in the graph or struck
+ *  (with its reasons), and the meaning verdict. These never fold. */
+function renderProof(L: Lead) {
+  $("proof").innerHTML = L.sentences.map((sn) => {
+    const mark = sn.status === "verified"
+      ? `<span class="rp">Replayed in the graph</span>`
+      : `<span class="rp no">Struck: ${esc(sn.reasons.join("; ") || "it does not hold in the graph")}</span>`;
+    const mean = sn.meaning ? `<span class="mn v-${sn.meaning.verdict}">${esc(MEANING_LABEL[sn.meaning.verdict])}</span>` : "";
+    return `<li class="${sn.status}"><p class="st">${esc(sn.text)}</p><p class="vd">${mark}${mean}</p></li>`;
+  }).join("");
+}
+
+function renderOthers() {
+  const ls = leads();
+  if (ls.length < 2) { $("others").innerHTML = ""; return; }
+  $("others").innerHTML = `<button type="button" class="nav" data-step="-1" aria-label="Previous bridge">←</button>`
+    + `<span class="count">${sel + 1} of ${ls.length}</span>`
+    + `<button type="button" class="nav" data-step="1" aria-label="Next bridge">→</button>`
+    + `<ul>${ls.map((l, i) => `<li><button type="button" data-i="${i}" class="${i === sel ? "on" : ""} ${l.status}" ${i === sel ? `aria-current="true"` : ""}>${esc(l.bridge)}${l.concordance ? `<small>${l.paths[0]?.spokes?.length ?? 3} literatures</small>` : ""}</button></li>`).join("")}</ul>`;
+}
+$("others").addEventListener("click", (ev) => {
+  const b = (ev.target as HTMLElement).closest<HTMLButtonElement>("button");
+  if (!b) return;
+  if (b.dataset.step) select(sel + Number(b.dataset.step));
+  else if (b.dataset.i && Number(b.dataset.i) !== sel) select(Number(b.dataset.i));
+});
+$("others").addEventListener("pointerover", (ev) => {
+  const b = (ev.target as HTMLElement).closest<HTMLButtonElement>("button[data-i]");
+  engine.hover(b ? leads()[Number(b.dataset.i)]?.pathId ?? null : null);
+});
+$("others").addEventListener("pointerleave", () => engine.hover(null));
+addEventListener("keydown", (ev) => {
+  if (phase !== "answer" || (ev.target as HTMLElement).closest("input, textarea, dialog")) return;
+  if (ev.key === "ArrowRight") select(sel + 1);
+  if (ev.key === "ArrowLeft") select(sel - 1);
+});
+
+// a bridge label in the graph is a handle on its lead
+const leadOf = (pathId: string) => leads().findIndex((l) => l.paths.some((p) => p.pathId === pathId));
+$("ov").addEventListener("pick", (ev) => { const i = leadOf((ev as CustomEvent<string>).detail); if (phase === "answer" && i >= 0 && i !== sel) select(i); });
+$("ov").addEventListener("hoverpath", (ev) => { const id = (ev as CustomEvent<string | null>).detail; engine.hover(id && leadOf(id) >= 0 ? id : null); });
+
+// ---------------------------------------------------------------------------------------------------------
+// Concordance: the word with its literatures as typographic rays, one line from the word to each.
+function renderRays(L: Lead) {
+  const p = L.paths[0], el = $("rays");
+  // a pair gets the same rays as a concordance: the word, then one line to each literature it meets
+  const sp = L.concordance ? p?.spokes : p ? [{ lit: p.from, term: p.a, n: p.n_ab, first_year: 0 }, { lit: p.to, term: p.c, n: p.n_bc, first_year: 0 }] : undefined;
+  el.hidden = !sp?.length;
+  if (!sp?.length) { el.innerHTML = ""; return; }
+  el.style.setProperty("--n", String(sp.length));
+  el.innerHTML = `<svg aria-hidden="true"></svg>` + sp.map((k) => `<p class="spoke"><b class="ink${k.lit}">${esc(engine.litName(k.lit))}</b><span>${esc(k.term.name)}: ${works(k.n)}${k.first_year ? `, first in ${k.first_year}` : ""}</span></p>`).join("");
+  drawRays();
+}
+function drawRays() {
+  const el = $("rays");
+  if (el.hidden) return;
+  const svg = el.querySelector("svg")!, word = $("word");
+  const er = el.getBoundingClientRect(), wr = word.getBoundingClientRect();
+  // the rays leave from under the word, a third of the way in, and end at the top of each literature;
+  // on a phone the literatures stack, and the rays leave from the left edge to the side of each name
+  const stacked = innerWidth <= 760;
+  const ox = stacked ? 6 : Math.min(wr.width * 0.33, er.width * 0.3), oy = 0;
+  const ends = [...el.querySelectorAll<HTMLElement>(".spoke")].map((p) => {
+    const r = p.getBoundingClientRect(), b = p.querySelector("b")!.getBoundingClientRect();
+    return stacked ? [r.left - er.left - 10, b.top - er.top + b.height / 2] : [r.left - er.left + 1, r.top - er.top - 6];
+  });
+  svg.setAttribute("viewBox", `0 0 ${er.width} ${er.height}`);
+  svg.innerHTML = `<circle cx="${ox}" cy="${oy + 2}" r="3"/>` + ends.map(([x, y], i) => `<path pathLength="1" style="--d:${i * 120}ms" d="M${ox} ${oy + 2}L${x} ${y}"/>`).join("");
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Show more: the dense, exact sheet.
+const morebtn = $("morebtn");
+function setMore(open: boolean) {
+  moreOpen = open;
+  morebtn.setAttribute("aria-expanded", String(open));
+  morebtn.textContent = open ? "Show less" : "Show more";
+  $("sheet").hidden = !open;
+  if (open && engine.state.answer) renderSheet();
+}
+morebtn.addEventListener("click", () => { setMore(!moreOpen); if (moreOpen && !capture) $("sheet").animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 700, easing: OUT }); });
+$("again").addEventListener("click", () => { setPhase("ask"); q.focus(); q.select(); });
+
+const meaningOf = (m: { verdict: keyof typeof MEANING_LABEL; reason: string } | undefined) => m ? `<p class="mr"><span class="mn v-${m.verdict}">${esc(MEANING_LABEL[m.verdict])}</span> ${esc(m.reason)}</p>` : "";
+const pathLine = (p: LeadPath) => p.spokes?.length
+  ? `${esc(p.pathId)}: ${p.spokes.map((k) => `${esc(k.term.name)} ${fmt(k.n)}`).join(", ")}`
+  : `${esc(p.pathId)}: ${esc(p.a.name)} ${fmt(p.n_ab)}, ${esc(p.c.name)} ${fmt(p.n_bc)}`;
+
+function renderSheet() {
+  const s = engine.state, A = s.answer;
+  if (!A) return;
+  const agents = AGENTS.map((a) => `<li class="ag" data-s="${s.agents[a.id].state}">${glyph(a.id)}<p><b>${esc(a.name)}</b> <span class="role">${esc(a.role)}</span><br>${esc(s.agents[a.id].text)}</p></li>`).join("");
+  const byLead = A.leads.map((l, i) => `<li class="ld${i === sel ? " on" : ""}">
+      <h3><span class="b">${esc(l.bridge)}</span> <small>${l.paths.map(pathLine).join("; ")}</small></h3>
+      <p class="sum">${l.sentences.length - l.struck} of ${l.sentences.length} replayed${l.struck ? `, ${l.struck} struck` : ""}${l.meaning ? `; meaning: ${esc(l.meaning)}` : ""}</p>
+      <ol>${l.sentences.map((sn) => `<li class="${sn.status}"><p>${esc(sn.text)}</p>
+        <p class="mr">${sn.status === "verified" ? `<span class="rp">Replayed</span>` : `<span class="rp no">Struck</span> ${esc(sn.reasons.join("; "))}`} <span class="pid">${esc(sn.pathIds.join(", "))}</span></p>${meaningOf(sn.meaning)}</li>`).join("")}</ol>
+      <button type="button" class="quiet cy" data-cy="${i}">Show the Cypher</button><pre class="code" hidden></pre></li>`).join("");
+  const queries = s.queries.map((x) => `<details><summary><code>${esc(x.name)}</code><span>${esc(x.agent)}</span><span class="n">${x.rows === undefined ? "" : fmt(x.rows)}</span><span class="n">${x.ms === undefined ? "" : `${fmt(Math.round(x.ms))} ms`}</span></summary><pre class="code">${esc(x.cypher)}</pre><p class="params">${esc(JSON.stringify(x.params))}</p></details>`).join("");
+  const ranked = A.ranked.map((r) => `<div class="rk"><code>${esc(r.name)}</code><ol>${r.rows.map((x) => `<li class="${x.picked ? "picked" : ""}">${esc(x.name)}${x.picked ? " <small>picked</small>" : ""}${x.swanson ? " <small>Swanson published it</small>" : ""}</li>`).join("")}</ol>${r.anyPicked ? "" : `<p class="note">The analyst picked none of these five.</p>`}</div>`).join("");
+  const run: [string, string][] = [
+    ["Run", s.replaying ? "Recorded, replayed in this tab" : "Live, in this tab"],
+    ["Model", s.model ?? "None"],
+    ["Literatures", s.lits.map((l) => l.label).join(", ")],
+    ["Works fetched", s.litWorks.map((n, i) => `${engine.litName(i)} ${fmt(n)}`).join(", ")],
+    ...(s.store ? [["Graph", `${fmt(s.store.works)} works, ${fmt(s.store.terms)} concepts, ${fmt(s.store.co_occurs)} co-occurrence edges`] as [string, string]] : []),
+    ["Cypher queries", fmt(s.queries.length)],
+    ["Sentences", `${A.ok} of ${A.total} replayed${A.meaning ? `; meaning: ${A.meaning}` : ""}`],
+    ["Cost", `$${A.costUsd.toFixed(4)}`],
+    ...(A.notice ? [["Notice", A.notice] as [string, string]] : []),
+  ];
+  $("sheet").innerHTML = `
+    <section class="s-leads"><h2>Every sentence, as the critic read it</h2><ol class="lds">${byLead}</ol></section>
+    <section class="s-agents"><h2>The five agents</h2><ol class="ags">${agents}</ol>
+      ${s.rationale ? `<p class="why">${esc(s.rationale)}</p>` : ""}</section>
+    <section class="s-ranked"><h2>What the queries ranked first</h2>${ranked || `<p class="note">No ranking in this run.</p>`}</section>
+    <section class="s-queries"><h2>Cypher run on the graph</h2><div class="qs"><p class="qh"><span>Query</span><span>Agent</span><span class="n">Rows</span><span class="n">Time</span></p>${queries}</div></section>
+    <section class="s-run"><h2>This run</h2><dl>${run.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl></section>
+    <p class="foot"><a class="quiet" href="${BASE}proof/">How we know it works</a></p>`;
+}
+$("sheet").addEventListener("click", (ev) => {
+  const b = (ev.target as HTMLElement).closest<HTMLButtonElement>("button[data-cy]");
+  const L = b && leads()[Number(b.dataset.cy)];
+  if (!b || !L) return;
+  const pre = b.nextElementSibling as HTMLElement;
+  if (!pre.hidden) { pre.hidden = true; b.textContent = "Show the Cypher"; return; }
+  b.textContent = "Loading the Cypher";
+  engine.pathCypher(L).then((t) => { pre.textContent = t; }, (err) => { pre.textContent = `Could not load the query: ${err instanceof Error ? err.message : String(err)}`; })
+    .finally(() => { pre.hidden = false; b.textContent = "Hide the Cypher"; });
+});
+
+// ---------------------------------------------------------------------------------------------------------
+// Your key: small, out of the way.
+const dlg = $<HTMLDialogElement>("keydlg");
+function keyLabel() { $("keybtn").textContent = engine.key.get() ? "Key set" : "Your key"; $("mode").textContent = engine.key.mode(); }
+keyLabel();
+$("keybtn").addEventListener("click", () => { keyLabel(); dlg.showModal(); });
+dlg.addEventListener("close", () => {
+  const k = $<HTMLInputElement>("key"), oa = $<HTMLInputElement>("oakey");
+  if (dlg.returnValue === "save") engine.key.set(k.value, oa.value);
+  if (dlg.returnValue === "forget") engine.key.forget();
+  k.value = ""; oa.value = "";
+  keyLabel();
+});
+
+document.fonts.ready.then(() => { place(); if (phase === "answer") { fitWord(); drawRays(); } });
+
+// An example clicked before this module ran (index.html keeps it), or a question kept across a reload after a redeploy
+const w0 = window as unknown as { __askReady?: boolean; __askEarly?: string };
+w0.__askReady = true;
+const first = engine.pending ?? w0.__askEarly ?? null;
+if (first !== null && !capture) run(first);
+else if (FIXTURE && !capture) run("");
+
+// ---------------------------------------------------------------------------------------------------------
+// Recording hook
+window.__proto = {
+  run(match: string) { void engine.examples().then((l) => { const r = l.find((x) => x.question.toLowerCase().includes(match.toLowerCase())); if (r) run(r.question); }); },
+  answered: () => phase === "answer" && answerShown,
+  lead(i: number) { if (phase === "answer") select(i); },
+  more(open: boolean) { if (phase === "answer") setMore(open); },
+};
