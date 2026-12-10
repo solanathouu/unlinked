@@ -33,3 +33,10 @@ Claude: about 0.003 USD per run, 24 runs, under 0.10 USD. OpenAlex: the keys of 
 ## Run log
 
 - 2026-12-09, about 17:00 Paris: first attempt stopped by OpenAlex, both keys of `.env` at their daily budget (`OpenAlex HTTP 429 (daily_budget)`): 1 of 12 Swanson runs and 0 of 12 stress questions completed. The failure is the data source's quota, not the method, so the attempt is void as a whole (its partial output was not kept) and the whole protocol runs again, unchanged, after the budgets reset (midnight UTC). Nothing in this protocol was changed after that attempt.
+- 2026-12-10, 06:26 to 08:54 Paris (the machine slept past the planned 01:10 start): the stress part ran complete (`eval/results/agents-stress-v2d.json`, kept). The Swanson part lost the network for 10 of its 12 runs (`fetch failed`, `ENOTFOUND api.anthropic.com`), so that attempt is void as a whole (output not kept, including its 2 completed runs) and the Swanson part runs again, unchanged.
+- 2026-12-10, about 09:10 Paris: the Swanson part ran complete, 12 of 12 (`eval/results/agents-swanson-v2d.json`).
+
+## Results (2026-12-10)
+
+- Part A: a published bridge among the leads in 8 of 12 runs for the agents (v2c: 7) and 9 of 12 for the baseline (v2c: 9). The rule (at least 7 and at least 9) is met: v2d is the agents' default (`core/agents.ts`, `method`). Stress questions with v2d: 9 answered, 2 declined, 1 stopped by the planner (one literature), 53 of 54 sentences replayed.
+- Part B: kept 12 of 12 Swanson runs, so the rule is adopted (`MIN_EVIDENCE` in `core/agents.ts`). It declines none of the 9 answered stress questions; the weakest, blockchain and quantum gravity, has a best bridge with 4 works on its weaker side, above the threshold.

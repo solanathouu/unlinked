@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { keylessPlan, nearSame, parsePlan, replayAgents } from "./agents.ts";
+import { keylessPlan, nearSame, parsePlan, replayAgents, strongPair } from "./agents.ts";
 import type { AgentEvent, Trace } from "./agent-events.ts";
 import { writeStore } from "../pipeline/graph.ts";
 import { runQuery } from "../pipeline/discovery.ts";
@@ -17,6 +17,12 @@ test("parsePlan keeps 2 to 4 distinct literatures and refuses fewer", () => {
   ] }));
   assert.deepEqual(p.literatures.map((l) => [l.index, l.topic, l.label]), [[0, "data center", "Data centers"], [1, "district heating", "district heating"], [2, "a", "a"], [3, "b", "b"]]);
   assert.throws(() => parsePlan(JSON.stringify({ term_source: "mesh", rationale: "", literatures: [{ topic: "x", label: "x", why: "" }] })), /at least 2/);
+});
+
+test("strongPair: a pair needs one bridge with at least 3 works on each side", () => {
+  assert.equal(strongPair([{ n_ab: 40, n_bc: 2 }, { n_ab: 2, n_bc: 9 }]), false);
+  assert.equal(strongPair([{ n_ab: 40, n_bc: 2 }, { n_ab: 3, n_bc: 3 }]), true);
+  assert.equal(strongPair([]), false);
 });
 
 test("parsePlan keeps a loaded premise restated as an open question, null otherwise", () => {

@@ -1,0 +1,805 @@
+{
+  "about": "Do the agents pick Swanson's published bridges? Each case's question, as of its cutoff, run live several times; the baseline is the deterministic analyst (top-ranked bridges) on the same run's rows. Protocol written before the runs: docs/specs/2026-12-09-agents-swanson-protocol.md. Counts only, no pass or fail bar.",
+  "command": "node eval/agents-swanson.ts --v2d",
+  "method": "v2d",
+  "model": "claude-haiku-5-5",
+  "run_at": "2026-12-10T07:59:22.832Z",
+  "runs": 12,
+  "answered": 12,
+  "runs_with_a_bridge": {
+    "agents": 8,
+    "baseline": 9
+  },
+  "bridge_leads": {
+    "agents": 9,
+    "baseline": 9
+  },
+  "leads": {
+    "agents": 36,
+    "baseline": 36
+  },
+  "runs_with_a_bridge_in_top_10": 9,
+  "sentences": 72,
+  "verified": 69,
+  "llm_cost_usd": 0.03107,
+  "kept_by_min_evidence": 12,
+  "results": [
+    {
+      "case": "raynaud-fish-oil",
+      "role": "development",
+      "question": "As of 1985, could fish oil help people with Raynaud's syndrome?",
+      "run": 1,
+      "ok": true,
+      "error": null,
+      "seconds": 22.5,
+      "literatures": [
+        "fish oil",
+        "Raynaud"
+      ],
+      "concepts": [
+        "Fish Oils (mesh:D005395)",
+        "Raynaud Disease (mesh:D011928)"
+      ],
+      "concepts_are_case_ends": true,
+      "agents_leads": [
+        "Blood Viscosity",
+        "Epoprostenol",
+        "Prostaglandins"
+      ],
+      "agents_bridges": [
+        "blood viscosity"
+      ],
+      "agents_secondary": [
+        "prostaglandins / prostacyclin / thromboxane",
+        "prostaglandins / prostacyclin / thromboxane"
+      ],
+      "baseline_leads": [
+        "Temperature",
+        "Blood Viscosity",
+        "Pressure"
+      ],
+      "baseline_bridges": [
+        "blood viscosity"
+      ],
+      "bridge_ranks": [
+        {
+          "bridge": "blood viscosity",
+          "rank": 2
+        },
+        {
+          "bridge": "platelet aggregation / platelet function",
+          "rank": 9
+        },
+        {
+          "bridge": "vascular reactivity / vasoconstriction",
+          "rank": null
+        }
+      ],
+      "pair_support": [
+        {
+          "a": "Fish Oils",
+          "c": "Raynaud Disease",
+          "best_min_n": 7
+        }
+      ],
+      "kept_by_min_evidence": true,
+      "sentences": 6,
+      "verified": 6,
+      "llm_cost_usd": 0.00236
+    },
+    {
+      "case": "raynaud-fish-oil",
+      "role": "development",
+      "question": "As of 1985, could fish oil help people with Raynaud's syndrome?",
+      "run": 2,
+      "ok": true,
+      "error": null,
+      "seconds": 23.5,
+      "literatures": [
+        "fish oil",
+        "Raynaud"
+      ],
+      "concepts": [
+        "Fish Oils (mesh:D005395)",
+        "Raynaud Disease (mesh:D011928)"
+      ],
+      "concepts_are_case_ends": true,
+      "agents_leads": [
+        "Epoprostenol",
+        "Prostaglandins",
+        "Thromboxanes"
+      ],
+      "agents_bridges": [],
+      "agents_secondary": [
+        "prostaglandins / prostacyclin / thromboxane",
+        "prostaglandins / prostacyclin / thromboxane",
+        "prostaglandins / prostacyclin / thromboxane"
+      ],
+      "baseline_leads": [
+        "Temperature",
+        "Blood Viscosity",
+        "Pressure"
+      ],
+      "baseline_bridges": [
+        "blood viscosity"
+      ],
+      "bridge_ranks": [
+        {
+          "bridge": "blood viscosity",
+          "rank": 2
+        },
+        {
+          "bridge": "platelet aggregation / platelet function",
+          "rank": 9
+        },
+        {
+          "bridge": "vascular reactivity / vasoconstriction",
+          "rank": null
+        }
+      ],
+      "pair_support": [
+        {
+          "a": "Fish Oils",
+          "c": "Raynaud Disease",
+          "best_min_n": 7
+        }
+      ],
+      "kept_by_min_evidence": true,
+      "sentences": 6,
+      "verified": 6,
+      "llm_cost_usd": 0.00258
+    },
+    {
+      "case": "raynaud-fish-oil",
+      "role": "development",
+      "question": "As of 1985, could fish oil help people with Raynaud's syndrome?",
+      "run": 3,
+      "ok": true,
+      "error": null,
+      "seconds": 24.3,
+      "literatures": [
+        "fish oil",
+        "Raynaud"
+      ],
+      "concepts": [
+        "Fish Oils (mesh:D005395)",
+        "Raynaud Disease (mesh:D011928)"
+      ],
+      "concepts_are_case_ends": true,
+      "agents_leads": [
+        "Blood Viscosity",
+        "Epoprostenol",
+        "Prostaglandins"
+      ],
+      "agents_bridges": [
+        "blood viscosity"
+      ],
+      "agents_secondary": [
+        "prostaglandins / prostacyclin / thromboxane",
+        "prostaglandins / prostacyclin / thromboxane"
+      ],
+      "baseline_leads": [
+        "Temperature",
+        "Blood Viscosity",
+        "Pressure"
+      ],
+      "baseline_bridges": [
+        "blood viscosity"
+      ],
+      "bridge_ranks": [
+        {
+          "bridge": "blood viscosity",
+          "rank": 2
+        },
+        {
+          "bridge": "platelet aggregation / platelet function",
+          "rank": 9
+        },
+        {
+          "bridge": "vascular reactivity / vasoconstriction",
+          "rank": null
+        }
+      ],
+      "pair_support": [
+        {
+          "a": "Fish Oils",
+          "c": "Raynaud Disease",
+          "best_min_n": 7
+        }
+      ],
+      "kept_by_min_evidence": true,
+      "sentences": 6,
+      "verified": 6,
+      "llm_cost_usd": 0.00268
+    },
+    {
+      "case": "migraine-magnesium",
+      "role": "held-out",
+      "question": "As of 1987, could magnesium help people with migraine?",
+      "run": 1,
+      "ok": true,
+      "error": null,
+      "seconds": 24.7,
+      "literatures": [
+        "magnesium",
+        "migraine"
+      ],
+      "concepts": [
+        "Magnesium (mesh:D008274)",
+        "Migraine Disorders (mesh:D008881)"
+      ],
+      "concepts_are_case_ends": true,
+      "agents_leads": [
+        "Seizures",
+        "Muscle Contraction",
+        "Serotonin"
+      ],
+      "agents_bridges": [
+        "epilepsy",
+        "serotonin"
+      ],
+      "agents_secondary": [],
+      "baseline_leads": [
+        "Muscle Contraction",
+        "Seizures",
+        "Diet"
+      ],
+      "baseline_bridges": [
+        "epilepsy"
+      ],
+      "bridge_ranks": [
+        {
+          "bridge": "type A personality / stress",
+          "rank": null
+        },
+        {
+          "bridge": "vascular tone and reactivity",
+          "rank": null
+        },
+        {
+          "bridge": "calcium channel blockers",
+          "rank": null
+        },
+        {
+          "bridge": "spreading cortical depression",
+          "rank": null
+        },
+        {
+          "bridge": "epilepsy",
+          "rank": 2
+        },
+        {
+          "bridge": "serotonin",
+          "rank": 10
+        },
+        {
+          "bridge": "inflammation",
+          "rank": null
+        },
+        {
+          "bridge": "prostaglandins",
+          "rank": null
+        },
+        {
+          "bridge": "platelet aggregation / platelet activity",
+          "rank": null
+        },
+        {
+          "bridge": "brain hypoxia",
+          "rank": null
+        },
+        {
+          "bridge": "substance P",
+          "rank": null
+        }
+      ],
+      "pair_support": [
+        {
+          "a": "Magnesium",
+          "c": "Migraine Disorders",
+          "best_min_n": 10
+        }
+      ],
+      "kept_by_min_evidence": true,
+      "sentences": 6,
+      "verified": 6,
+      "llm_cost_usd": 0.0028
+    },
+    {
+      "case": "migraine-magnesium",
+      "role": "held-out",
+      "question": "As of 1987, could magnesium help people with migraine?",
+      "run": 2,
+      "ok": true,
+      "error": null,
+      "seconds": 25.4,
+      "literatures": [
+        "magnesium",
+        "migraine"
+      ],
+      "concepts": [
+        "Magnesium (mesh:D008274)",
+        "Migraine Disorders (mesh:D008881)"
+      ],
+      "concepts_are_case_ends": true,
+      "agents_leads": [
+        "Muscle Contraction",
+        "Seizures",
+        "Histamine"
+      ],
+      "agents_bridges": [
+        "epilepsy"
+      ],
+      "agents_secondary": [],
+      "baseline_leads": [
+        "Muscle Contraction",
+        "Seizures",
+        "Diet"
+      ],
+      "baseline_bridges": [
+        "epilepsy"
+      ],
+      "bridge_ranks": [
+        {
+          "bridge": "type A personality / stress",
+          "rank": null
+        },
+        {
+          "bridge": "vascular tone and reactivity",
+          "rank": null
+        },
+        {
+          "bridge": "calcium channel blockers",
+          "rank": null
+        },
+        {
+          "bridge": "spreading cortical depression",
+          "rank": null
+        },
+        {
+          "bridge": "epilepsy",
+          "rank": 2
+        },
+        {
+          "bridge": "serotonin",
+          "rank": 10
+        },
+        {
+          "bridge": "inflammation",
+          "rank": null
+        },
+        {
+          "bridge": "prostaglandins",
+          "rank": null
+        },
+        {
+          "bridge": "platelet aggregation / platelet activity",
+          "rank": null
+        },
+        {
+          "bridge": "brain hypoxia",
+          "rank": null
+        },
+        {
+          "bridge": "substance P",
+          "rank": null
+        }
+      ],
+      "pair_support": [
+        {
+          "a": "Magnesium",
+          "c": "Migraine Disorders",
+          "best_min_n": 10
+        }
+      ],
+      "kept_by_min_evidence": true,
+      "sentences": 6,
+      "verified": 6,
+      "llm_cost_usd": 0.00278
+    },
+    {
+      "case": "migraine-magnesium",
+      "role": "held-out",
+      "question": "As of 1987, could magnesium help people with migraine?",
+      "run": 3,
+      "ok": true,
+      "error": null,
+      "seconds": 23.7,
+      "literatures": [
+        "magnesium",
+        "migraine"
+      ],
+      "concepts": [
+        "Magnesium (mesh:D008274)",
+        "Migraine Disorders (mesh:D008881)"
+      ],
+      "concepts_are_case_ends": true,
+      "agents_leads": [
+        "Muscle Contraction",
+        "Seizures",
+        "Lithium"
+      ],
+      "agents_bridges": [
+        "epilepsy"
+      ],
+      "agents_secondary": [],
+      "baseline_leads": [
+        "Muscle Contraction",
+        "Seizures",
+        "Diet"
+      ],
+      "baseline_bridges": [
+        "epilepsy"
+      ],
+      "bridge_ranks": [
+        {
+          "bridge": "type A personality / stress",
+          "rank": null
+        },
+        {
+          "bridge": "vascular tone and reactivity",
+          "rank": null
+        },
+        {
+          "bridge": "calcium channel blockers",
+          "rank": null
+        },
+        {
+          "bridge": "spreading cortical depression",
+          "rank": null
+        },
+        {
+          "bridge": "epilepsy",
+          "rank": 2
+        },
+        {
+          "bridge": "serotonin",
+          "rank": 10
+        },
+        {
+          "bridge": "inflammation",
+          "rank": null
+        },
+        {
+          "bridge": "prostaglandins",
+          "rank": null
+        },
+        {
+          "bridge": "platelet aggregation / platelet activity",
+          "rank": null
+        },
+        {
+          "bridge": "brain hypoxia",
+          "rank": null
+        },
+        {
+          "bridge": "substance P",
+          "rank": null
+        }
+      ],
+      "pair_support": [
+        {
+          "a": "Magnesium",
+          "c": "Migraine Disorders",
+          "best_min_n": 10
+        }
+      ],
+      "kept_by_min_evidence": true,
+      "sentences": 6,
+      "verified": 6,
+      "llm_cost_usd": 0.00221
+    },
+    {
+      "case": "somatomedin-arginine",
+      "role": "held-out",
+      "question": "As of 1989, could dietary arginine raise somatomedin C levels?",
+      "run": 1,
+      "ok": true,
+      "error": null,
+      "seconds": 24,
+      "literatures": [
+        "arginine",
+        "somatomedin C"
+      ],
+      "concepts": [
+        "Arginine (mesh:D001120)",
+        "Somatomedins (mesh:D013002)"
+      ],
+      "concepts_are_case_ends": false,
+      "agents_leads": [
+        "Growth Hormone",
+        "Somatostatin",
+        "Growth Disorders"
+      ],
+      "agents_bridges": [
+        "growth hormone"
+      ],
+      "agents_secondary": [],
+      "baseline_leads": [
+        "Growth Hormone",
+        "Hormones",
+        "Peptides"
+      ],
+      "baseline_bridges": [
+        "growth hormone"
+      ],
+      "bridge_ranks": [
+        {
+          "bridge": "growth hormone",
+          "rank": 1
+        },
+        {
+          "bridge": "wound healing",
+          "rank": null
+        }
+      ],
+      "pair_support": [
+        {
+          "a": "Arginine",
+          "c": "Somatomedins",
+          "best_min_n": 47
+        }
+      ],
+      "kept_by_min_evidence": true,
+      "sentences": 6,
+      "verified": 5,
+      "llm_cost_usd": 0.00235
+    },
+    {
+      "case": "somatomedin-arginine",
+      "role": "held-out",
+      "question": "As of 1989, could dietary arginine raise somatomedin C levels?",
+      "run": 2,
+      "ok": true,
+      "error": null,
+      "seconds": 24.4,
+      "literatures": [
+        "arginine",
+        "somatomedin C"
+      ],
+      "concepts": [
+        "Arginine (mesh:D001120)",
+        "Somatomedins (mesh:D013002)"
+      ],
+      "concepts_are_case_ends": false,
+      "agents_leads": [
+        "Growth Hormone",
+        "Hormones",
+        "Somatostatin"
+      ],
+      "agents_bridges": [
+        "growth hormone"
+      ],
+      "agents_secondary": [],
+      "baseline_leads": [
+        "Growth Hormone",
+        "Hormones",
+        "Peptides"
+      ],
+      "baseline_bridges": [
+        "growth hormone"
+      ],
+      "bridge_ranks": [
+        {
+          "bridge": "growth hormone",
+          "rank": 1
+        },
+        {
+          "bridge": "wound healing",
+          "rank": null
+        }
+      ],
+      "pair_support": [
+        {
+          "a": "Arginine",
+          "c": "Somatomedins",
+          "best_min_n": 47
+        }
+      ],
+      "kept_by_min_evidence": true,
+      "sentences": 6,
+      "verified": 5,
+      "llm_cost_usd": 0.00244
+    },
+    {
+      "case": "somatomedin-arginine",
+      "role": "held-out",
+      "question": "As of 1989, could dietary arginine raise somatomedin C levels?",
+      "run": 3,
+      "ok": true,
+      "error": null,
+      "seconds": 26.1,
+      "literatures": [
+        "arginine",
+        "somatomedin C"
+      ],
+      "concepts": [
+        "Arginine (mesh:D001120)",
+        "Somatomedins (mesh:D013002)"
+      ],
+      "concepts_are_case_ends": false,
+      "agents_leads": [
+        "Growth Hormone",
+        "Blood Glucose",
+        "Somatostatin"
+      ],
+      "agents_bridges": [
+        "growth hormone"
+      ],
+      "agents_secondary": [],
+      "baseline_leads": [
+        "Growth Hormone",
+        "Hormones",
+        "Peptides"
+      ],
+      "baseline_bridges": [
+        "growth hormone"
+      ],
+      "bridge_ranks": [
+        {
+          "bridge": "growth hormone",
+          "rank": 1
+        },
+        {
+          "bridge": "wound healing",
+          "rank": null
+        }
+      ],
+      "pair_support": [
+        {
+          "a": "Arginine",
+          "c": "Somatomedins",
+          "best_min_n": 47
+        }
+      ],
+      "kept_by_min_evidence": true,
+      "sentences": 6,
+      "verified": 6,
+      "llm_cost_usd": 0.00267
+    },
+    {
+      "case": "alzheimer-estrogen",
+      "role": "held-out",
+      "question": "As of 1995, could estrogen protect against Alzheimer's disease?",
+      "run": 1,
+      "ok": true,
+      "error": null,
+      "seconds": 25.1,
+      "literatures": [
+        "estrogen",
+        "Alzheimer"
+      ],
+      "concepts": [
+        "Estrogens (mesh:D004967)",
+        "Alzheimer Disease (mesh:D000544)"
+      ],
+      "concepts_are_case_ends": true,
+      "agents_leads": [
+        "Hydrocortisone",
+        "Dopamine",
+        "Protein Binding"
+      ],
+      "agents_bridges": [],
+      "agents_secondary": [],
+      "baseline_leads": [
+        "Hydrocortisone",
+        "Metabolism",
+        "Tissue Distribution"
+      ],
+      "baseline_bridges": [],
+      "bridge_ranks": [
+        {
+          "bridge": "antioxidant activity",
+          "rank": null
+        }
+      ],
+      "pair_support": [
+        {
+          "a": "Estrogens",
+          "c": "Alzheimer Disease",
+          "best_min_n": 13
+        }
+      ],
+      "kept_by_min_evidence": true,
+      "sentences": 6,
+      "verified": 5,
+      "llm_cost_usd": 0.00267
+    },
+    {
+      "case": "alzheimer-estrogen",
+      "role": "held-out",
+      "question": "As of 1995, could estrogen protect against Alzheimer's disease?",
+      "run": 2,
+      "ok": true,
+      "error": null,
+      "seconds": 21.8,
+      "literatures": [
+        "estrogen",
+        "Alzheimer"
+      ],
+      "concepts": [
+        "Estrogens (mesh:D004967)",
+        "Alzheimer Disease (mesh:D000544)"
+      ],
+      "concepts_are_case_ends": true,
+      "agents_leads": [
+        "Hydrocortisone",
+        "Dopamine",
+        "Receptors, Cell Surface"
+      ],
+      "agents_bridges": [],
+      "agents_secondary": [],
+      "baseline_leads": [
+        "Hydrocortisone",
+        "Metabolism",
+        "Tissue Distribution"
+      ],
+      "baseline_bridges": [],
+      "bridge_ranks": [
+        {
+          "bridge": "antioxidant activity",
+          "rank": null
+        }
+      ],
+      "pair_support": [
+        {
+          "a": "Estrogens",
+          "c": "Alzheimer Disease",
+          "best_min_n": 13
+        }
+      ],
+      "kept_by_min_evidence": true,
+      "sentences": 6,
+      "verified": 6,
+      "llm_cost_usd": 0.00252
+    },
+    {
+      "case": "alzheimer-estrogen",
+      "role": "held-out",
+      "question": "As of 1995, could estrogen protect against Alzheimer's disease?",
+      "run": 3,
+      "ok": true,
+      "error": null,
+      "seconds": 26.6,
+      "literatures": [
+        "estrogen",
+        "Alzheimer"
+      ],
+      "concepts": [
+        "Estrogens (mesh:D004967)",
+        "Alzheimer Disease (mesh:D000544)"
+      ],
+      "concepts_are_case_ends": true,
+      "agents_leads": [
+        "Hydrocortisone",
+        "Dopamine",
+        "Receptors, Cell Surface"
+      ],
+      "agents_bridges": [],
+      "agents_secondary": [],
+      "baseline_leads": [
+        "Hydrocortisone",
+        "Metabolism",
+        "Tissue Distribution"
+      ],
+      "baseline_bridges": [],
+      "bridge_ranks": [
+        {
+          "bridge": "antioxidant activity",
+          "rank": null
+        }
+      ],
+      "pair_support": [
+        {
+          "a": "Estrogens",
+          "c": "Alzheimer Disease",
+          "best_min_n": 13
+        }
+      ],
+      "kept_by_min_evidence": true,
+      "sentences": 6,
+      "verified": 6,
+      "llm_cost_usd": 0.00301
+    }
+  ]
+}

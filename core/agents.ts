@@ -20,6 +20,11 @@ import { nearSame } from "./near-same.ts";
 import type { OAWork } from "../pipeline/oa.ts";
 import { shortId } from "../pipeline/oa.ts";
 
+/** Minimum evidence for a pair of literatures (docs/specs/2026-12-09-agents-v2d-threshold-protocol.md, Part B). */
+export const MIN_EVIDENCE = 3;
+/** A pair is kept if one of its ranked bridges has at least MIN_EVIDENCE works with each literature. */
+export const strongPair = (rows: { n_ab?: unknown; n_bc?: unknown }[]) => rows.some((r) => Number(r.n_ab) >= MIN_EVIDENCE && Number(r.n_bc) >= MIN_EVIDENCE);
+
 export type AgentDeps = {
   llm: Anthropic | null;
   /** Model id for the three LLM steps (default Claude Haiku 5.5). */
@@ -38,7 +43,8 @@ export type AgentDeps = {
   openAlexKey?: string;
   /** Works sampled per literature (default 1,000 without an OpenAlex key, 4,000 with one). */
   cap?: number;
-  /** Bridge ranking: "v2c" (default) or "v2d" (v2c + generic-bridge filter, closed-discovery-v2d). */
+  /** Bridge ranking: "v2d" (default since 2026-12-10: v2c + generic-bridge filter, closed-discovery-v2d) or "v2c".
+   *  Adopted by the rule of docs/specs/2026-12-09-agents-v2d-threshold-protocol.md (eval/results/agents-swanson-v2d.json). */
   method?: "v2c" | "v2d";
   signal?: AbortSignal;
 };
@@ -231,7 +237,7 @@ export async function runAgents(question: string, deps: AgentDeps, emit: Emit): 
   const categories = plan.termSource === "mesh" ? await deps.categories() : {};
   const idx = lits.map((_, i) => i).filter((i) => got[i].length >= 5);
   const snap = buildMultiSnapshot({
-    year, termSource: plan.termSource, categories, background, plan: mp, genericFilter: deps.method === "v2d",
+    year, termSource: plan.termSource, categories, background, plan: mp, genericFilter: deps.method !== "v2c",
     sides: idx.map((i) => ({ topic: lits[i].topic, works: got[i], total: totals[i] || got[i].length })),
   });
   await deps.loadRows(snap.nodes, snap.rels);
@@ -257,7 +263,7 @@ export async function runAgents(question: string, deps: AgentDeps, emit: Emit): 
   for (let x = 0; x < concepts.length; x++) for (let y = x + 1; y < concepts.length; y++) {
     const a = concepts[x], c = concepts[y];
     status("analyst", `Bridges between ${lits[a.lit].label} and ${lits[c.lit].label}`);
-    const all = await aq(deps.method === "v2d" ? "closed-discovery-v2d" : "closed-discovery", { a: a.id, c: c.id, year });
+    const all = await aq(deps.method === "v2c" ? "closed-discovery" : "closed-discovery-v2d", { a: a.id, c: c.id, year });
     // A bridge that only restates one end ("thermal runaway propagation" for "thermal runaway") links nothing new.
     const ends = new Set(concepts.map((k) => k.id)); // a bridge that is itself one of the literatures is not a bridge
     const rows = all.filter((r) => !ends.has(String(r.b)) && !nearSame(String(r.name), a.name) && !nearSame(String(r.name), c.name));
@@ -266,6 +272,10 @@ export async function runAgents(question: string, deps: AgentDeps, emit: Emit): 
     check();
   }
   if (pairs.every((p) => p.rows.length === 0)) throw new Error("No bridge concept links these literatures in the sample: try other words or a broader question.");
+  // Minimum evidence (same protocol, Part B): a pair is kept only if one of its bridges has >= 3 works on each side.
+  const strong = (p: { rows: QueryRow[] }) => strongPair(p.rows);
+  if (!pairs.some(strong)) throw new Error(`No bridge in the sample has at least ${MIN_EVIDENCE} works on each side: these fields share too little here to answer. Try other words or a broader question.`);
+  for (const p of pairs) if (p.rows.length && !strong(p)) { status("analyst", `${lits[p.from].label} and ${lits[p.to].label} set aside: no bridge with ${MIN_EVIDENCE} works on each side`); p.rows = []; }
 
   type Pick = { pair: number; b: string; why: string };
   let picks: Pick[] | null = null;

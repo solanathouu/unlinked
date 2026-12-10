@@ -20,6 +20,9 @@ const SOURCES = [
   "eval/results/brief-g4.json",
   "eval/results/agents-stress.json",
   "eval/results/agents-swanson.json",
+  "eval/results/agents-swanson-v2d.json",
+  "eval/results/agents-stress-v2d.json",
+  "docs/specs/2026-12-09-agents-v2d-threshold-protocol.md",
   "data/swanson-v2-summary.json",
   "data/snapshots/raynaud-fish-oil/replay.json",
   "data/snapshots/raynaud-fish-oil/manifest.json",
@@ -58,6 +61,7 @@ const DERIVED: { text: string; file: string; path: string }[] = [
   { text: "0.019", file: "data/swanson-v2-summary.json", path: "gate_g1_v2.median_random_recall_at_10" },
   { text: "0.341", file: "data/swanson-v2-summary.json", path: "history.0.median_recall_at_10" },
   { text: "0.295", file: "data/swanson-v2-summary.json", path: "history.0.median_count_recall_at_10" },
+  { text: "0.273", file: "data/swanson-v2-summary.json", path: "cases.1.other_variant.v2d.recall_at_10" },
 ];
 
 const NUMBER = /(?<![\w.])\d+(?:\.\d+)+(?:e-?\d+)?%?|(?<![\w.])\d+%/g;
