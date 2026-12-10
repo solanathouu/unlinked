@@ -14,8 +14,8 @@
   // graph theme, read by the graph module at load: literatures in black and greys, the bridge in the signal blue
   window.__graphTheme = {
     bg: 0xf7f8fa, dark: false, soft: true, grid: null,
-    inks: [[0.09, 0.09, 0.11], [0.43, 0.44, 0.47], [0.66, 0.67, 0.70], [0.56, 0.50, 0.43]],
-    path: [0.13, 0.25, 1.0], grey: [0.62, 0.63, 0.66],
+    inks: [[0.09, 0.09, 0.11], [0.43, 0.44, 0.47], [0.50, 0.36, 0.22], [0.66, 0.67, 0.70]], // the 3rd literature in a deep warm ink, readable far back in the 3D view
+    path: [0.13, 0.25, 1.0], grey: [0.62, 0.63, 0.66], near: 0.7, lookY: -0.6,
   };
   // an example clicked before the page's code has loaded is kept, then run (web/src/word/page.ts reads window.__askEarly)
   addEventListener("click", function (e) { var b = e.target && e.target.closest && e.target.closest("button[data-q]"); if (!b || window.__askReady) return; window.__askEarly = b.getAttribute("data-q"); }, true);

@@ -97,8 +97,8 @@ main { position: relative; }
 .lbl.dom { font-weight: 500; font-size: 15px; letter-spacing: -.01em; padding: 1px 6px; background: color-mix(in oklab, var(--bg) 86%, transparent); }
 .lbl.ink0, .ink0 { color: var(--ink); }
 .lbl.ink1, .ink1 { color: var(--ink-2); }
-.lbl.ink2, .ink2 { color: var(--ink-3); }
-.lbl.ink3, .ink3 { color: var(--warm); }
+.lbl.ink2, .ink2 { color: oklch(0.47 0.07 60); }
+.lbl.ink3, .ink3 { color: var(--ink-3); }
 .lbl.brg { display: grid; justify-items: center; padding: 2px 7px 3px; border-radius: 3px; background: color-mix(in oklab, var(--bg) 90%, transparent); color: var(--signal); pointer-events: auto; cursor: pointer; transition: opacity .3s, background .3s, color .3s; }
 .lbl.brg .nm { font-weight: 600; font-size: 13.5px; }
 .lbl.brg small { font-size: 10.5px; color: var(--ink-3); }

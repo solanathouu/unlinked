@@ -32,11 +32,15 @@ export async function mountProof(el: HTMLElement): Promise<void> {
   const ranked = named.filter((b) => b.rank !== null && b.rank <= 10);
   const g = S.gate_g1_v2;
   const first = D.reveal[0];
+  // "2nd and 10th": the ranks of Swanson's bridges in the top 10, read from landing.json
+  const ord = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
+  const ranks = ranked.map((b) => ord(b.rank!));
+  const rankText = ranks.length > 1 ? `${ranks.slice(0, -1).join(", ")} and ${ranks[ranks.length - 1]}` : ranks[0] ?? "";
 
   el.innerHTML = `
   <header class="pf-head">
     <h1>How we know it works</h1>
-    <h2>From the 1985 literature, it ranks Swanson's bridges <b>2nd and 10th</b>. On a frozen benchmark, it beats the standard baselines, and says where it does not.</h2>
+    <h2>${ranks.length ? `From the ${D.cutoff} literature, it ranks Swanson's ${ranks.length === 1 ? "bridge" : "bridges"} <b>${rankText}</b>.` : `From the ${D.cutoff} literature, none of Swanson's bridges reaches its top 10.`} On a frozen benchmark, it beats the standard baselines, and says where it does not.</h2>
   </header>
 
     <section class="pf-sec">

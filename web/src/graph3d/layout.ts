@@ -15,7 +15,9 @@ export const INKS: V3[] = [
   [0.45, 0.72, 0.30], // green
 ];
 /** Prototype theme (web/proto): a page may set window.__graphTheme before the modules load. */
-export type GraphTheme = { bg?: number; dark?: boolean; inks?: V3[]; grid?: V3 | null; path?: V3; grey?: V3; soft?: boolean };
+export type GraphTheme = { bg?: number; dark?: boolean; inks?: V3[]; grid?: V3 | null; path?: V3; grey?: V3; soft?: boolean;
+  /** Overview distance factor (1 = default); a page whose answer always flies to a path can come closer while the agents work. */
+  near?: number; /** Height of the overview target (default 0.5): lower puts the clusters in the middle of the frame. */ lookY?: number };
 export const THEME: GraphTheme = ((globalThis as unknown as { __graphTheme?: GraphTheme }).__graphTheme) ?? {};
 if (THEME.inks) INKS.splice(0, INKS.length, ...THEME.inks);
 /** Text versions of the same inks, dark enough to read on paper (classes .ink0 .. .ink5 in the page CSS). */

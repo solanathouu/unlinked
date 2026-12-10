@@ -276,7 +276,7 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
   // dolly-in as the works arrive. None of it under prefers-reduced-motion.
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const HALF_FOV = (42 / 2) * Math.PI / 180;
-  const CENTRE: V3 = [0, 0.5, 0];
+  const CENTRE: V3 = [0, THEME.lookY ?? 0.5, 0];
   let insetR = 0, insetB = 0, insetT = 0, W = 1, H = 1;
   /** The virtual frame the canvas is cut from, so the camera axis falls in the middle of the uncovered part. */
   const fullH = () => H + Math.abs(insetB - insetT);
@@ -285,7 +285,8 @@ export function makeScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts:
     // step back when an overlay covers part of the canvas (the graph then centres in the rest)
     // and on a narrow canvas (a phone), where the ring would not fit across
     const k = Math.min(1.8, W / Math.max(1, W - insetR)) * Math.max(1, 1.4 / Math.max(0.5, (W - insetR) / Math.max(1, H - insetT)));
-    return { target, dist: e * 1.95 * k, height: e * 1.15 * k, ang };
+    const n = THEME.near ?? 1;
+    return { target, dist: e * 1.95 * k * n, height: e * 1.15 * k * n, ang };
   };
   let camFrom: Cam = overview(), camGoal: Cam = overview(), camAt = -10, camDur = 1.6;
   let spin = 0, lastDrag = -10, elev = 1, orbPh = 0;
