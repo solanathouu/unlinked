@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://solanathouu.github.io/unlinked/"><img src="docs/img/ask-answer.jpg" width="100%" alt="Unlinked after an example question: the five agents, the 3D graph of the fetched works with the bridges the analyst found, the Cypher log, and the answer with its leads"></a>
+  <a href="https://solanathouu.github.io/unlinked/"><img src="docs/img/ask-answer.jpg" width="100%" alt="The answer screen of the live site for the recorded 1985 example: the bridge word Blood Viscosity, the line that says no work of the sample names both fish oil and Raynaud's syndrome, the two sentences with the critic's verdicts, and the 3D graph of the fetched works with the bridge path lit"></a>
 </p>
 
 <h1 align="center">Unlinked</h1>
@@ -12,6 +12,7 @@ and answer with leads (concepts that bridge two fields) whose every sentence is 
   <a href="https://github.com/solanathouu/unlinked/actions/workflows/ci.yml"><img alt="CI: tests, typecheck, number check, Relate stores, MCP smoke test, benchmark verify" src="https://github.com/solanathouu/unlinked/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/solanathouu/unlinked/actions/workflows/pages.yml"><img alt="Live site deploy" src="https://github.com/solanathouu/unlinked/actions/workflows/pages.yml/badge.svg"></a>
   <a href="https://relatedb.ai"><img alt="Relate 1.6.0: WASM, Node, CLI, MCP" src="https://img.shields.io/badge/Relate-1.6.0%20%C2%B7%20WASM%20%C2%B7%20Node%20%C2%B7%20MCP-1B3350"></a>
+  <img alt="TypeScript strict, checked in CI for the Node code and the site" src="https://img.shields.io/badge/TypeScript-strict-1B3350">
   <img alt="Node 22.18 or later" src="https://img.shields.io/badge/node-%3E%3D22.18-1B3350">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-7A8696"></a>
 </p>
@@ -66,6 +67,9 @@ Each lead comes with its counts, its path and the papers behind each edge, so th
 
 **In the browser, nothing to install:** open the [live demo](https://solanathouu.github.io/unlinked/) and click an example. Without a key it replays a recorded run: every Cypher query runs again in your tab and every sentence is checked again. With your Anthropic key (**Your key**), ask anything.
 
+<p align="center"><img src="docs/img/demo.gif" width="100%" alt="Screen recording of the live site, played at one and a half times real speed: the 1985 example is clicked, the agents fetch the two literatures and the graph grows, the answer Blood Viscosity appears, Show more opens the sentences, the agents and the Cypher log, then the example across fish oil, Raynaud's disease and migraine answers Prostaglandins, a concept all three literatures meet"></p>
+<p align="center"><sub>The live site, recorded in a fresh browser with no key, played at one and a half times real speed: two recorded examples replayed, Show more, and the answer across three literatures.</sub></p>
+
 **One command** (Node 22.18 or later, no key), Swanson's case from the committed snapshot:
 
 ```bash
@@ -78,12 +82,12 @@ npx -y https://github.com/solanathouu/unlinked/archive/main.tar.gz swanson rayna
 
 | You want | Key needed | What happens |
 |---|---|---|
-| The three example questions | none | Recorded runs, replayed: no call to OpenAlex or Anthropic; queries and verification run again in your tab. |
+| The four example questions (one across 3 literatures) | none | Recorded runs, replayed: no call to OpenAlex or Anthropic; queries and verification run again in your tab. |
 | Two topics joined by "and" | none | Live from OpenAlex, no LLM: the top-ranked bridges, template sentences, replayed. Subject to OpenAlex's allowance without a key. |
 | Any other question | your Anthropic key | The planner, the analyst's choice and the writer call `claude-haiku-5-5` from your tab. |
 | More than a few live questions a day, a bigger sample | your OpenAlex key (optional, free at openalex.org) | Without it OpenAlex allows a few live runs a day per connection (a jury sharing one network shares that allowance) and the sample is 1,000 works per literature; with it, 4,000. |
 
-**What to look at in 60 seconds:** click the 1985 example; watch the five agents work and the graph grow; open a lead to see its path light up, the Cypher that found it, and the critic's stamp on each sentence.
+**What to look at in 60 seconds:** click the 1985 example; watch the agents work one after the other (Link, the mascot, follows the one at work) while the graph of the fetched works grows; the answer is one word, the bridge, with the line that says what the graph shows and the critic's two readings under each sentence; the arrows switch bridges and the graph turns to each; **Show more** opens every sentence as the critic read it, the five agents, what the queries ranked first, and every Cypher query run on the graph with its parameters, rows and time. **How we know it works** (top right) is the proof page: Swanson as of 1985 and the frozen benchmark.
 
 Both keys go in the **Your key** panel. They stay in your browser (`localStorage`) and are sent only to `api.anthropic.com` and `api.openalex.org`, from your tab, never to this site. **Forget my keys** erases them. Step by step, with timings: [docs/run.md](docs/run.md).
 
@@ -111,26 +115,26 @@ Every step on screen is a real tool call, emitted as it happens ([`core/agents.t
 | Writer | two sentences per lead: what the graph shows, then the evidence | `claude-haiku-5-5`, JSON citing paths and works |
 | Critic | replays every sentence in the graph (paths, counts, years, cited works, concepts), a failing sentence is struck with its reasons; reads each sentence against its own sources (supported, contradicted, not addressed) | [`core/brief.ts`](core/brief.ts) with `path-replay`, `edge-evidence`, `terms-in-text`; [`core/meaning.ts`](core/meaning.ts), `claude-haiku-5-5` |
 
-The 3D view draws one dot per fetched work in the ink of its literature, lights each path as the analyst finds it, and flies to a lead on click. Without WebGL, or with reduced motion, the same data is drawn in 2D.
+The 3D view draws one dot per fetched work, grouped by literature, lights each path as the analyst finds it, and turns to a bridge when you pick it (in the list, with the arrow keys, or on its label in the graph). Without WebGL, or with reduced motion, the same data is drawn in 2D ([`web/src/graph3d/flat.ts`](web/src/graph3d/flat.ts)). The page is [`web/src/word/`](web/src/word/).
 
 **Recorded runs are replays, not videos.** On the site the store is rebuilt from the recorded rows, each recorded query runs again in your tab and the critic re-checks every sentence; [`core/agents.test.ts`](core/agents.test.ts) checks in CI that the replay equals the recording.
 
 **What we measured on the agents** (protocols and every run: [docs/agents.md](docs/agents.md)):
-- On Swanson's four cases, as of each cutoff, 3 live runs each (12 runs): a published bridge is among the leads in 8 of 12 runs with the LLM analyst and in 9 of 12 when the leads are simply the top-ranked bridges. The LLM's choice does not beat the ranking; it is kept because it reads the question (the ranking does not), and the page shows what the ranking put first next to its picks. With v2c the analyst had 7 of 12.
+- On Swanson's four cases, as of each cutoff, 3 live runs each (12 runs): a published bridge is among the leads in 8 of 12 runs with the LLM analyst and in 9 of 12 when the leads are simply the top-ranked bridges. The LLM's choice does not beat the ranking; it is kept because it reads the question (the ranking does not), and the page shows what the ranking put first next to its picks (under **Show more**). With v2c the analyst had 7 of 12.
 - 12 stress questions (medicine, engineering, environment, computing, a bare topic, French, not science, two unrelated fields): 9 answered, 2 declined, 1 failed (the planner named a single literature for "What could make lithium-ion batteries safer?"), 53 of 54 sentences replayed. These are the questions we debugged on, not held out.
 - A pair needs a bridge with at least 3 works on each side, or the run says the fields share too little; it declined none of these questions, so pairs that share only a word (blockchain and quantum gravity) still get leads.
 - Across 3 and 4 literatures ([protocol](docs/specs/2026-12-10-multi-literature-protocol.md), committed before the runs; [results](eval/results/multi-literature.json), `node scripts/multi-literature.ts`): ten questions run once each, 9 of 10 succeed under the rule fixed beforehand (at least 6), 99 of 101 sentences replayed, 39 of 40 concordance sentences. A concordance is ranked by the named query `concordance` (each literature must share the concept, not only the strongest two) and every concordance sentence is replayed by `concordance-replay`.
 - The critic's meaning check ([protocol](docs/specs/2026-12-10-meaning-check-protocol.md), [results](eval/results/meaning-check.json)): on the 12 stress questions, 28 of 54 sentences supported, 26 not addressed, 0 contradicted. Two independent passes agree on 0.796 of the verdicts, under the 0.80 we required before letting a verdict strike a sentence, so the verdicts are shown and strike nothing.
-- The three examples on the site were recorded once each with v2d and the meaning check (2026-12-10) and kept as they came.
+- The four examples on the site were recorded once each with v2d and the meaning check (2026-12-10) and kept as they came; [`core/agents.test.ts`](core/agents.test.ts) replays all four in CI.
 
 ## How Relate is used
 
 | Relate feature | Where | Checked by |
 |---|---|---|
-| **WASM in a browser worker**: a fresh store per question, built in the tab from 2 to 4 literatures | [`web/src/graph.worker.ts`](web/src/graph.worker.ts), [`core/multi-snapshot.ts`](core/multi-snapshot.ts) | the live demo shows every query with its row count; CI replays the same rows and named queries on the Node binding (`core/agents.test.ts`) |
+| **WASM in a browser worker**: a fresh store per question, built in the tab from 2 to 4 literatures | [`web/src/graph.worker.ts`](web/src/graph.worker.ts), [`core/multi-snapshot.ts`](core/multi-snapshot.ts) | the live demo lists every query with its row count and time under **Show more**; CI replays the same rows and named queries on the Node binding (`core/agents.test.ts`) |
 | **Node** (`@relate/relate`): the stores of the Swanson cases and the benchmark | [`pipeline/store.ts`](pipeline/store.ts), [`eval/relate-check.ts`](eval/relate-check.ts) | CI: `pipeline/cli.ts store`, `bin/unlinked.js swanson` |
 | **CLI and read-only MCP**: `relate serve --mcp --read-only`, exposing `get_schema` and `read_cypher` only | [`mcp/smoke.ts`](mcp/smoke.ts), [`.mcp.json`](.mcp.json) (after `node bin/unlinked.js store`, about 1 s per case), [docs/mcp.md](docs/mcp.md) | CI: `npm run mcp:smoke` on the CLI pinned to 1.6.0 with its checksum |
-| **Named Cypher, one file per query**, the same text in the three runtimes and the agents' only tools: no agent writes Cypher | [`queries/`](queries/), loaded by `deps.queryText(name)` in [`core/agents.ts`](core/agents.ts) | each query shown on the page with its parameters, row count and time |
+| **Named Cypher, one file per query**, the same text in the three runtimes and the agents' only tools: no agent writes Cypher | [`queries/`](queries/), loaded by `deps.queryText(name)` in [`core/agents.ts`](core/agents.ts) | each query shown under **Show more** with its parameters, row count and time |
 | **Concordances**: one concept shared by 3 or 4 literatures, ranked and replayed in Cypher | [`concordance.cypher`](queries/concordance.cypher), [`concordance-replay.cypher`](queries/concordance-replay.cypher), [`core/multi-snapshot.ts`](core/multi-snapshot.ts) | `core/concordance.test.ts` (query and TypeScript agree), [`eval/results/multi-literature.json`](eval/results/multi-literature.json) |
 | **Time machine as a Cypher filter** on dated `years` lists: one store, every year, no copies | [`closed-discovery.cypher`](queries/closed-discovery.cypher) | Swanson replays as of each cutoff |
 | **Link-prediction metrics in Cypher** with `COUNT {}` (Relate has no GDS) | [`eval/queries/features.cypher`](eval/queries/features.cypher) | `npm run eval`: equal to TypeScript on 200 test pairs |
@@ -199,7 +203,7 @@ Random is the expected recall of a random order of the same candidates ([`pipeli
 
 - **No decimal figure without a file.** `npm run check:numbers` fails CI if a decimal figure in the README, the Devpost text or the main docs is not found in a committed result or measurement file, or if a dash slipped in.
 - **Protocols before results.** Each test has a protocol in [`docs/specs/`](docs/specs/), committed before its run; the git history shows the order.
-- **CI on every push** ([ci.yml](.github/workflows/ci.yml), Node 24): strict typecheck of the Node code, the `node:test` suites of `core/`, `pipeline/` and `eval/`, the number check, the Relate stores built from the snapshots, the Swanson replay, the Relate CLI downloaded at 1.6.0 and checked against its published SHA256, the MCP smoke test, and every benchmark metric recomputed from the frozen inputs.
+- **CI on every push** ([ci.yml](.github/workflows/ci.yml), Node 24): strict typecheck of the Node code and of the site (`web/`), the `node:test` suites of `core/`, `pipeline/` and `eval/`, the number check, the Relate stores built from the snapshots, the Swanson replay, the Relate CLI downloaded at 1.6.0 and checked against its published SHA256, the MCP smoke test, and every benchmark metric recomputed from the frozen inputs.
 - **No build step for Node.** The CLI and the pipeline are TypeScript run by Node's type stripping (`erasableSyntaxOnly`), so the code you read is the code that runs.
 - **Replays, not recordings.** A recorded agent run stores the rows and the decisions, never the result screen: the site and CI execute it again.
 - **Keys stay with the user.** The site has no backend; keys live in `localStorage` and go only to Anthropic and OpenAlex.
@@ -213,7 +217,7 @@ pipeline/   OpenAlex client, terms, graph, Relate store, snapshots, Swanson repl
 queries/    named Cypher shared by the web app, the agents, the CLI and MCP
 eval/       temporal benchmark, agents measurements, frozen inputs, results (eval/results/)
 mcp/        read-only MCP smoke test
-web/        Vite + TypeScript site on Relate WASM: agents demo (home), app, story; GitHub Pages
+web/        Vite + TypeScript site on Relate WASM: the tool page (home, src/word/), proof/, app/, story/; GitHub Pages
 data/       committed snapshots, recorded agent runs (data/traces), MeSH trees, Swanson summary
 docs/       agents, evaluation, Relate and run details, MCP guide, run times, protocols (specs/), design, video sources
 scripts/    record-trace.ts, stress-agents.ts, check-numbers.ts

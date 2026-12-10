@@ -23,4 +23,5 @@ Each line: what was run, where, when, the measured result. Re-measure with the c
 | Home page, the same example, fresh browser profile: first works / answer on screen | 3.4 s / 16.0 s on a first visit, 2.8 s / 12.3 s on a repeat visit; 1,178 works, 29 queries, 6 of 6 sentences replayed | headed Chrome over CDP, new profile, 1440x813 page, deployed site, 2026-12-09 |
 | Home page, example "How can waste heat from data centers be reused?" replayed keyless | first works 3.5 s, answer 12.5 s; 2,000 works, 24 queries | same context, 2026-12-09 |
 | Home page, 1985 example on a phone viewport (390x844, touch emulation) | first works 2.8 s, answer 12.3 s | same context, 2026-12-09 |
+| Tool page (the bridge word, deployed `a9316fa`), 1985 example then the 3-literature example, replayed keyless, clicked from the home page | answer on screen 13.9 s and 18.3 s after each click | headless Chrome on the GPU over CDP, new profile, 1440x900, screencast on (the README GIF), deployed site, 2026-12-10 |
 | 3D graph frame rate, fresh profile | 115 to 129 rAF per second while the graph grows, 121 idle (120 Hz display) | same context, 2026-12-09 |
