@@ -1,0 +1,35 @@
+/* The app (app/) and the story (story/) in the colours, type and header of the tool page ("The word"):
+   the Riso tokens of tokens.css mapped onto word.css's, and the printed effects (offset shadows, uppercase
+   condensed display) turned off. Loaded after each page's own CSS. */
+:root {
+  --paper: #f7f8fa; --sheet: #ffffff; --sheet-hi: oklch(0.95 0.02 266); --rule: oklch(0.91 0.006 262);
+  --ink: oklch(0.2 0.012 262); --ink-2: oklch(0.42 0.012 262);
+  --graphite: oklch(0.6 0.01 262); --graphite-soft: oklch(0.8 0.008 262);
+  --pink: oklch(0.2 0.012 262); --pink-ink: oklch(0.2 0.012 262);
+  --blue: oklch(0.6 0.01 262); --blue-ink: oklch(0.42 0.012 262);
+  --violet: oklch(0.5 0.27 266);
+  --foxing: oklch(0.55 0.08 60); --error: oklch(0.55 0.17 28);
+  --display: "Switzer", -apple-system, system-ui, sans-serif;
+  --sans: "Switzer", -apple-system, system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+body { -webkit-font-smoothing: antialiased; }
+* { text-shadow: none !important; }
+.misreg { box-shadow: 0 0 0 1px var(--rule) !important; }
+h1, h2, h3, h4 { text-transform: none !important; letter-spacing: -.02em; }
+.mono, code, pre, kbd { font-stretch: normal; }
+/* the header of the tool page */
+.wordmark { font-family: var(--sans) !important; font-weight: 600 !important; font-size: 19px !important; text-transform: none !important; letter-spacing: -.01em !important; color: var(--ink) !important; }
+.btn { box-shadow: none !important; border-radius: 999px; background: var(--ink); color: var(--paper); font-weight: 500; }
+.btn:hover, .btn:active { box-shadow: none !important; background: oklch(0.32 0.012 262); transform: none; }
+/* the app's printed accents (offset pink and blue shadows, cream panels), in the tool page's terms */
+.pairc, .btn.small, .tm .play, .run { box-shadow: none !important; }
+.pairc { border: 1px solid var(--rule); border-radius: 10px; }
+.tm .play, .run { border-radius: 999px; background: var(--ink) !important; }
+.tm .play { animation: none !important; }
+.legend { background: rgb(247 248 250 / .9) !important; }
+ol.rank li:hover { background: oklch(0.95 0.02 266) !important; }
+.paper mark.a { box-shadow: inset 0 -0.45em 0 oklch(0.2 0.012 262 / .12) !important; }
+.paper mark.c { box-shadow: inset 0 -0.45em 0 oklch(0.6 0.01 262 / .25) !important; }
+.paper mark.b { box-shadow: inset 0 -0.45em 0 oklch(0.5 0.27 266 / .2) !important; }
+@media (max-width: 760px) { .sheet { box-shadow: none !important; } }

@@ -266,9 +266,9 @@ function renderGraph() {
     const st = svg("g", { class: "stamp", transform: `translate(${(ax + cxp) / 2} ${low - 2}) rotate(-4)` }, g);
     svg("rect", { x: -118, y: -26, width: 236, height: 46, fill: "var(--paper)", stroke: "var(--violet)", "stroke-width": 3 }, st);
     svg("rect", { x: -112, y: -20, width: 224, height: 34, fill: "none", stroke: "var(--violet)", "stroke-width": 1.2 }, st);
-    const t1 = svg("text", { x: 0, y: -1, "text-anchor": "middle", "font-family": "Big Shoulders Display, Impact, sans-serif", "font-weight": 800, "font-size": 21, fill: "var(--violet)" }, st);
+    const t1 = svg("text", { x: 0, y: -1, "text-anchor": "middle", "font-family": "Switzer, sans-serif", "font-weight": 600, "font-size": 21, fill: "var(--violet)" }, st);
     t1.textContent = "PRINTED TOGETHER";
-    const t2 = svg("text", { x: 0, y: 11, "text-anchor": "middle", "font-family": "Martian Mono, monospace", "font-size": 9.5, fill: "var(--violet)" }, st);
+    const t2 = svg("text", { x: 0, y: 11, "text-anchor": "middle", "font-family": "ui-monospace, Menlo, monospace", "font-size": 9.5, fill: "var(--violet)" }, st);
     t2.textContent = `FIRST IN ${S.link.first_year} · ${S.link.n} ${S.link.n === 1 ? "WORK" : "WORKS"} BY ${S.year}`;
     if (!stampShown) { st.classList.add("strike"); stampShown = true; }
   } else stampShown = false;
@@ -296,7 +296,7 @@ function renderGraph() {
     label.textContent = phone && sel ? `${i + 1}. ${r.name}  ${r.n_ab} | ${r.n_bc}` : `${i + 1}. ${r.name}${c ? "  (Swanson)" : ""}`;
     const was = S.cutRanks.get(r.b);
     if (S.year !== S.m!.cutoff_year && was !== undefined && was !== i + 1) {
-      const t = svg("tspan", { dx: 8, "font-family": "Martian Mono, monospace", "font-size": 10.5, "font-weight": 500, fill: was > i + 1 ? "var(--violet)" : "var(--ink-2)" }, label);
+      const t = svg("tspan", { dx: 8, "font-family": "ui-monospace, Menlo, monospace", "font-size": 10.5, "font-weight": 500, fill: was > i + 1 ? "var(--violet)" : "var(--ink-2)" }, label);
       t.textContent = `${was > i + 1 ? "up" : "down"} ${Math.abs(was - i - 1)} since ${S.m!.cutoff_year}`;
     }
     node.addEventListener("click", () => selectBridge(r.b));
@@ -318,7 +318,7 @@ function renderGraph() {
       const gg = svg("g", {}, g);
       const wdt = 14 + t.length * 7;
       svg("rect", { x: x - wdt / 2, y: y - 11, width: wdt, height: 19, fill: "var(--paper)", stroke: col, "stroke-width": 1.5 }, gg);
-      const tx = svg("text", { x, y: y + 3.5, "text-anchor": "middle", "font-size": 11.5, "font-family": "Martian Mono, monospace", fill: "var(--ink)" }, gg);
+      const tx = svg("text", { x, y: y + 3.5, "text-anchor": "middle", "font-size": 11.5, "font-family": "ui-monospace, Menlo, monospace", fill: "var(--ink)" }, gg);
       tx.textContent = t;
     };
     // Labels sit off the line, along its upward normal, so they never cover a dot or the line.
@@ -357,7 +357,7 @@ function renderGraph() {
       const a = svg("text", { x, y: y + i * lh, "text-anchor": anchor, "font-size": fsz, "font-weight": 700, fill: "var(--ink)", "paint-order": "stroke", stroke: "var(--paper)", "stroke-width": 5 }, g);
       a.textContent = l;
     });
-    const b = svg("text", { x, y: y + lines.length * lh, "text-anchor": anchor, "font-size": phone ? 12 : 11, "font-family": "Martian Mono, monospace", fill: "var(--ink-2)", "paint-order": "stroke", stroke: "var(--paper)", "stroke-width": 4 }, g);
+    const b = svg("text", { x, y: y + lines.length * lh, "text-anchor": anchor, "font-size": phone ? 12 : 11, "font-family": "ui-monospace, Menlo, monospace", fill: "var(--ink-2)", "paint-order": "stroke", stroke: "var(--paper)", "stroke-width": 4 }, g);
     b.textContent = sub;
   };
   if (phone) {
@@ -411,7 +411,7 @@ function renderOpenGraph() {
       const a = svg("text", { x: lx, y: top + i * lh, "text-anchor": an, "font-size": fsz, "font-weight": 700, fill: "var(--ink)", "paint-order": "stroke", stroke: "var(--paper)", "stroke-width": 5 }, g);
       a.textContent = l;
     });
-    const b = svg("text", { x: lx, y: top + lines.length * lh, "text-anchor": an, "font-size": 11, "font-family": "Martian Mono, monospace", fill: "var(--ink-2)", "paint-order": "stroke", stroke: "var(--paper)", "stroke-width": 4 }, g);
+    const b = svg("text", { x: lx, y: top + lines.length * lh, "text-anchor": an, "font-size": 11, "font-family": "ui-monospace, Menlo, monospace", fill: "var(--ink-2)", "paint-order": "stroke", stroke: "var(--paper)", "stroke-width": 4 }, g);
     b.textContent = sub;
   }
 }
@@ -809,7 +809,7 @@ function renderTM() {
   const small = W < 500;
   for (let y = y0; y <= y1; y++) {
     if (y % (small ? 10 : 5) !== 0 && y !== y1) continue;
-    const t = svg("text", { x: X(y) + bw / 2, y: H - 6, "text-anchor": "middle", "font-size": 10, "font-family": "Martian Mono, monospace", fill: "var(--ink-2)" }, el);
+    const t = svg("text", { x: X(y) + bw / 2, y: H - 6, "text-anchor": "middle", "font-size": 10, "font-family": "ui-monospace, Menlo, monospace", fill: "var(--ink-2)" }, el);
     t.textContent = String(y);
   }
   // Years where A and C are printed together
@@ -817,14 +817,14 @@ function renderTM() {
   if (both !== null && both <= y1) {
     const x = X(both) + bw / 2;
     svg("line", { x1: x, x2: x, y1: 8, y2: H - 20, stroke: "var(--violet)", "stroke-width": 1.4, "stroke-dasharray": "3 3" }, el);
-    if (!small) { const t = svg("text", { x: x + 4, y: 16, "font-size": 10, "font-family": "Martian Mono, monospace", fill: "var(--violet)" }, el); t.textContent = `${both}: printed together`; }
+    if (!small) { const t = svg("text", { x: x + 4, y: 16, "font-size": 10, "font-family": "ui-monospace, Menlo, monospace", fill: "var(--violet)" }, el); t.textContent = `${both}: printed together`; }
   }
   // Handle
   const hx = X(S.year) + bw;
   const hg = svg("g", { class: "handle" }, el);
   svg("line", { x1: hx, x2: hx, y1: 2, y2: H - 18, stroke: "var(--ink)", "stroke-width": 2 }, hg);
   svg("rect", { x: hx - 22, y: mid - 10, width: 44, height: 20, rx: 10, fill: "var(--ink)" }, hg);
-  const ht = svg("text", { x: hx, y: mid + 4, "text-anchor": "middle", "font-size": 11, "font-family": "Martian Mono, monospace", fill: "var(--sheet)" }, hg);
+  const ht = svg("text", { x: hx, y: mid + 4, "text-anchor": "middle", "font-size": 11, "font-family": "ui-monospace, Menlo, monospace", fill: "var(--sheet)" }, hg);
   ht.textContent = String(S.year);
   $("tm-date").textContent = `31 Dec ${S.year}`;
   const nA = S.years.a.filter((y) => y <= S.year).length, nC = S.years.c.filter((y) => y <= S.year).length;
@@ -1100,7 +1100,7 @@ function reliability(bins: Array<{ mean_predicted: number; observed_rate: number
   const lo = Math.floor(Math.log10(Math.min(...all))), hi = Math.ceil(Math.log10(Math.max(...all)));
   const X = (v: number) => 30 + ((Math.log10(v) - lo) / (hi - lo)) * 200, Y = (v: number) => 180 - ((Math.log10(v) - lo) / (hi - lo)) * 170;
   let s = `<svg viewBox="0 0 240 200" role="img" aria-label="Reliability diagram"><line x1="30" y1="180" x2="230" y2="10" stroke="var(--graphite)" stroke-dasharray="4 4"/><line x1="30" y1="180" x2="230" y2="180" stroke="var(--rule)"/><line x1="30" y1="10" x2="30" y2="180" stroke="var(--rule)"/>`;
-  s += `<text x="30" y="196" font-size="9" font-family="Martian Mono, monospace" fill="var(--ink-2)">1e${lo}</text><text x="230" y="196" font-size="9" text-anchor="end" font-family="Martian Mono, monospace" fill="var(--ink-2)">1e${hi}</text>`;
+  s += `<text x="30" y="196" font-size="9" font-family="ui-monospace, Menlo, monospace" fill="var(--ink-2)">1e${lo}</text><text x="230" y="196" font-size="9" text-anchor="end" font-family="ui-monospace, Menlo, monospace" fill="var(--ink-2)">1e${hi}</text>`;
   s += `<polyline fill="none" stroke="var(--violet)" stroke-width="1.6" points="${pts.map((b) => `${X(b.mean_predicted)},${Y(b.observed_rate)}`).join(" ")}"/>`;
   s += pts.map((b) => `<circle cx="${X(b.mean_predicted)}" cy="${Y(b.observed_rate)}" r="3" fill="var(--violet)"/>`).join("");
   return s + "</svg>";

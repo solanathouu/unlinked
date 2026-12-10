@@ -38,7 +38,8 @@ const load = (src: string) => new Promise<HTMLImageElement>((res, rej) => { cons
 
 // ---------------------------------------------------------------------------------------------------------
 // Print plates
-const PINK = [255, 72, 176], BLUE = [126, 168, 238], VIOLET = [96, 45, 159];
+// the inks of the tool page ("The word"): the A literature in ink, the C literature in grey, both meet in the link blue
+const PINK = [24, 25, 30], BLUE = [124, 127, 136], VIOLET = [35, 64, 255];
 const IW = 1400, IH = 930;
 type Dot = { x: number; y: number; s: number; yr: number };
 
@@ -88,7 +89,6 @@ function dotsFor(alpha: Float32Array, years: number[], seed: number): Dot[] {
 // ---------------------------------------------------------------------------------------------------------
 let D: Landing;
 let dotsA: Dot[] = [], dotsC: Dot[] = [];
-let paperPat: HTMLCanvasElement;
 const cv = $("c") as HTMLCanvasElement, cx = cv.getContext("2d")!;
 let W = 0, H = 0;
 
@@ -97,7 +97,7 @@ function resize() {
   cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 const rgba = (c: number[], a: number) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
-function word(t: string, x: number, y: number, size: number, col: number[], a: number, font = `800 ${size}px "Big Shoulders Display"`) {
+function word(t: string, x: number, y: number, size: number, col: number[], a: number, font = `600 ${size}px "Switzer", sans-serif`) {
   cx.globalCompositeOperation = "multiply"; cx.font = font; cx.textAlign = "center"; cx.fillStyle = rgba(col, a); cx.fillText(t, x, y);
 }
 /** A paper-coloured knockout behind a label, so type never sits on the dots. */
@@ -105,7 +105,7 @@ function knock(t: string, x: number, y: number, font: string, a: number) {
   cx.font = font;
   const w = cx.measureText(t).width, m = cx.measureText("M");
   const h = (m.actualBoundingBoxAscent || 10) * 1.25;
-  cx.globalCompositeOperation = "source-over"; cx.fillStyle = `rgba(246,241,229,${0.82 * a})`;
+  cx.globalCompositeOperation = "source-over"; cx.fillStyle = `rgba(247,248,250,${0.82 * a})`;
   cx.fillRect(x - w / 2 - h * 0.25, y - h, w + h * 0.5, h * 1.25);
 }
 function regMark(x: number, y: number, dx: number, col: number[]) {
@@ -163,7 +163,7 @@ function frame(now = performance.now()) {
   // Reduced motion: the finished print beside the headline, nothing moves.
   const phone = W < 760, out = reduce && forced === null ? 0 : Math.min(1, shown * 16);
   cx.globalCompositeOperation = "source-over";
-  cx.fillStyle = cx.createPattern(paperPat, "repeat")!; cx.fillRect(0, 0, W, H);
+  cx.fillStyle = "rgb(247,248,250)"; cx.fillRect(0, 0, W, H); // the page's flat ground (the riso paper texture is no longer drawn)
 
   const meet = ss(year, 1988.95, 1989.6);
   const cStart = phone ? [-IW * 0.47, IH * 0.66] : [0, 0], cEnd = [-IW * 0.36, IH * 0.02];
@@ -182,7 +182,7 @@ function frame(now = performance.now()) {
   const ox = box.x + (box.w - cw * sc) / 2 - minX * sc, oy = box.y + (box.h - ch * sc) / 2 - minY * sc + (phone ? 0 : 22 * meet);
   const jit = reduce || forced !== null ? 0 : Math.sin((now - t0) / 650) * 0.9;
   const off = 5 * (1 - meet) + jit;
-  const monoFont = (px: number) => `500 ${px * u}px "Martian Mono"`;
+  const monoFont = (px: number) => `500 ${px * u}px ui-monospace, Menlo, monospace`;
 
   cx.save(); cx.translate(ox, oy); cx.scale(sc, sc);
   // The plates themselves, unprinted: a faint guide so the two pictures read before many papers exist.
@@ -235,7 +235,7 @@ function frame(now = performance.now()) {
       const ctl = [(from[0] + to[0]) / 2 + perp[0] * side * IH * 0.05, (from[1] + to[1]) / 2 + perp[1] * side * IH * 0.05];
       const at = (t: number) => [qb(t, from[0], ctl[0], to[0]), qb(t, from[1], ctl[1], to[1])];
       const printed = sorted.filter((y) => y <= year).length;
-      cx.globalCompositeOperation = "source-over"; cx.strokeStyle = `rgba(246,241,229,${0.45 * gone * Math.min(1, printed / Math.max(3, N * 0.3))})`; cx.lineWidth = 11 * u; cx.lineCap = "round";
+      cx.globalCompositeOperation = "source-over"; cx.strokeStyle = `rgba(247,248,250,${0.45 * gone * Math.min(1, printed / Math.max(3, N * 0.3))})`; cx.lineWidth = 11 * u; cx.lineCap = "round";
       cx.beginPath(); for (let i = 0; i <= 30; i++) { const [x, y] = at(i / 30); if (i) cx.lineTo(x, y); else cx.moveTo(x, y); } cx.stroke();
       cx.globalCompositeOperation = "multiply"; cx.fillStyle = rgba(col, .95 * gone); cx.beginPath();
       sorted.forEach((y, i) => { if (y > year) return; const [x, yy] = at((i + 1) / (N + 1)); cx.moveTo(x + 2.6 * u, yy); cx.arc(x, yy, 2.6 * u, 0, Math.PI * 2); });
@@ -245,7 +245,7 @@ function frame(now = performance.now()) {
     row(node, fC, b.bc_years, BLUE);
     const a = ss(year, b.shared_from!, b.shared_from! + 0.8); // the node keeps full ink; only its paths step back in 1986 to 1988
     if (a > 0) {
-      cx.globalCompositeOperation = "source-over"; cx.fillStyle = `rgba(246,241,229,${a})`;
+      cx.globalCompositeOperation = "source-over"; cx.fillStyle = `rgba(247,248,250,${a})`;
       cx.beginPath(); cx.arc(node[0], node[1], 13 * u, 0, Math.PI * 2); cx.fill();
       cx.lineWidth = 3 * u;
       cx.globalCompositeOperation = "multiply";
@@ -288,7 +288,7 @@ function frame(now = performance.now()) {
       const fsz = (phone ? 11.5 : 13.5) * u, lh = fsz * 1.45;
       cx.font = monoFont(phone ? 11.5 : 13.5);
       const wmax = Math.max(...lines.map((l) => cx.measureText(l).width));
-      cx.globalCompositeOperation = "source-over"; cx.fillStyle = "rgba(246,241,229,.96)";
+      cx.globalCompositeOperation = "source-over"; cx.fillStyle = "rgba(247,248,250,.96)";
       cx.fillRect(tx0 - wmax / 2 - 10 * u, ty0 - fsz - 6 * u, wmax + 20 * u, lines.length * lh + 10 * u);
       cx.strokeStyle = "rgba(50,40,60,.9)"; cx.lineWidth = 1.5 * u;
       cx.strokeRect(tx0 - wmax / 2 - 10 * u, ty0 - fsz - 6 * u, wmax + 20 * u, lines.length * lh + 10 * u);
@@ -302,7 +302,7 @@ function frame(now = performance.now()) {
     const dx = phone ? x + 18 * u + k * 46 * u : x - 70 * u + k * 46 * u, dy = phone ? y : y - 120 * u;
     cx.globalCompositeOperation = "multiply"; cx.fillStyle = rgba(VIOLET, .95 * a);
     cx.beginPath(); cx.arc(dx, dy, 8 * u, 0, Math.PI * 2); cx.fill();
-    cx.globalCompositeOperation = "source-over"; cx.fillStyle = `rgba(246,241,229,${.92 * a})`;
+    cx.globalCompositeOperation = "source-over"; cx.fillStyle = `rgba(247,248,250,${.92 * a})`;
     cx.fillRect(dx - 19 * u, dy - 28 * u, 38 * u, 18 * u);
     word(String(w.year), dx, dy - 14 * u, 0, VIOLET, .95 * a, monoFont(phone ? 11 : 12.5));
   });
@@ -310,11 +310,11 @@ function frame(now = performance.now()) {
     const hit = Math.min(1, hold * 3), k = (phone ? 1.15 : 1) * (1.35 - 0.35 * hit);
     cx.save(); cx.translate(phone ? IW * 0.30 : IW * 0.56 + cdx * 0.15, phone ? IH * 0.92 : IH * 0.80); cx.rotate(-0.12); cx.scale(k, k);
     cx.globalAlpha = hit < 1 ? 0 : 1;
-    cx.globalCompositeOperation = "source-over"; cx.fillStyle = "rgba(246,241,229,.86)"; cx.fillRect(-220, -48, 440, 96);
+    cx.globalCompositeOperation = "source-over"; cx.fillStyle = "rgba(247,248,250,.86)"; cx.fillRect(-220, -48, 440, 96);
     cx.globalCompositeOperation = "multiply"; cx.strokeStyle = rgba(VIOLET, 1); cx.fillStyle = rgba(VIOLET, 1); cx.lineWidth = 5;
     cx.strokeRect(-230, -58, 460, 116); cx.lineWidth = 2; cx.strokeRect(-220, -48, 440, 96);
-    cx.textAlign = "center"; cx.font = '800 46px "Big Shoulders Display"'; cx.fillText("PRINTED TOGETHER", 0, -2);
-    cx.font = '500 20px "Martian Mono"'; cx.fillText(`${D.reveal_year} · DOUBLE-BLIND TRIAL`, 0, 32); cx.restore(); cx.globalAlpha = 1;
+    cx.textAlign = "center"; cx.font = '600 40px "Switzer", sans-serif'; cx.fillText("PRINTED TOGETHER", 0, -2);
+    cx.font = '500 18px ui-monospace, Menlo, monospace'; cx.fillText(`${D.reveal_year} · DOUBLE-BLIND TRIAL`, 0, 32); cx.restore(); cx.globalAlpha = 1;
   }
   cx.restore();
 
@@ -490,7 +490,7 @@ async function main() {
   $("cue").textContent = `Scroll: the papers print year by year, ${START} to ${D.reveal_year}`;
   fillStatic();
   void fillQuery();
-  const [mA, mC, paper] = await Promise.all([load(`${BASE}img/b-plate-pink.webp`), load(`${BASE}img/b-plate-blue.webp`), load(`${BASE}img/b-paper.webp`), document.fonts.ready]);
+  const [mA, mC] = await Promise.all([load(`${BASE}img/b-plate-pink.webp`), load(`${BASE}img/b-plate-blue.webp`), document.fonts.ready]);
   // Papers that name both are the violet dots; the plates hold the rest.
   const bothYears = D.reveal.map((w) => w.year);
   const minus = (years: number[]) => { const left = [...years]; for (const y of bothYears) { const i = left.lastIndexOf(y); if (i >= 0) left.splice(i, 1); } return left; };
@@ -504,7 +504,6 @@ async function main() {
     const img = new Image(); img.src = c.toDataURL(); return img;
   };
   plateA = tint(mA, PINK); plateC = tint(mC, BLUE);
-  const pc = document.createElement("canvas"); pc.width = pc.height = 384; pc.getContext("2d")!.drawImage(paper as HTMLImageElement, 0, 0, 384, 384); paperPat = pc;
   resize();
   addEventListener("resize", resize);
   if (forced !== null) (window as any).__setP(forced); else frame();
