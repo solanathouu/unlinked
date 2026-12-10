@@ -139,7 +139,9 @@ for (const el of [main, $("slot-work"), $("slot-fig")]) ro.observe(el);
 // ---------------------------------------------------------------------------------------------------------
 // Ask
 const q = $<HTMLTextAreaElement>("q");
-function grow() { q.style.height = "auto"; q.style.height = `${q.scrollHeight}px`; }
+let emptyH = 0;
+/** The title field grows with the question, never below the example's height (no jump at the first keystroke). */
+function grow() { q.style.height = "auto"; if (!q.value) emptyH = q.scrollHeight; q.style.height = `${Math.max(q.scrollHeight, q.value ? 0 : emptyH)}px`; }
 q.addEventListener("input", grow);
 q.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); $<HTMLFormElement>("form").requestSubmit(); } });
 $<HTMLFormElement>("form").addEventListener("submit", (ev) => { ev.preventDefault(); const v = q.value.trim(); if (v) run(v); else askFirst(); });
@@ -263,7 +265,9 @@ function select(i: number, first = false) {
   sel = ((i % ls.length) + ls.length) % ls.length;
   const L = ls[sel];
   const word = $("word");
-  word.textContent = L.bridge;
+  // MeSH headings are inverted ("Fatty Acids, Nonesterified"): the word reads in natural order (display only)
+  const inv = /^([^,]+), ([^,]+)$/.exec(L.bridge);
+  word.textContent = inv && L.paths[0]?.bridge.id.startsWith("mesh:") ? `${inv[2]} ${inv[1]}` : L.bridge;
   word.classList.toggle("struck", L.status === "struck");
   fitWord();
   if (!capture) $("wordbox").animate([{ clipPath: "inset(-10% 100% -20% 0)" }, { clipPath: "inset(-10% 0 -20% 0)" }], { duration: 900, easing: OUT });
@@ -332,7 +336,8 @@ function renderCounts(L: Lead) {
   const p = L.paths[0], s = engine.state;
   if (!p) { $("counts").textContent = ""; return; }
   const sp = L.concordance && p.spokes ? p.spokes : [{ lit: p.from, n: p.n_ab, first_year: 0 }, { lit: p.to, n: p.n_bc, first_year: 0 }];
-  $("counts").innerHTML = `${esc(L.bridge)} with ` + sp.map((k) => `<span class="ink${k.lit}">${esc(engine.litName(k.lit))}</span> ${works(k.n)}${k.first_year ? ` (first in ${k.first_year})` : ""}`).join(", ") + (s.year ? `, up to ${s.year}` : "") + "."
+  const upper = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+  $("counts").innerHTML = (L.status === "partly" ? `<span class="sx">The critic struck ${L.struck} of the ${L.sentences.length} sentences for this bridge (below).</span>` : "") + `${esc(upper(L.bridge))} with ` + sp.map((k) => `<span class="ink${k.lit}">${esc(engine.litName(k.lit))}</span> ${works(k.n)}${k.first_year ? ` (first in ${k.first_year})` : ""}`).join(", ") + (s.year ? `, up to ${s.year}` : "") + "."
     // the answer's notice (no Anthropic key: template sentences; a premise; a concordance note) stays in view
     + (s.answer?.notice ? `<span class="nt">${esc(s.answer.notice)}</span>` : "");
 }

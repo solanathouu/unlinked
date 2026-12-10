@@ -100,8 +100,8 @@ export class GraphModel {
 /** The counts under a bridge's label: works with each literature it joins (each spoke of a concordance). */
 export const bridgeCounts = (p: LeadPath): string[] =>
   p.kind === "concordance" && p.spokes?.length
-    ? p.spokes.map((sp, i, all) => `${sp.n} ${i === 0 ? "papers " : ""}with ${sp.term.name}${i < all.length - 1 ? "," : ""}`)
-    : [`${p.n_ab} papers with ${p.a.name},`, `${p.n_bc} with ${p.c.name}`];
+    ? p.spokes.map((sp, i, all) => `${sp.n} ${i === 0 ? "works " : ""}with ${sp.term.name}${i < all.length - 1 ? "," : ""}`)
+    : [`${p.n_ab} works with ${p.a.name},`, `${p.n_bc} with ${p.c.name}`];
 
 /** What the page asks of a graph view. Both the WebGL scene and the 2D fallback implement it. */
 export interface GraphView {

@@ -336,3 +336,4 @@ body[data-phase="answer"] .lbl.gap { opacity: 0 !important; }
 .stop { font-size: 14px; text-decoration: underline; text-underline-offset: 3px; flex: none; }
 /* a phone scrolls the page with one finger over the graph (dragging turns it with a mouse) */
 @media (pointer: coarse) { .stage canvas { touch-action: pan-y; } }
+.counts .sx { display: block; margin-bottom: 4px; color: oklch(0.5 0.17 28); font-weight: 500; }
