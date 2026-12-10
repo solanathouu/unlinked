@@ -22,6 +22,8 @@ const SOURCES = [
   "eval/results/agents-swanson.json",
   "eval/results/agents-swanson-v2d.json",
   "eval/results/agents-stress-v2d.json",
+  "eval/results/agents-swanson-v2d-shipped.json",
+  "eval/results/agents-stress-v2d-shipped.json",
   "docs/specs/2026-12-09-agents-v2d-threshold-protocol.md",
   "eval/results/meaning-check.json",
   "eval/results/multi-literature.json",

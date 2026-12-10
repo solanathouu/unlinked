@@ -38,6 +38,18 @@ Claude: about 0.005 USD a run, 36 runs, under 0.25 USD (cap 0.50 USD). OpenAlex:
 - Run 2 (stress) was already running with change 2 and is kept as the record of that configuration.
 - Added now, before they run, so that the code that ships has its own figures on today's data: the Swanson measure and the stress questions once more with change 2 reverted (`--tag shipped`), and the 12 free questions on that same code. Same rule of one run each.
 
-## Results
+- 2026-12-10, 20:03 to 20:12 Paris, at 6aac0f8: the Swanson measure and the stress questions with change 2 reverted, each once, complete. The 12 free questions ran at 6aac0f8 between 19:57 and 20:03.
 
-(filled after the runs)
+## Results (2026-12-10)
+
+| Measure | Morning (v2d, before) | Fixes with change 2 (not shipped) | Shipped (change 2 reverted) |
+|---|---|---|---|
+| Swanson: runs with a published bridge among the agents' leads | 8 of 12 | 4 of 12 | **7 of 12** (bar 7: met) |
+| Swanson: same, deterministic baseline | 9 of 12 | 6 of 12 | 6 of 12 |
+| Swanson: sentences replayed | 69 of 72 | 67 of 72 | 70 of 72 |
+| Stress: answered, declined | 9, 2 | 9, 1 | 9, 1 |
+| Stress: sentences replayed | 53 of 54 | 53 of 54 | 54 of 54 |
+
+Files: `eval/results/agents-swanson-v2d-shipped.json`, `agents-stress-v2d-shipped.json` (shipped), `agents-swanson-v2d-fixes.json`, `agents-stress-v2d-fixes.json` (not shipped). The baseline, which no change touches, moved from 9 to 6 with the data (the magnesium and migraine case lost Seizures from its top 3), so the morning and evening columns differ by data as well as by code. In the stress set, "fish oil" alone is now stopped by the planner proposing one literature instead of declining in words; both stop the run.
+
+The 12 free questions, before and after (descriptive): "1 works" is gone (question 5); the restatement Air Pollutants is no longer a lead (question 8); question 6 replays 6 of 6 sentences instead of 4 of 6; natural-order MeSH names appear and replay ("genetic promoter regions", "single nucleotide polymorphisms", question 10); the keyless template says "in this sample" and cites English titles. Generic bridges remain (Environment and Genetic Predisposition to Disease in question 8, Metabolism in question 3, Recurrence in question 6, Single Nucleotide Polymorphism in questions 7 and 10, acoustics in question 5): the instruction meant to skip them is the change the rule reverted.

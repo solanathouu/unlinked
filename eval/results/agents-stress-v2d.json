@@ -1,5 +1,5 @@
 {
-  "about": "Stress test of the five agents on 12 questions (8 regular, 4 edge cases). Each ran once, live, as of the current year. Failures are kept; a question the planner declines counts as declined, not answered.",
+  "about": "Superseded by agents-stress-v2d-shipped.json (amendment of 2026-12-10). Stress test of the five agents on 12 questions (8 regular, 4 edge cases). Each ran once, live, as of the current year. Failures are kept; a question the planner declines counts as declined, not answered.",
   "command": "node scripts/stress-agents.ts --v2d",
   "method": "v2d",
   "model": "claude-haiku-5-5",
