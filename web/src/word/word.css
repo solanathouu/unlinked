@@ -123,14 +123,6 @@ main { position: relative; }
 }
 .word.struck { color: var(--ink-3); text-decoration: line-through; text-decoration-thickness: .05em; }
 
-.rays { position: relative; display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 0 32px; padding-top: 58px; margin-top: 4px; max-width: 980px; }
-.rays svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.rays path { stroke: var(--signal); stroke-width: 1.2; fill: none; }
-.rays circle { fill: var(--signal); }
-.spoke { margin: 0; display: grid; gap: 1px; padding-left: 1px; }
-.spoke b { font-weight: 600; font-size: 19px; letter-spacing: -.01em; }
-.spoke span { font-size: 13px; color: var(--ink-3); }
-
 .spread { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 40%); grid-template-areas: "line fig" "proof fig" "others fig" "acts fig"; grid-template-rows: auto auto auto 1fr; column-gap: 64px; margin-top: 30px; }
 .line { grid-area: line; margin: 0; font-size: 26px; font-weight: 500; letter-spacing: -.015em; line-height: 1.26; max-width: 30em; }
 .line .b { color: var(--signal); }
@@ -277,10 +269,6 @@ main { position: relative; }
 #answer { position: relative; }
 .perch { position: absolute; z-index: 3; pointer-events: none; }
 .perch .mascot { width: clamp(64px, 7vw, 104px); height: clamp(64px, 7vw, 104px); display: block; }
-/* the rays draw themselves from the word to each literature */
-.rays path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ray .9s cubic-bezier(.16, 1, .3, 1) calc(.35s + var(--d, 0ms)) forwards; }
-.cap .rays path { animation: none; stroke-dashoffset: 0; }
-@keyframes ray { to { stroke-dashoffset: 0; } }
 @media (max-width: 760px) {
   .crew { flex-direction: row; align-items: center; }
   .crew .mascot.crewm { width: 96px; height: 96px; margin: -16px -14px -14px -12px; }
@@ -306,3 +294,33 @@ main { position: relative; }
 #ask textarea:focus::placeholder { color: var(--ink-3); }
 .aq .src { color: var(--ink-2); }
 @media (max-width: 760px) { .ov:has(.lbl.brg.islead) .lbl.brg:not(.islead):not(.hov) { opacity: 0; pointer-events: none; } }
+
+/* ---------- answer, R4 (Nathan, 10/12): one screen at 1440x780, the graph as the second hero ---------- */
+#answer { padding-top: 18px; padding-bottom: 64px; }
+.ahead { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
+.ahead .aq { max-width: 80ch; }
+.aq .src { display: block; margin: 3px 0 0; white-space: normal; font-size: 13px; color: var(--ink-2); }
+.again { flex: none; font-weight: 500; font-size: 15px; padding: 9px 20px 10px; border-radius: 999px; background: var(--ink); color: var(--bg); transition: background .3s; }
+.again:hover { background: oklch(0.32 0.012 262); }
+.wordbox { margin-top: 6px; }
+.spread { grid-template-columns: minmax(0, 1fr) minmax(0, 46%); grid-template-areas: "line fig" "counts fig" "others fig" "acts fig" "proof fig"; grid-template-rows: auto auto auto auto 1fr; column-gap: 56px; margin-top: 14px; }
+.line { font-size: 24px; }
+.counts { grid-area: counts; margin: 8px 0 0; font-size: 13.5px; color: var(--ink-3); }
+.counts span { color: var(--ink-2); }
+.others { margin-top: 16px; }
+.acts { margin-top: 18px; }
+.proof { margin-top: 18px; }
+.fig { align-self: start; margin-top: -6px; }
+#slot-fig { height: clamp(380px, calc(100svh - 330px), 660px); }
+/* in the answer the gap reads in the sentence: the graph keeps its picture */
+body[data-phase="answer"] .lbl.gap { opacity: 0 !important; }
+.lbl.gap { border: 0; background: transparent; color: var(--ink-4); font-size: 11.5px; }
+@media (max-width: 760px) {
+  .ahead { flex-direction: column; gap: 10px; }
+  .again { padding: 0; background: none; color: var(--ink); font-size: 15px; text-decoration: underline; text-underline-offset: 4px; }
+  .again:hover { background: none; }
+  .spread { grid-template-columns: 1fr; grid-template-areas: "line" "counts" "others" "acts" "fig" "proof"; grid-template-rows: none; }
+  .line { font-size: 20px; }
+  .fig { margin: 18px calc(var(--pad) * -1) 0; }
+  #slot-fig { height: 62svh; }
+}

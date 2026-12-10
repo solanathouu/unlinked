@@ -56,21 +56,23 @@
   </section>
 
   <section id="answer" class="screen" hidden>
-    <p class="aq" id="aq"></p>
+    <div class="ahead">
+      <p class="aq" id="aq"></p>
+      <button type="button" class="again" id="again">Ask another question</button>
+    </div>
     <div class="wordbox" id="wordbox"><h1 class="word" id="word"></h1></div>
-    <div class="rays" id="rays" hidden></div>
     <div class="spread">
       <p class="line" id="line"></p>
-      <ol class="proof" id="proof"></ol>
+      <p class="counts" id="counts"></p>
       <nav class="others" id="others" aria-label="Bridges"></nav>
+      <div class="acts">
+        <button type="button" class="more" id="morebtn" aria-expanded="false" aria-controls="sheet">Show more</button>
+      </div>
+      <ol class="proof" id="proof"></ol>
       <figure class="fig">
         <div class="slot" id="slot-fig"></div>
         <figcaption id="cap"></figcaption>
       </figure>
-      <div class="acts">
-        <button type="button" class="more" id="morebtn" aria-expanded="false" aria-controls="sheet">Show more</button>
-        <button type="button" class="quiet" id="again">Ask another question</button>
-      </div>
     </div>
     <div class="sheet" id="sheet" hidden></div>
   </section>

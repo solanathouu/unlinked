@@ -45,15 +45,18 @@ const link = mascot();
 link.classList.add("crewm");
 $("now").before(link);
 glyphs.hidden = true; // the five glyphs stay for the agents' list in "Show more"
+// On the answer, Link stays out (Nathan, 10/12); ?link=word puts it back, hooked onto the last letters of the word.
+const PERCH = new URLSearchParams(location.search).get("link") === "word";
 const perch = document.createElement("div");
 perch.className = "perch";
 perch.hidden = true;
 const hooked = mascot();
 hooked.dataset.state = "found";
 perch.append(hooked);
-$("answer").append(perch);
+if (PERCH) $("answer").append(perch);
 /** Link stands on the x-height of the word's last letters (the line box's bottom is about 0.24 em under the baseline). */
 function placePerch() {
+  if (!PERCH) return;
   const w = $("word"), host = $("answer");
   const r = document.createRange(); r.selectNodeContents(w);
   const rects = r.getClientRects(), last = rects[rects.length - 1];
@@ -66,7 +69,7 @@ function placePerch() {
 }
 /** Link hops again at every bridge. */
 function hop() {
-  if (capture) return;
+  if (capture || !PERCH) return;
   hooked.dataset.state = "idle"; void hooked.offsetWidth; hooked.dataset.state = "found";
 }
 /** Numbers in the tally count up instead of jumping. */
@@ -130,7 +133,7 @@ function place(glide = false) {
   // the camera frames for the canvas's shape: tell the view now, not on the next resize callback
   engine.view.resize();
 }
-const ro = new ResizeObserver(() => { place(); if (phase === "answer") { fitWord(); drawRays(); placePerch(); } });
+const ro = new ResizeObserver(() => { place(); if (phase === "answer") { fitWord(); placePerch(); } });
 for (const el of [main, $("slot-work"), $("slot-fig")]) ro.observe(el);
 
 // ---------------------------------------------------------------------------------------------------------
@@ -231,7 +234,7 @@ function select(i: number, first = false) {
   renderLine(L);
   renderProof(L);
   renderOthers();
-  renderRays(L);
+  renderCounts(L);
   requestAnimationFrame(() => { placePerch(); hop(); });
   // the first time, the camera flies to the bridge once the graph has receded into its figure
   if (first && !capture) window.setTimeout(() => { if (sel === 0 && phase === "answer") engine.focus(L.pathId || null); }, 1000);
@@ -248,7 +251,7 @@ function renderEmpty() {
   $("line").textContent = s.answer?.notice ?? s.message?.text ?? "The agents found no concept that both literatures meet.";
   $("proof").innerHTML = "";
   $("others").innerHTML = "";
-  $("rays").hidden = true;
+  $("counts").textContent = "";
 }
 
 /** Biggest size at which the word fits its box without cutting: one line, or two if one line would be small. */
@@ -256,7 +259,8 @@ function fitWord() {
   const w = $("word"), box = $("wordbox");
   if (!w.textContent || box.clientWidth === 0) return;
   const phone = innerWidth < 700;
-  const max = phone ? Math.min(112, innerWidth * 0.28) : Math.min(232, innerHeight * 0.24);
+  // the word leaves room for the answer, the bridges, Show more and the graph in one screen
+  const max = phone ? Math.min(104, innerWidth * 0.26) : Math.min(200, innerHeight * 0.19);
   const fit = (lines: number) => {
     for (let size = max; size > 14; size *= 0.96) {
       w.style.fontSize = `${size}px`;
@@ -282,9 +286,17 @@ function renderLine(L: Lead) {
     return;
   }
   const gap = s.gaps.find((g) => (g.from === p.from && g.to === p.to) || (g.from === p.to && g.to === p.from));
-  const a = esc(p.a.name), c = esc(p.c.name), b = esc(L.bridge);
+  const a = esc(engine.litName(p.from)), c = esc(engine.litName(p.to)), b = esc(L.bridge);
   const first = !gap ? "" : gap.n === 0 ? `No work in this sample names both ${a} and ${c}${year}. ` : `${works(gap.n)} in this sample name both ${a} and ${c}${year}. `;
   $("line").innerHTML = `${first}<span class="b">${b}</span> meets both.`;
+}
+
+/** The counts behind the bridge, one quiet line: works naming the bridge with each literature (and the first year). */
+function renderCounts(L: Lead) {
+  const p = L.paths[0], s = engine.state;
+  if (!p) { $("counts").textContent = ""; return; }
+  const sp = L.concordance && p.spokes ? p.spokes : [{ lit: p.from, n: p.n_ab, first_year: 0 }, { lit: p.to, n: p.n_bc, first_year: 0 }];
+  $("counts").innerHTML = `${esc(L.bridge)} with ` + sp.map((k) => `<span class="ink${k.lit}">${esc(engine.litName(k.lit))}</span> ${works(k.n)}${k.first_year ? ` (first in ${k.first_year})` : ""}`).join(", ") + (s.year ? `, up to ${s.year}` : "") + ".";
 }
 
 /** The writer's sentences for this bridge, each with the critic's two readings: replayed in the graph or struck
@@ -328,35 +340,6 @@ addEventListener("keydown", (ev) => {
 const leadOf = (pathId: string) => leads().findIndex((l) => l.paths.some((p) => p.pathId === pathId));
 $("ov").addEventListener("pick", (ev) => { const i = leadOf((ev as CustomEvent<string>).detail); if (phase === "answer" && i >= 0 && i !== sel) select(i); });
 $("ov").addEventListener("hoverpath", (ev) => { const id = (ev as CustomEvent<string | null>).detail; engine.hover(id && leadOf(id) >= 0 ? id : null); });
-
-// ---------------------------------------------------------------------------------------------------------
-// Concordance: the word with its literatures as typographic rays, one line from the word to each.
-function renderRays(L: Lead) {
-  const p = L.paths[0], el = $("rays");
-  // a pair gets the same rays as a concordance: the word, then one line to each literature it meets
-  const sp = L.concordance ? p?.spokes : p ? [{ lit: p.from, term: p.a, n: p.n_ab, first_year: 0 }, { lit: p.to, term: p.c, n: p.n_bc, first_year: 0 }] : undefined;
-  el.hidden = !sp?.length;
-  if (!sp?.length) { el.innerHTML = ""; return; }
-  el.style.setProperty("--n", String(sp.length));
-  el.innerHTML = `<svg aria-hidden="true"></svg>` + sp.map((k) => `<p class="spoke"><b class="ink${k.lit}">${esc(engine.litName(k.lit))}</b><span>${esc(k.term.name)}: ${works(k.n)}${k.first_year ? `, first in ${k.first_year}` : ""}</span></p>`).join("");
-  drawRays();
-}
-function drawRays() {
-  const el = $("rays");
-  if (el.hidden) return;
-  const svg = el.querySelector("svg")!, word = $("word");
-  const er = el.getBoundingClientRect(), wr = word.getBoundingClientRect();
-  // the rays leave from under the word, a third of the way in, and end at the top of each literature;
-  // on a phone the literatures stack, and the rays leave from the left edge to the side of each name
-  const stacked = innerWidth <= 760;
-  const ox = stacked ? 6 : Math.min(wr.width * 0.33, er.width * 0.3), oy = 0;
-  const ends = [...el.querySelectorAll<HTMLElement>(".spoke")].map((p) => {
-    const r = p.getBoundingClientRect(), b = p.querySelector("b")!.getBoundingClientRect();
-    return stacked ? [r.left - er.left - 10, b.top - er.top + b.height / 2] : [r.left - er.left + 1, r.top - er.top - 6];
-  });
-  svg.setAttribute("viewBox", `0 0 ${er.width} ${er.height}`);
-  svg.innerHTML = `<circle cx="${ox}" cy="${oy + 2}" r="3"/>` + ends.map(([x, y], i) => `<path pathLength="1" style="--d:${i * 120}ms" d="M${ox} ${oy + 2}L${x} ${y}"/>`).join("");
-}
 
 // ---------------------------------------------------------------------------------------------------------
 // Show more: the dense, exact sheet.
@@ -433,7 +416,7 @@ dlg.addEventListener("close", () => {
   keyLabel();
 });
 
-document.fonts.ready.then(() => { place(); if (phase === "answer") { fitWord(); drawRays(); } });
+document.fonts.ready.then(() => { place(); if (phase === "answer") { fitWord(); placePerch(); } });
 
 // An example clicked before this module ran (index.html keeps it), or a question kept across a reload after a redeploy
 const w0 = window as unknown as { __askReady?: boolean; __askEarly?: string };
