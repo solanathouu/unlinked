@@ -10,8 +10,9 @@ import { costUsd } from "./brief-model.ts";
 export type MeaningVerdict = "supported" | "contradicted" | "not_addressed";
 export type Meaning = { verdict: MeaningVerdict; reason: string; workIds: string[] };
 
-/** Whether a contradicted sentence is struck (the protocol's adoption rule decides; see the protocol's results). */
-export const MEANING_STRIKES = true;
+/** Whether a contradicted sentence is struck. The protocol's rule (two passes agree on >= 80% of the stress-set
+ *  verdicts) was not met: 0.796 (eval/results/meaning-check.json), so verdicts are shown and strike nothing. */
+export const MEANING_STRIKES = false;
 
 export type MeaningItem = { index: number; text: string; facts: string[]; sources: EvidenceWork[] };
 

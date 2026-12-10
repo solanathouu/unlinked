@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 
 /** Files whose figures are checked. */
-const TARGETS = ["README.md", "docs/devpost.md"];
+const TARGETS = ["README.md", "docs/devpost.md", "docs/agents.md", "docs/evaluation.md", "docs/relate.md", "docs/run.md"];
 
 /** Committed files a figure may come from (results, snapshots, measured docs, specs, pinned versions). */
 const SOURCES = [
@@ -23,6 +23,8 @@ const SOURCES = [
   "eval/results/agents-swanson-v2d.json",
   "eval/results/agents-stress-v2d.json",
   "docs/specs/2026-12-09-agents-v2d-threshold-protocol.md",
+  "eval/results/meaning-check.json",
+  "docs/specs/2026-12-10-meaning-check-protocol.md",
   "data/swanson-v2-summary.json",
   "data/snapshots/raynaud-fish-oil/replay.json",
   "data/snapshots/raynaud-fish-oil/manifest.json",

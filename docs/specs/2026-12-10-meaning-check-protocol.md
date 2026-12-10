@@ -29,3 +29,10 @@ The check strikes contradicted sentences by default if the two passes agree on t
 ## Cost guard
 
 About 0.001 USD per judgement call; the 12 stress runs about 0.04 USD in all with the agents. Within the 2 USD cap for the remaining work.
+
+## Results (2026-12-10, `eval/results/meaning-check.json`)
+
+- Stress set: 9 of 12 questions answered; "What is the meaning of life?" declined, "fish oil" and "What could make lithium-ion batteries safer?" stopped (the planner named one literature). 54 of 54 sentences judged: 28 supported, 0 contradicted, 26 not addressed. 0.03791 USD.
+- Stability: the two passes agree on 43 of 54 verdicts, 0.796. No sentence was contradicted in either pass.
+- Adoption: 0.796 is under the 0.80 fixed above, so **the verdicts are shown next to each sentence and strike nothing** (`MEANING_STRIKES = false` in `core/meaning.ts`).
+- The recorded examples: the fish oil lead that motivated this protocol is not caught. Its hypothesis sentence cites the Raynaud side's works, which do not mention fish oil, so it is judged not addressed; its evidence sentence ("fish oil lowers prostacyclin production") is judged supported, which is true of the sentence. The check reads each sentence against its own sources; it does not reason across the two sentences of a lead.

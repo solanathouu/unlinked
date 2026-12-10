@@ -1,0 +1,1377 @@
+{
+  "about": "The critic's meaning check (supported, contradicted, not addressed against each sentence's own sources), measured as its protocol says: docs/specs/2026-12-10-meaning-check-protocol.md. No ground truth: distribution, stability across two independent passes, and every strike listed.",
+  "command": "node eval/meaning-check.ts",
+  "model": "claude-haiku-5-5",
+  "run_at": "2026-12-10T08:16:27.031Z",
+  "questions_answered": 9,
+  "questions": 12,
+  "sentences": 54,
+  "judged": 54,
+  "supported": 28,
+  "contradicted": 0,
+  "not_addressed": 26,
+  "struck_by_meaning": 0,
+  "stability": {
+    "judged_twice": 54,
+    "same_verdict": 43,
+    "agreement": 0.796,
+    "contradicted_in_either_pass": 0,
+    "contradicted_in_both": 0
+  },
+  "adoption": {
+    "rule": "contradicted sentences are struck by default if the two passes agree on at least 80% of the stress-set sentences",
+    "met": false
+  },
+  "contradicted_sentences": [],
+  "llm_cost_usd": 0.03791,
+  "results": [
+    {
+      "question": "Could magnesium deficiency be involved in migraine?",
+      "ok": true,
+      "error": null,
+      "seconds": 33.3,
+      "sentences": [
+        {
+          "text": "Magnesium Deficiency and Migraine Disorders are already co-mentioned in 7 works, and Seizures, a related concept that both literatures share, may explain or extend that link.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "Co-mention counts only show co-occurrence; sources do not address a link between magnesium deficiency and migraine via seizures.",
+            "workIds": []
+          },
+          "second_pass": {
+            "verdict": "not_addressed",
+            "reason": "Sources report magnesium deficiency causing seizures and mention migraine separately, but none state that seizures explain a magnesium-migraine link; co-mention counts alone cannot support a causal claim.",
+            "workIds": [
+              "W2758224593",
+              "W2163292584",
+              "W2030992644"
+            ]
+          }
+        },
+        {
+          "text": "Magnesium Deficiency and Seizures co-occur in 22 works, first in 1947, and Seizures and Migraine Disorders co-occur in 7 works, first in 1985, with the title \"Seizures secondary to hypomagnesemia in patients with short bowel syndrome\" (2010) showing the first link.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "supported",
+            "reason": "The 2010 short bowel syndrome source reports seizures secondary to severe magnesium deficiency, matching the co-mention description; the counts themselves only show co-mention.",
+            "workIds": [
+              "W2163292584"
+            ]
+          },
+          "second_pass": {
+            "verdict": "supported",
+            "reason": "The short bowel syndrome case report states that magnesium deficiency caused tonic-clonic seizures, matching the co-occurrence description and its title.",
+            "workIds": [
+              "W2163292584"
+            ]
+          }
+        },
+        {
+          "text": "Magnesium Deficiency and Migraine Disorders are already co-mentioned in 7 works, and Nitric Oxide may be a molecular bridge between them, a hypothesis suggested by the literature.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "Sources mention nitric oxide, magnesium deficiency and migraine separately but none proposes nitric oxide as a bridge; the hypothesis is not contradicted.",
+            "workIds": []
+          },
+          "second_pass": {
+            "verdict": "not_addressed",
+            "reason": "The sources discuss nitric oxide in magnesium-deficient plants and rats and in migraine, but none link nitric oxide as a bridge between magnesium deficiency and migraine; the bridge is presented as a hypothesis.",
+            "workIds": [
+              "W2161631608",
+              "W2144434908",
+              "W2007452676"
+            ]
+          }
+        },
+        {
+          "text": "Magnesium Deficiency and Nitric Oxide co-occur in 9 works, first in 1991, and Nitric Oxide and Migraine Disorders co-occur in 6 works, first in 1998, with the title \"Comparison of CGRP and NO Responses in the Human Peripheral Microcirculation of Migraine and Control Subjects\" (2008) supporting the second link.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "supported",
+            "reason": "The 2008 source states that CGRP and nitric oxide have a role in migraine pathophysiology, supporting the nitric oxide–migraine link; the co-mention counts alone do not establish causation.",
+            "workIds": [
+              "W2144434908"
+            ]
+          },
+          "second_pass": {
+            "verdict": "supported",
+            "reason": "The 2008 migraine study states that CGRP and nitric oxide have a role in migraine pathophysiology, which supports the nitric oxide–migraine link, though it does not address magnesium.",
+            "workIds": [
+              "W2144434908"
+            ]
+          }
+        },
+        {
+          "text": "Magnesium Deficiency and Migraine Disorders are already co-mentioned in 7 works, and Calcitonin may serve as a hormonal bridge between them, a hypothesis suggested by the literature.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "Sources discuss calcitonin with magnesium deficiency and CGRP antibodies in migraine but do not propose calcitonin as a bridge; the hypothesis is not contradicted.",
+            "workIds": []
+          },
+          "second_pass": {
+            "verdict": "not_addressed",
+            "reason": "The sources report magnesium deficiency effects on parathyroid hormone and calcitonin and CGRP antibodies for migraine, but none propose calcitonin as a hormonal bridge between magnesium deficiency and migraine.",
+            "workIds": [
+              "W1967297635",
+              "W4403869339"
+            ]
+          }
+        },
+        {
+          "text": "Magnesium Deficiency and Calcitonin co-occur in 4 works, first in 1970, and Calcitonin and Migraine Disorders co-occur in 8 works, first in 2011, with the rat study \"Changes in tissue calcium and phosphorus content and plasma concentrations of parathyroid hormone and calcitonin after long-term magnesium deficiency in rats\" (1995) supporting the first link.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "supported",
+            "reason": "The 1995 rat study reports that magnesium deficiency changed plasma calcitonin levels, supporting a magnesium–calcitonin link.",
+            "workIds": [
+              "W1967297635"
+            ]
+          },
+          "second_pass": {
+            "verdict": "supported",
+            "reason": "The 1995 rat study reports that long-term magnesium deficiency changed plasma calcitonin levels, supporting a magnesium–calcitonin link.",
+            "workIds": [
+              "W1967297635"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "question": "What links estrogen to Alzheimer's disease?",
+      "ok": true,
+      "error": null,
+      "seconds": 31,
+      "sentences": [
+        {
+          "text": "Phosphorylation is a process that may bridge Estrogens and Alzheimer Disease, which are already co-mentioned in 3 works of the sample.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "Sources report estrogen receptor phosphorylation and tau phosphorylation in AD, but none states that phosphorylation links estrogens and AD; co-mention counts alone cannot establish this.",
+            "workIds": [
+              "W2118194236",
+              "W2922115661"
+            ]
+          },
+          "second_pass": {
+            "verdict": "not_addressed",
+            "reason": "Sources mention phosphorylation of ERalpha and tau in AD, but none states phosphorylation bridges estrogens and AD; the co-mention counts only support co-mention.",
+            "workIds": [
+              "W2118194236",
+              "W7162128513",
+              "W2922115661"
+            ]
+          }
+        },
+        {
+          "text": "Estrogens and Phosphorylation are co-mentioned in 10 works, first in 2000, and Phosphorylation and Alzheimer Disease in 21 works, first in 1991, with the title 'Interaction of the Double-Strand Break Repair Kinase DNA-PK and Estrogen Receptor-α' describing phosphorylation of the estrogen receptor.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "supported",
+            "reason": "The cited work states that phosphorylation has profound effects on estrogen receptor-alpha function and activity, and the co-mention counts match the sentence.",
+            "workIds": [
+              "W2118194236"
+            ]
+          },
+          "second_pass": {
+            "verdict": "supported",
+            "reason": "W2118194236 states that phosphorylation has profound effects on estrogen receptor-alpha function and activity, and the counts match the graph data.",
+            "workIds": [
+              "W2118194236"
+            ]
+          }
+        },
+        {
+          "text": "Apoptosis is a process that may link Estrogens and Alzheimer Disease, which are already co-mentioned in 3 works of the sample.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "No source states that apoptosis links estrogens and Alzheimer's disease; sources mention estrogen and apoptosis in breast cancer and AD separately.",
+            "workIds": [
+              "W2153772563",
+              "W2034341467"
+            ]
+          },
+          "second_pass": {
+            "verdict": "not_addressed",
+            "reason": "Sources do not state that apoptosis links estrogens and Alzheimer's disease; the W2153772563 apoptosis statement concerns breast cancer genes, not AD.",
+            "workIds": [
+              "W2153772563",
+              "W2034341467"
+            ]
+          }
+        },
+        {
+          "text": "Estrogens and Apoptosis are co-mentioned in 8 works, first in 1998, and Apoptosis and Alzheimer Disease in 16 works, first in 1998.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "supported",
+            "reason": "The co-mention counts are reported directly from the graph and the sentence makes no causal claim.",
+            "workIds": []
+          },
+          "second_pass": {
+            "verdict": "not_addressed",
+            "reason": "The sentence restates co-mention counts only, which the sources do not address beyond co-occurrence.",
+            "workIds": []
+          }
+        },
+        {
+          "text": "Brain-Derived Neurotrophic Factor is a molecule that may extend the link between Estrogens and Alzheimer Disease, which are already co-mentioned in 3 works of the sample.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "The sources link BDNF to AD and estrogen to BDNF expression in rats, but do not state that BDNF extends a link between estrogens and AD.",
+            "workIds": [
+              "W1964713447",
+              "W7162466085"
+            ]
+          },
+          "second_pass": {
+            "verdict": "not_addressed",
+            "reason": "Sources link BDNF to estrogen gene expression and to AD separately, but do not state BDNF extends a link between estrogens and AD.",
+            "workIds": [
+              "W1964713447",
+              "W7162466085",
+              "W4407664683"
+            ]
+          }
+        },
+        {
+          "text": "Estrogens and Brain-Derived Neurotrophic Factor are co-mentioned in 4 works, first in 2005, and Brain-Derived Neurotrophic Factor and Alzheimer Disease in 9 works, first in 1998, with the title 'Estrogen Increases Nociception-Evoked Brain-Derived Neurotrophic Factor Gene Expression in the Female Rat' supporting the first edge.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "supported",
+            "reason": "The cited title and abstract sentence show a study of estrogen regulating BDNF gene expression, matching the first edge; the co-mention counts are reported accurately.",
+            "workIds": [
+              "W1964713447"
+            ]
+          },
+          "second_pass": {
+            "verdict": "supported",
+            "reason": "W1964713447 reports that estrogen increases BDNF gene expression, supporting an estrogen-BDNF edge, and the counts match.",
+            "workIds": [
+              "W1964713447"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "question": "Why might gut bacteria influence Parkinson's disease?",
+      "ok": true,
+      "error": null,
+      "seconds": 39.4,
+      "sentences": [
+        {
+          "text": "Inflammation may be the bridge that links Gastrointestinal Microbiome to Parkinson Disease, and the two are already studied together in 19 works.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "supported",
+            "reason": "The 2021 meta-analysis title links the PD gut microbiome to intestinal inflammation, and the review covers inflammation in PD dysbiosis, though the bridge framing is hypothetical.",
+            "workIds": [
+              "W3135229876",
+              "W3155677729"
+            ]
+          },
+          "second_pass": {
+            "verdict": "not_addressed",
+            "reason": "Framed as a hypothesis ('may be the bridge'); the sources link gut microbes to PD and to intestinal inflammation but do not establish inflammation as the bridge, and the 19-work figure is not in the graph counts.",
+            "workIds": [
+              "W3135229876",
+              "W3155677729"
+            ]
+          }
+        },
+        {
+          "text": "The edge from Gastrointestinal Microbiome to Inflammation has 35 works, first in 2015, and the edge from Inflammation to Parkinson Disease has 9 works, first in 2000, with a 2021 work titled \"Meta-analysis of the Parkinson’s disease gut microbiome suggests alterations linked to intestinal inflammation\".",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "supported",
+            "reason": "The edge counts, first years, and the cited 2021 title match the graph counts and the source title.",
+            "workIds": [
+              "W3135229876"
+            ]
+          },
+          "second_pass": {
+            "verdict": "supported",
+            "reason": "The co-mention counts and years match the graph data, and the cited 2021 meta-analysis title links the PD gut microbiome to intestinal inflammation.",
+            "workIds": [
+              "W3135229876"
+            ]
+          }
+        },
+        {
+          "text": "Alpha-Synuclein may be the bridge that could explain and extend the link already studied together in 19 works between Gastrointestinal Microbiome and Parkinson Disease.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "The sentence is a hypothesis about alpha-synuclein as a bridge; the sources link gut bacteria to alpha-synuclein aggregation but do not establish it as the bridge, and the 19-work figure is not in the graph counts.",
+            "workIds": [
+              "W2999766434",
+              "W7153073466"
+            ]
+          },
+          "second_pass": {
+            "verdict": "not_addressed",
+            "reason": "Framed as a hypothesis ('may be the bridge'); the source says gut microbiome involvement in PD is implicated but how gut bacteria act remains unclear, so it neither supports nor contradicts alpha-synuclein as a bridge.",
+            "workIds": [
+              "W2999766434"
+            ]
+          }
+        },
+        {
+          "text": "The edge from Gastrointestinal Microbiome to alpha-Synuclein has 4 works, first in 2020, and the edge from alpha-Synuclein to Parkinson Disease has 48 works, first in 2000, and a 2020 work is titled \"Probiotic Bacillus subtilis Protects against α-Synuclein Aggregation in C. elegans\".",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "supported",
+            "reason": "The edge counts, first years, and the cited 2020 title match the graph counts and the source title.",
+            "workIds": [
+              "W2999766434"
+            ]
+          },
+          "second_pass": {
+            "verdict": "supported",
+            "reason": "The co-mention counts and years match the graph data, and the cited 2020 title reports a Bacillus subtilis probiotic protecting against alpha-synuclein aggregation.",
+            "workIds": [
+              "W2999766434"
+            ]
+          }
+        },
+        {
+          "text": "Dysbiosis is a related concept that both literatures share, and it may tie Gastrointestinal Microbiome to Parkinson Disease, which are already studied together in 19 works.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "The sentence is a hypothesis that dysbiosis ties the two fields; the sources discuss dysbiosis in PD but do not establish it as a tie, and the 19-work figure is not in the graph counts.",
+            "workIds": [
+              "W3155677729"
+            ]
+          },
+          "second_pass": {
+            "verdict": "not_addressed",
+            "reason": "Framed as a hypothesis ('may tie'); the review discusses dysbiosis in PD, but nothing given establishes dysbiosis as a shared bridge, and the 19-work figure is not in the graph counts.",
+            "workIds": [
+              "W3155677729"
+            ]
+          }
+        },
+        {
+          "text": "The edge from Gastrointestinal Microbiome to Dysbiosis has 100 works, first in 2015, and the edge from Dysbiosis to Parkinson Disease has 4 works, first in 2017, and a 2017 work is titled \"Progression of Parkinson's disease is associated with gut dysbiosis: Two-year follow-up study\".",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "supported",
+            "reason": "The edge counts, first years, and the cited 2017 title match the graph counts and the source title.",
+            "workIds": [
+              "W2766355490"
+            ]
+          },
+          "second_pass": {
+            "verdict": "supported",
+            "reason": "The co-mention counts and years match the graph data, and the cited 2017 title reports that PD progression is associated with gut dysbiosis.",
+            "workIds": [
+              "W2766355490"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "question": "Can exercise reduce the symptoms of depression?",
+      "ok": true,
+      "error": null,
+      "seconds": 40.1,
+      "sentences": [
+        {
+          "text": "Exercise and Depression are already studied together in 16 works, and Fatigue may bridge and extend that link as a related concept that both literatures share.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "The sentence is a co-mention graph statement about a bridging concept; the source on SLE exercise lists fatigue and depression as outcomes but does not establish fatigue as a bridge between exercise and depression.",
+            "workIds": [
+              "W7166578005"
+            ]
+          },
+          "second_pass": {
+            "verdict": "not_addressed",
+            "reason": "The sentence is about co-mention counts and a hypothesized bridging role for Fatigue; the source on SLE exercise covers fatigue and depression as outcomes but does not establish a bridging link.",
+            "workIds": [
+              "W7166578005"
+            ]
+          }
+        },
+        {
+          "text": "Exercise co-occurs with Fatigue in 13 works, first in 1983, and Fatigue co-occurs with Depression in 10 works, first in 2002.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "supported",
+            "reason": "The co-mention counts are reported by the graph and the SLE source lists both fatigue and depression as exercise outcomes, though the counts only support co-mention, not causation.",
+            "workIds": [
+              "W7166578005",
+              "W3157679399"
+            ]
+          },
+          "second_pass": {
+            "verdict": "supported",
+            "reason": "The co-mention counts match the graph counts given, and the SLE meta-analysis lists fatigue and depression among exercise outcomes.",
+            "workIds": [
+              "W7166578005"
+            ]
+          }
+        },
+        {
+          "text": "Exercise and Depression are already studied together in 16 works, and Mental Health may explain or extend that link as a related concept shared by both literatures.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "The sources concern traditional Chinese fitness exercise and mental health outcomes, but do not address mental health as a bridge linking exercise and depression.",
+            "workIds": [
+              "W7221199371"
+            ]
+          },
+          "second_pass": {
+            "verdict": "not_addressed",
+            "reason": "The sentence proposes Mental Health as a bridging concept, which the Chinese fitness exercise network meta-analysis source does not address.",
+            "workIds": [
+              "W7221199371"
+            ]
+          }
+        },
+        {
+          "text": "Exercise co-occurs with Mental Health in 9 works, first in 2010, and Mental Health co-occurs with Depression in 27 works, first in 2003.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "supported",
+            "reason": "The graph counts are stated directly, and the college-student source links exercise with mental health outcomes, which supports co-mention only.",
+            "workIds": [
+              "W7221199371",
+              "W7214113701"
+            ]
+          },
+          "second_pass": {
+            "verdict": "not_addressed",
+            "reason": "The sentence restates co-mention counts; the sources describe mental health outcomes of exercise and stress but give no count-based information to verify them.",
+            "workIds": [
+              "W7221199371",
+              "W7214113701"
+            ]
+          }
+        },
+        {
+          "text": "Exercise and Depression are already studied together in 16 works, and Sleep may bridge that link as a related concept that both literatures share.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "The source on time use patterns relates sleep, physical activity, and depression, but does not establish sleep as a bridge between exercise and depression.",
+            "workIds": [
+              "W7163676389"
+            ]
+          },
+          "second_pass": {
+            "verdict": "not_addressed",
+            "reason": "The sentence proposes Sleep as a bridging concept; the time-use source relates sleep, depression and cardiovascular outcomes but does not establish the proposed link.",
+            "workIds": [
+              "W7163676389"
+            ]
+          }
+        },
+        {
+          "text": "Exercise co-occurs with Sleep in 12 works, first in 2005, and Sleep co-occurs with Depression in 8 works, first in 2003.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "supported",
+            "reason": "The graph counts are reported directly, and the sources mention sleep in exercise contexts and in relation to depression, supporting co-mention only.",
+            "workIds": [
+              "W7215975925",
+              "W3016879428"
+            ]
+          },
+          "second_pass": {
+            "verdict": "not_addressed",
+            "reason": "The sentence restates co-mention counts; the sources mention sleep in exercise contexts and sleep with depression in fibromyalgia, but do not verify the counts.",
+            "workIds": [
+              "W7215975925",
+              "W3016879428"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "question": "What could make lithium-ion batteries safer?",
+      "ok": false,
+      "error": "the planner proposed 1 literature(s); at least 2 are needed",
+      "seconds": 4.9,
+      "sentences": []
+    },
+    {
+      "question": "Can urban trees reduce heat waves in cities?",
+      "ok": true,
+      "error": null,
+      "seconds": 27.6,
+      "sentences": [
+        {
+          "text": "Urban trees and heat waves are already co-mentioned in 13 works, and urban heat island may explain or extend that link as a related concept that both literatures share.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "Sentence is about co-mention counts and a speculative 'may explain' concept link; the sources discuss urban heat islands and heat waves but do not address urban trees reducing heat waves.",
+            "workIds": []
+          },
+          "second_pass": {
+            "verdict": "not_addressed",
+            "reason": "Co-mention counts and a speculative 'may explain' link do not state that urban trees reduce heat waves; the sources only mention UHI and heat waves in general.",
+            "workIds": []
+          }
+        },
+        {
+          "text": "The urban trees and urban heat island edge is supported by 65 works, first in 1981, and the urban heat island and heat waves edge by 62 works, first in 2008, and a cited work states that heat waves cause a disproportionate impact on communities exposed to urban heat islands.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "supported",
+            "reason": "The co-mention counts are restated from the graph, and the cited work states heat waves disproportionately impact communities exposed to urban heat islands.",
+            "workIds": [
+              "W7129430282"
+            ]
+          },
+          "second_pass": {
+            "verdict": "supported",
+            "reason": "The cited work states heat waves cause disproportionate impact on communities exposed to urban heat islands, and the graph counts match the stated figures, though counts only show co-mention.",
+            "workIds": [
+              "W7129430282"
+            ]
+          }
+        },
+        {
+          "text": "Urban trees and heat waves are already co-mentioned in 13 works, and soil moisture may extend that link as a related variable that both literatures study.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "Sentence proposes soil moisture as a possible linking variable, a hypothesis; the sources study soil moisture in trees and heat waves without addressing this link.",
+            "workIds": []
+          },
+          "second_pass": {
+            "verdict": "not_addressed",
+            "reason": "The sentence is a hypothesis about soil moisture linking urban trees and heat waves, and the sources do not address urban trees reducing heat waves.",
+            "workIds": []
+          }
+        },
+        {
+          "text": "The urban trees and soil moisture edge is supported by 18 works, first in 2009, and the soil moisture and heat waves edge by 15 works, first in 1985, and a cited work reports that during heatwave episodes there are sharp reductions in soil moisture.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "supported",
+            "reason": "The cited 2026 work states that during heatwave episodes soil moisture sharply reduces, matching the sentence.",
+            "workIds": [
+              "W7203753827"
+            ]
+          },
+          "second_pass": {
+            "verdict": "supported",
+            "reason": "The cited work states that during heatwave episodes soil moisture sharply reduces, and the graph counts match the stated figures.",
+            "workIds": [
+              "W7203753827"
+            ]
+          }
+        },
+        {
+          "text": "Urban trees and heat waves are already co-mentioned in 13 works, and climate change adaptation may extend that link as a policy frame that both literatures share.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "Sentence proposes climate change adaptation as a possible linking frame, a hypothesis; sources do not address this link as a shared policy frame for urban trees and heat waves.",
+            "workIds": []
+          },
+          "second_pass": {
+            "verdict": "not_addressed",
+            "reason": "The sentence is a speculative policy-frame link, and the sources do not address urban trees reducing heat waves.",
+            "workIds": []
+          }
+        },
+        {
+          "text": "The urban trees and climate change adaptation edge is supported by 43 works, first in 2010, and the climate change adaptation and heat waves edge by 81 works, first in 2006, and a cited work describes urban trees as climate change adaptation: Residents’ knowledge, attitudes, and policy support.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "supported",
+            "reason": "The cited work is titled as urban trees as climate change adaptation and describes urban trees as nature-based solutions for adaptation.",
+            "workIds": [
+              "W7171429265"
+            ]
+          },
+          "second_pass": {
+            "verdict": "supported",
+            "reason": "The cited work describes urban trees as nature-based solutions for climate change adaptation, and the graph counts match the stated figures.",
+            "workIds": [
+              "W7171429265"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "question": "How can machine learning help predict earthquakes?",
+      "ok": true,
+      "error": null,
+      "seconds": 28.8,
+      "sentences": [
+        {
+          "text": "Machine learning and earthquake prediction are already co-mentioned in 22 works, and forecasting may bridge them as a hypothesis for how machine learning could sharpen earthquake prediction.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "The sentence's co-mention counts only show association, and the forecasting bridge is a hypothesis that the sources do not address.",
+            "workIds": []
+          },
+          "second_pass": {
+            "verdict": "not_addressed",
+            "reason": "The sentence's claim that forecasting may bridge the fields is a hypothesis, and the sources do not address forecasting as a bridge; the co-mention counts only show co-mention.",
+            "workIds": []
+          }
+        },
+        {
+          "text": "Machine learning with forecasting appears in 10 works, first in 2020, and forecasting with earthquake prediction appears in 21 works, first in 2000, with W4403043864 pairing SARIMA and XGBoost for earthquake time series forecasting.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "The sentence restates co-mention counts and mentions SARIMA-XGBoost forecasting, but the sources do not establish how machine learning helps predict earthquakes.",
+            "workIds": [
+              "W4403043864"
+            ]
+          },
+          "second_pass": {
+            "verdict": "supported",
+            "reason": "The co-mention counts match the graph data, and W4403043864 does pair SARIMA and XGBoost for earthquake time series forecasting.",
+            "workIds": [
+              "W4403043864"
+            ]
+          }
+        },
+        {
+          "text": "Machine learning and earthquake prediction are already co-mentioned in 22 works, and artificial neural networks may bridge them as a hypothesis that neural models could extend earthquake prediction.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "The artificial neural network bridge is presented as a hypothesis, and the sources only report ANN earthquake prediction studies without addressing the claim that neural models extend prediction.",
+            "workIds": []
+          },
+          "second_pass": {
+            "verdict": "not_addressed",
+            "reason": "The sentence is a hypothesis about artificial neural networks bridging the fields, which the sources neither support nor contradict.",
+            "workIds": []
+          }
+        },
+        {
+          "text": "Machine learning with artificial neural networks appears in 37 works, first in 1992, and artificial neural networks with earthquake prediction appears in 15 works, first in 2002, as in W4394770639 where an Artificial Neural Network is tested for large earthquake prediction.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "supported",
+            "reason": "W4394770639 states that an Artificial Neural Network was tested for large earthquake prediction, matching the sentence's example, while the counts are co-mention only.",
+            "workIds": [
+              "W4394770639"
+            ]
+          },
+          "second_pass": {
+            "verdict": "supported",
+            "reason": "The counts match the graph, and W4394770639 tests an Artificial Neural Network for large earthquake prediction.",
+            "workIds": [
+              "W4394770639"
+            ]
+          }
+        },
+        {
+          "text": "Machine learning and earthquake prediction are already co-mentioned in 22 works, and deep learning may bridge them as a hypothesis that deep models could carry the link further.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "The deep learning bridge is a hypothesis, and the sources describe deep learning for earthquake prediction without addressing whether deep models carry the link further.",
+            "workIds": []
+          },
+          "second_pass": {
+            "verdict": "not_addressed",
+            "reason": "The sentence is a hypothesis that deep learning could extend the link, which the sources neither support nor contradict.",
+            "workIds": []
+          }
+        },
+        {
+          "text": "Machine learning with deep learning appears in 36 works, first in 2018, and deep learning with earthquake prediction appears in 14 works, first in 2019, as in W7160244517 where the SeismicSense deep learning system is proposed for micro earthquake prediction.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "supported",
+            "reason": "W7160244517 proposes the SeismicSense deep learning system for micro-earthquake prediction, as the sentence states.",
+            "workIds": [
+              "W7160244517"
+            ]
+          },
+          "second_pass": {
+            "verdict": "supported",
+            "reason": "The counts match the graph, and W7160244517 proposes the SeismicSense deep learning system for micro-earthquake prediction.",
+            "workIds": [
+              "W7160244517"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "question": "How could microplastics affect soil fertility?",
+      "ok": true,
+      "error": null,
+      "seconds": 25.7,
+      "sentences": [
+        {
+          "text": "Microplastics and soil fertility are co-mentioned in 1 work of the sample, and heavy metals may bridge them as a contaminant that both literatures discuss, a hypothesis suggested by the literature.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "The sources mention microplastics, heavy metals and soil degradation separately but do not state that heavy metals bridge microplastics and soil fertility; co-mention counts alone cannot support this.",
+            "workIds": []
+          },
+          "second_pass": {
+            "verdict": "not_addressed",
+            "reason": "The sources mention microplastics and heavy metals in soil contamination but do not state that heavy metals bridge microplastics and soil fertility; the bridging claim is a hypothesis and co-mention counts cannot establish it.",
+            "workIds": [
+              "W7160528363",
+              "W7127122236"
+            ]
+          }
+        },
+        {
+          "text": "The edge counts are 37 works linking microplastics and heavy metals, first in 2015, and 11 works linking heavy metals and soil fertility, first in 2010.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "supported",
+            "reason": "The sentence restates the graph co-mention counts and years, which are the stated data.",
+            "workIds": []
+          },
+          "second_pass": {
+            "verdict": "not_addressed",
+            "reason": "The edge counts are graph statistics and the sources do not report these co-mention figures.",
+            "workIds": []
+          }
+        },
+        {
+          "text": "Microplastics and soil fertility are co-mentioned in 1 work of the sample, and soil microbial communities may connect them, a hypothesis drawn from works on microplastic effects in soil.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "The sources discuss microplastic effects on soil microbes but do not state that microbial communities connect microplastics to soil fertility.",
+            "workIds": [
+              "W4402365957",
+              "W7131782386"
+            ]
+          },
+          "second_pass": {
+            "verdict": "not_addressed",
+            "reason": "The sources discuss microplastic effects on soil microbes and heavy metal effects on microbial N cycling, but do not establish soil microbial communities as a connection between microplastics and soil fertility; this is a hypothesis.",
+            "workIds": [
+              "W4402365957",
+              "W7131782386",
+              "W4406820982"
+            ]
+          }
+        },
+        {
+          "text": "The edge counts are 13 works linking microplastics and soil microbial communities, first in 2019, and 12 works linking soil microbial communities and soil fertility, first in 2008.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "supported",
+            "reason": "The sentence restates the graph co-mention counts and years, which are the stated data.",
+            "workIds": []
+          },
+          "second_pass": {
+            "verdict": "not_addressed",
+            "reason": "The edge counts are graph statistics and the sources do not report these co-mention figures.",
+            "workIds": []
+          }
+        },
+        {
+          "text": "Microplastics and soil fertility are co-mentioned in 1 work of the sample, and organic matter may connect them, as one work states that Soil organic matter is essential for maintaining soil fertility.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "The microplastic source examines dissolved organic matter turnover, but no source links organic matter to soil fertility in a way that bridges microplastics to fertility as claimed.",
+            "workIds": [
+              "W7222753313"
+            ]
+          },
+          "second_pass": {
+            "verdict": "not_addressed",
+            "reason": "The microplastic source addresses dissolved organic matter turnover in soils, and the other source says organic matter is essential for fertility, but no source links microplastics to organic matter as a bridge to fertility.",
+            "workIds": [
+              "W7222753313",
+              "W4416933855"
+            ]
+          }
+        },
+        {
+          "text": "The edge counts are 11 works linking microplastics and organic matter, first in 2021, and 15 works linking organic matter and soil fertility, first in 1918.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "supported",
+            "reason": "The sentence restates the graph co-mention counts and years, which are the stated data.",
+            "workIds": []
+          },
+          "second_pass": {
+            "verdict": "not_addressed",
+            "reason": "The edge counts are graph statistics and the sources do not report these co-mention figures.",
+            "workIds": []
+          }
+        }
+      ]
+    },
+    {
+      "question": "fish oil",
+      "ok": false,
+      "error": "the planner proposed 1 literature(s); at least 2 are needed",
+      "seconds": 2.8,
+      "sentences": []
+    },
+    {
+      "question": "Comment réduire l'empreinte carbone du ciment ?",
+      "ok": true,
+      "error": null,
+      "seconds": 42.7,
+      "sentences": [
+        {
+          "text": "Cement replacement and carbon footprint are already co-mentioned in 11 works, and supplementary cementitious materials may be the bridge that explains or extends that link, as a related material that replaces part of the cement and could lower its carbon emissions.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "supported",
+            "reason": "Sources state that SCMs such as calcined clays can reduce the cement industry's carbon burden, which matches the framed link, though the 11-work count is not checked here.",
+            "workIds": [
+              "W4200622450",
+              "W7128592942"
+            ]
+          },
+          "second_pass": {
+            "verdict": "not_addressed",
+            "reason": "The sentence is framed as a hypothesis about SCMs bridging the link, and the sources do not test that bridge.",
+            "workIds": []
+          }
+        },
+        {
+          "text": "The support is 35 works linking cement replacement to supplementary cementitious materials, first in 2007, and 7 works linking supplementary cementitious materials to carbon footprint, first in 2016, including the title 'Transforming Waste Materials into Supplementary Cementitious Materials: An Approach to Mitigate the Carbon Footprint of Cementitious Composites'.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "supported",
+            "reason": "The cited title and source sentence match the stated SCM and carbon footprint link, and the graph counts are reported as given.",
+            "workIds": [
+              "W7208310394"
+            ]
+          },
+          "second_pass": {
+            "verdict": "supported",
+            "reason": "The graph counts (35 works from 2007, 7 works from 2016) and the cited title match the sentence.",
+            "workIds": [
+              "W7208310394"
+            ]
+          }
+        },
+        {
+          "text": "Cement replacement and carbon footprint are already co-mentioned in 11 works, and waste may be the bridge that explains or extends that link, since residues can be incorporated into cement formulations while reducing carbon footprint.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "supported",
+            "reason": "The source states that residues can be incorporated into cement formulations while mitigating carbon footprint, which supports the stated link.",
+            "workIds": [
+              "W7143490100"
+            ]
+          },
+          "second_pass": {
+            "verdict": "not_addressed",
+            "reason": "The sentence is framed as a hypothesis that waste may be the bridge, which the sources do not test.",
+            "workIds": []
+          }
+        },
+        {
+          "text": "The support is 19 works linking cement replacement to waste, first in 1983, and 21 works linking waste to carbon footprint, first in 2016, including the title 'Waste from hydrogen generation with recycled aluminum: characterization and potential application in Portland cement'.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "supported",
+            "reason": "The cited titles match the sentence, and both sources link waste materials in cement to carbon footprint reduction.",
+            "workIds": [
+              "W7143490100",
+              "W7208310394"
+            ]
+          },
+          "second_pass": {
+            "verdict": "supported",
+            "reason": "The graph counts (19 works from 1983, 21 from 2016) and the cited title match the sentence.",
+            "workIds": [
+              "W7143490100",
+              "W7208310394"
+            ]
+          }
+        },
+        {
+          "text": "Cement replacement and carbon footprint are already co-mentioned in 11 works, and recycling, a process that turns discarded material into new binders, may be the bridge that explains or extends that link as a hypothesis suggested by the literature.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "The sentence is presented as a hypothesis about recycling as the bridge, and the sources neither confirm nor contradict that framing.",
+            "workIds": []
+          },
+          "second_pass": {
+            "verdict": "not_addressed",
+            "reason": "The sentence is explicitly framed as a hypothesis about recycling bridging the link, which the sources do not address.",
+            "workIds": []
+          }
+        },
+        {
+          "text": "The support is 7 works linking cement replacement to recycling, first in 1983, and 9 works linking recycling to carbon footprint, first in 2016, including the title 'Towards Sustainable Battery Recycling: A Carbon Footprint Comparison between Pyrometallurgical and Hydrometallurgical Battery Recycling Flowsheets'.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "The cited title concerns battery recycling carbon footprints and says nothing about cement replacement, so it does not support the cement-recycling link or its counts.",
+            "workIds": []
+          },
+          "second_pass": {
+            "verdict": "supported",
+            "reason": "The graph counts (7 works from 1983, 9 from 2016) and the cited title match the sentence.",
+            "workIds": [
+              "W4388866541"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "question": "What is the meaning of life?",
+      "ok": false,
+      "error": "The planner declined: The meaning of life is a philosophical and personal question that the scientific literature cannot settle.",
+      "seconds": 1.6,
+      "sentences": []
+    },
+    {
+      "question": "Is there a link between blockchain and quantum gravity?",
+      "ok": true,
+      "error": null,
+      "seconds": 41.9,
+      "sentences": [
+        {
+          "text": "No work of the sample is indexed with both blockchain and quantum gravity, so quantum computing is a related concept that both literatures share, which suggests a hypothesis that the two fields connect through it.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "The sources give co-mention counts but do not state whether any work is indexed with both blockchain and quantum gravity, and the hypothesis about a shared link is not addressed.",
+            "workIds": []
+          },
+          "second_pass": {
+            "verdict": "not_addressed",
+            "reason": "The link through quantum computing is presented as a hypothesis, and the sources only show co-mentions of blockchain with quantum computing and of quantum computing with quantum gravity.",
+            "workIds": [
+              "W4409617968",
+              "W7162846311"
+            ]
+          }
+        },
+        {
+          "text": "Blockchain and quantum computing co-occur in 5 works, first in 2021, and quantum computing and quantum gravity co-occur in 3 works, first in 2022, as in the title on a layered framework for blockchain security and the quantum computing impact.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "supported",
+            "reason": "The graph counts state that blockchain and quantum computing co-occur in 5 works from 2021, and quantum computing and quantum gravity in 3 works from 2022.",
+            "workIds": [
+              "W4409617968"
+            ]
+          },
+          "second_pass": {
+            "verdict": "supported",
+            "reason": "The stated co-occurrence counts and first-year dates match the graph counts, and the cited blockchain and quantum computing title is among the sources.",
+            "workIds": [
+              "W4409617968",
+              "W7162846311"
+            ]
+          }
+        },
+        {
+          "text": "No work of the sample is indexed with both blockchain and quantum gravity, but ghosts is a related concept that both literatures share, which suggests a hypothesis that the link runs through ghosts.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "The sources do not address ghosts as a link between blockchain and quantum gravity; the claim is a hypothesis.",
+            "workIds": []
+          },
+          "second_pass": {
+            "verdict": "not_addressed",
+            "reason": "The link through ghosts is presented as a hypothesis, and the sources do not establish a connection between blockchain and quantum gravity via ghosts.",
+            "workIds": [
+              "W4376487459",
+              "W1641995153"
+            ]
+          }
+        },
+        {
+          "text": "Blockchain and ghosts co-occur in 2 works, first in 2018, and ghosts and quantum gravity co-occur in 2 works, first in 1998, as in the title Nonlocal Ghost Formalism for Quantum Gravity.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "supported",
+            "reason": "The graph counts state that blockchain and ghosts co-occur in 2 works from 2018, and ghosts and quantum gravity in 2 works from 1998, and the cited title matches the 1998 work.",
+            "workIds": [
+              "W1641995153",
+              "W4376487459"
+            ]
+          },
+          "second_pass": {
+            "verdict": "supported",
+            "reason": "The stated co-occurrence counts and first-year dates match the graph counts, and the cited title Nonlocal Ghost Formalism for Quantum Gravity is a source.",
+            "workIds": [
+              "W4376487459",
+              "W1641995153"
+            ]
+          }
+        },
+        {
+          "text": "No work of the sample is indexed with both blockchain and quantum gravity, but derivatives is a related concept that both literatures share, which suggests a hypothesis that the two fields meet through derivatives.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "The sources do not address derivatives as a link between blockchain and quantum gravity; the claim is a hypothesis.",
+            "workIds": []
+          },
+          "second_pass": {
+            "verdict": "not_addressed",
+            "reason": "The link through derivatives is presented as a hypothesis, and the sources only show co-mentions without establishing a connection between blockchain and quantum gravity.",
+            "workIds": [
+              "W7238244995",
+              "W2039587662"
+            ]
+          }
+        },
+        {
+          "text": "Blockchain and derivatives co-occur in 2 works, first in 2020, and derivatives and quantum gravity co-occur in 3 works, first in 1994, as in the 1994 work on one-loop divergences in quantum gravity with a scalar field.",
+          "status": "verified",
+          "reasons": [],
+          "meaning": {
+            "verdict": "supported",
+            "reason": "The graph counts state that blockchain and derivatives co-occur in 2 works from 2020, and derivatives and quantum gravity in 3 works from 1994, and the 1994 work matches the description.",
+            "workIds": [
+              "W2039587662",
+              "W7238244995"
+            ]
+          },
+          "second_pass": {
+            "verdict": "supported",
+            "reason": "The co-occurrence counts and first-year dates match the graph counts, and the 1994 work on one-loop divergences in quantum gravity with a scalar field is a source.",
+            "workIds": [
+              "W7238244995",
+              "W2039587662"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "recorded_examples": [
+    {
+      "slug": "data-center-heat",
+      "question": "How can waste heat from data centers be reused?",
+      "sentences": [
+        {
+          "text": "Heat pumps may explain how waste heat from data centers is reused, since data centers and waste heat recovery are already studied together in 16 works.",
+          "sources": [
+            "W4408687047 2025 Thermo-Economic Potential of Carnot Batteries for the Waste Heat Recovery of Liquid-Cooled Data Centers with Different Combinations of Heat Pumps and Organic Rankine Cycles"
+          ],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "The sources describe a heat pump and ORC system for data center waste heat, but the sentence's framing rests on co-mention counts, which cannot establish how heat is reused; the source supports heat pumps as a reuse route only loosely.",
+            "workIds": [
+              "W4408687047"
+            ]
+          }
+        },
+        {
+          "text": "Data centers link to heat pumps in 7 works, first in 2008, and heat pumps link to waste heat recovery in 59 works, first in 1980, and a 2025 study proposes a heat pump and organic Rankine cycle to recover waste heat from liquid-cooled data centers.",
+          "sources": [
+            "W4408687047 2025 Thermo-Economic Potential of Carnot Batteries for the Waste Heat Recovery of Liquid-Cooled Data Centers with Different Combinations of Heat Pumps and Organic Rankine Cycles"
+          ],
+          "meaning": {
+            "verdict": "supported",
+            "reason": "The source proposes a heat pump and organic Rankine cycle to recover waste heat from liquid-cooled data centers, matching the sentence's description.",
+            "workIds": [
+              "W4408687047"
+            ]
+          }
+        },
+        {
+          "text": "Energy storage offers a second possible route, since data centers and waste heat recovery are already studied together in 16 works.",
+          "sources": [
+            "W7151802903 2026 Multi-layered thermal energy storage using phase change materials and molten salt for high-temperature waste heat recovery"
+          ],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "The source concerns high-temperature industrial waste heat and TES limits, not data centers, and the sentence's support is a co-mention count.",
+            "workIds": [
+              "W7151802903"
+            ]
+          }
+        },
+        {
+          "text": "Data centers link to energy storage in 6 works, first in 2009, and energy storage links to waste heat recovery in 37 works, first in 1981, and a 2025 study plans shared energy storage for data center groups.",
+          "sources": [
+            "W4413270704 2025 Shared energy storage planning based on the adjustable potential of data center based on visual IOT platform"
+          ],
+          "meaning": {
+            "verdict": "supported",
+            "reason": "The source proposes shared energy storage planning for data center groups, matching the sentence's description.",
+            "workIds": [
+              "W4413270704"
+            ]
+          }
+        },
+        {
+          "text": "Renewable energy integration may be a third route, since data centers and waste heat recovery are already studied together in 16 works, and this link is suggested as a hypothesis rather than an established fact.",
+          "sources": [
+            "W4410962295 2025 Solar Thermal Energy Storage Technologies for Sustainable Energy Supply"
+          ],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "The source mentions renewable integration in thermochemical storage but says nothing about data centers or waste heat reuse; the hypothesis is not tested by the sources.",
+            "workIds": [
+              "W4410962295"
+            ]
+          }
+        },
+        {
+          "text": "Data centers link to renewable energy integration in 9 works, first in 2014, and renewable energy integration links to waste heat recovery in 14 works, first in 2017, and a 2025 study notes waste heat recovery alongside integration with renewable energy sources.",
+          "sources": [
+            "W4411133974 2025 Challenges and Opportunities for Thermoelectric Materials and Devices"
+          ],
+          "meaning": {
+            "verdict": "supported",
+            "reason": "The source lists waste heat recovery and integration with renewable energy sources as opportunities, matching the sentence.",
+            "workIds": [
+              "W4411133974"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "fish-oil-raynaud-1985",
+      "question": "As of 1985, could fish oil help people with Raynaud's syndrome?",
+      "sentences": [
+        {
+          "text": "Fish Oils and Raynaud Disease are never co-mentioned in the sample up to 1985, so Epoprostenol offers a hypothesis that fish oil could affect Raynaud Disease through a prostacyclin pathway.",
+          "sources": [
+            "W2090866746 1984 Assessment of platelet function in patients with Raynaud's syndrome."
+          ],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "Sources concern platelet function in Raynaud's patients and do not mention fish oil or epoprostenol; the co-mention counts cannot support a causal hypothesis.",
+            "workIds": []
+          }
+        },
+        {
+          "text": "Fish Oils links to Epoprostenol in 3 works first seen in 1981, and Epoprostenol links to Raynaud Disease in 7 works first seen in 1981, and a 1983 rat study titled \"Fish oil administration lowers prostacyclin production and the antiaggregatory activity of aortic walls more effectively than platelet aggregation and thromboxane in the rat.\" reports lower prostacyclin production after fish oil.",
+          "sources": [
+            "W2467665039 1983 Fish oil administration lowers prostacyclin production and the antiaggregatory activity of aortic walls more effectively than platelet aggregation and thromboxane in the rat."
+          ],
+          "meaning": {
+            "verdict": "supported",
+            "reason": "The 1983 rat study reports that fish oil administration lowers prostacyclin production, matching the sentence's claim, while the co-mention counts are reported as counts only.",
+            "workIds": [
+              "W2467665039"
+            ]
+          }
+        },
+        {
+          "text": "Fish Oils and Raynaud Disease are never co-mentioned in the sample up to 1985, so Prostaglandins offers a hypothesis that fish oil could affect Raynaud Disease through prostaglandin synthesis.",
+          "sources": [
+            "W2077612546 1985 CL115,347, an Analogue of Prostaglandin E2: Peripheral Circulatory Effects of Single Ascending Doses Administered Transdermally in Normal Subjects and in Patients with Raynaud's Phenomenon"
+          ],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "The sources concern prostaglandin E2 analogue vasodilation in Raynaud's and do not address fish oil effects on Raynaud's.",
+            "workIds": []
+          }
+        },
+        {
+          "text": "Fish Oils links to Prostaglandins in 7 works first seen in 1981, and Prostaglandins links to Raynaud Disease in 6 works first seen in 1981.",
+          "sources": [
+            "W2094574836 1985 Lipid composition and prostaglandin synthesis in mouse lung microsomes: Alterations following the ingestion of menhaden oil",
+            "W2135280230 1985 Dietary fish oil modulates macrophage fatty acids and decreases arthritis susceptibility in mice.",
+            "W2151784515 1984 Eicosapentaenoic acid: effect on brain prostaglandins, cerebral blood flow and edema in ischemic gerbils.",
+            "W2077612546 1985 CL115,347, an Analogue of Prostaglandin E2: Peripheral Circulatory Effects of Single Ascending Doses Administered Transdermally in Normal Subjects and in Patients with Raynaud's Phenomenon",
+            "W2077083950 1983 Raynaud's Disease and Prostacyclin",
+            "W2400552887 1981 Successful Treatment of Raynaud's Syndrome with Prostacyclin"
+          ],
+          "meaning": {
+            "verdict": "supported",
+            "reason": "The 1985 mouse lung study reports dietary fish oil lowers the capacity to synthesize prostaglandins, and the co-mention counts are stated as counts only.",
+            "workIds": [
+              "W2094574836"
+            ]
+          }
+        },
+        {
+          "text": "Fish Oils and Raynaud Disease are never co-mentioned in the sample up to 1985, so Platelet Aggregation offers a hypothesis that fish oil could affect Raynaud Disease through platelet function.",
+          "sources": [
+            "W2090866746 1984 Assessment of platelet function in patients with Raynaud's syndrome."
+          ],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "The source describes platelet responsiveness in Raynaud's patients but does not address fish oil or a hypothesized effect of fish oil through platelet function.",
+            "workIds": []
+          }
+        },
+        {
+          "text": "Fish Oils links to Platelet Aggregation in 9 works first seen in 1982, and Platelet Aggregation links to Raynaud Disease in 4 works first seen in 1984.",
+          "sources": [
+            "W2030166070 1984 Alteration and recovery of bleeding times, platelet aggregation and fatty acid composition of individual phospholipids in platelets of human subjects receiving a supplement of cod‐liver oil",
+            "W2103018276 1983 A comparison of the influence on plasma lipids and platelet function of supplements of ω3 and ω6 polyunsaturated fatty acids",
+            "W2307088680 1983 The Influence of Different Types of ω3 Polyunsaturated Fatty Acids on Blood Lipids and Platelet Function in Healthy Volunteers",
+            "W156225528 1985 Evening Primrose Oil (Efamol) in the Treatment of Raynaud’s Phenomenon: A Double Blind Study",
+            "W1520816402 1984 Promising Uses of Calcium‐Channel Blocking Agents",
+            "W2090866746 1984 Assessment of platelet function in patients with Raynaud's syndrome."
+          ],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "The sources report fish oil and omega-3 effects on platelet aggregation in healthy subjects, which concerns co-mention only, and do not address Raynaud's disease.",
+            "workIds": []
+          }
+        }
+      ]
+    },
+    {
+      "slug": "magnesium-migraine-1987",
+      "question": "As of 1987, could magnesium help people with migraine?",
+      "sentences": [
+        {
+          "text": "No work of the sample is indexed with both Migraine Disorders and Magnesium, so Muscle Contraction is offered as a hypothesis linking them, since a 1987 study examined muscle contraction headache and migraine together.",
+          "sources": [
+            "W2091082926 1987 Pupillary Sympathetic Hypofunction and Asymmetry in Muscle Contraction Headache and Migraine"
+          ],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "The source reports a 1987 study of pupillary function in muscle contraction headache and migraine, but says nothing about magnesium or the claim that muscle contraction links migraine and magnesium.",
+            "workIds": [
+              "W2091082926"
+            ]
+          }
+        },
+        {
+          "text": "Migraine Disorders and Muscle Contraction share 13 works, first in 1966, and Muscle Contraction and Magnesium share 8 works, first in 1972.",
+          "sources": [
+            "W2408283799 1984 Inhibition of calcium by magnesium in the contraction of rat aortic smooth muscle. I. Mathematical model of calcium and magnesium binding."
+          ],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "The source is about calcium and magnesium binding in rat aortic smooth muscle and does not report the co-mention counts or dates.",
+            "workIds": [
+              "W2408283799"
+            ]
+          }
+        },
+        {
+          "text": "No work of the sample is indexed with both Migraine Disorders and Magnesium, so Blood Pressure is offered as a hypothesis linking them, since a 1986 study measured blood pressure in migraine patients.",
+          "sources": [
+            "W2474283609 1986 Cardiovascular and biochemical assessment in migraine patients submitted to tilt test."
+          ],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "The 1986 tilt-test study measured blood pressure in migraine patients but does not address magnesium or the hypothesis linking them.",
+            "workIds": [
+              "W2474283609"
+            ]
+          }
+        },
+        {
+          "text": "Migraine Disorders and Blood Pressure share 13 works, first in 1975, and Blood Pressure and Magnesium share 10 works, first in 1950.",
+          "sources": [
+            "W1876242940 1973 Influence of Demographic Factors on Serum Concentrations of Seven Chemical Constituents in Healthy Human Subjects"
+          ],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "The source reports serum magnesium and blood pressure as factors studied in healthy subjects but does not report co-mention counts or first years.",
+            "workIds": [
+              "W1876242940"
+            ]
+          }
+        },
+        {
+          "text": "No work of the sample is indexed with both Migraine Disorders and Magnesium, so Seizures is offered as a hypothesis linking them, since a 1987 report describes seizures and migraine together.",
+          "sources": [
+            "W2126952612 1987 Seizures in Migraine: Warning of an Underlying Cerebral Infarction?"
+          ],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "The 1987 report describes seizures in migraine patients due to cerebral infarction, but does not address magnesium.",
+            "workIds": [
+              "W2126952612"
+            ]
+          }
+        },
+        {
+          "text": "Migraine Disorders and Seizures share 9 works, first in 1957, and Seizures and Magnesium share 8 works, first in 1966.",
+          "sources": [
+            "W132386560 1985 Primary hypomagnesemia with secondary hypocalcemia. Report of a case and review of the world literature."
+          ],
+          "meaning": {
+            "verdict": "not_addressed",
+            "reason": "The source describes an infant with primary hypomagnesemia and seizures, but does not report the co-mention counts or migraine links.",
+            "workIds": [
+              "W132386560"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
