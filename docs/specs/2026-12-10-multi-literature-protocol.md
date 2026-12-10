@@ -73,7 +73,7 @@ Claude: the pairwise runs cost about 0.003 to 0.01 USD; with 3 or 4 literatures,
 
 ## Results (2026-12-10, `eval/results/multi-literature.json`)
 
-- **9 of 10 questions succeed**, above the rule's 6: concordances are a working feature. Every question was answered; the planner kept every field named in all 10 (3 or 4 literatures); every answer had concordances across 3 or more literatures (5 to 18 passed the threshold per question).
+- **9 of 10 questions succeed**, above the rule's 6: concordances are a working feature. Every question was answered; the planner kept every field named in all 10 (3 or 4 literatures); every answer had concordances across 3 or more literatures (3 to 18 passed the threshold per question).
 - Sentences: 99 of 101 replayed; concordance sentences 39 of 40. Meaning check: no sentence judged contradicted.
 - The failure, question 4 (aspirin, colorectal cancer, Alzheimer's disease, stroke, as of 1995): one concordance sentence struck because it says "running through", and the verifier read "running" as the MeSH concept Running (the everyday-word false strike already known for "affects"). It is counted as a failure, as the rule says; the verifier is not changed after the fact. The other strike (question 3) is a pairwise sentence naming Hormones, which its cited title says only as "hormonal".
 - Concordances met all four literatures in 3 of the 4 four-literature questions (6, 8, 10); in question 4 both met 3 of 4.
