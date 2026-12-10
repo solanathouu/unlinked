@@ -377,7 +377,7 @@ export function deterministicBrief(pack: BriefPack, maxPaths = MAX_SENTENCES - 1
     const wc = p.works_bc[0];
     const ex = [wa, wc].filter(Boolean).map((w) => `"${w.title.replace(/\.$/, "")}" (${w.year})`).join(" and ");
     sentences.push({
-      text: `${p.b.name} links them: ${p.n_ab} works co-mention ${a.name} and ${p.b.name} since ${p.first_year_ab}, and ${p.n_bc} co-mention ${p.b.name} and ${c.name} since ${p.first_year_bc}${ex ? `, for example ${ex}` : ""}.`,
+      text: `${p.b.name} links them: ${p.n_ab} works co-mention ${a.name} and ${p.b.name} since ${p.first_year_ab}, and ${p.n_bc} co-mention ${p.b.name} and ${c.name} since ${p.first_year_bc} in this sample${ex ? `, for example ${ex}` : ""}.`,
       path_ids: [p.id], work_ids: [wa, wc].filter(Boolean).map((w) => w.id),
     });
   }

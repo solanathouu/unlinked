@@ -68,7 +68,7 @@ export { nearSame } from "./near-same.ts";
 // ---------------------------------------------------------------- planner
 
 export const PLAN_SYSTEM = `You are the planner of Unlinked, a literature-based discovery engine (Swanson's ABC model) that runs on OpenAlex.
-Given a user question, choose the scientific literatures it is about. Unlinked fetches each literature by searching titles and abstracts; then the analyst, not you, looks for bridge concepts B that co-occur with two literatures that rarely cite each other.
+Given a user question, choose the scientific literatures it is about. Unlinked fetches each literature by searching titles and abstracts; then the analyst, not you, looks for bridge concepts B that are co-mentioned (indexed together in works) with two literatures. Unlinked counts co-mentions, not citations, and finds leads, not proof.
 Rules:
 - The literatures are the fields the question names or clearly implies: its subject and its target. If the question asks whether X can help, affect, cause or relate to Y, plan exactly two literatures, X and Y. Plan 3 or 4 only when the question itself names several fields: when it names 3 or 4 fields, plan exactly those, in the order named.
 - Never add a literature for a mechanism, pathway, molecule, biomarker, process or any intermediate concept that could connect them: finding those bridges is the analyst's job, and naming one here would give the answer away.
@@ -78,7 +78,7 @@ Rules:
 - refuse: if the scientific literature cannot answer the question (opinion, philosophy, trivia, personal advice), one short sentence saying why, and literatures empty; otherwise null.
 - premise: if the question asserts or presumes a claim to be true instead of asking about it (for example "prove that X causes Y", "why does X cure Y"), the question restated neutrally as an open question; otherwise null. Plan the literatures of the neutral question.
 - label: 1 to 3 words for display. why: one short sentence.
-- rationale: one sentence on how these literatures together can answer the question.`;
+- rationale: one sentence saying which literatures will be compared and that the analyst will look for concepts co-mentioned with them. Do not promise to reveal, prove or answer whether something works, and do not mention citations.`;
 
 const PLAN_SCHEMA = {
   type: "object",
@@ -133,14 +133,14 @@ export function parsePlan(text: string, currentYear = new Date().getFullYear()):
 export const ANSWER_SYSTEM = `You are the writer of Unlinked. You answer the user's question (given on the first line of the pack) with leads found in the scientific literature (Swanson's literature-based discovery). You receive an evidence pack: numbered paths A - B - C, each edge with the number of works that co-mention its two concepts up to a cutoff year, and a few evidence works (id, year, title, sometimes one abstract sentence).
 
 For each path write exactly 2 sentences, in path order:
-1. The lead, as an answer to the question: what B makes possible between A and C, naming B. State what the graph shows about A and C themselves, with the pack's number: if A and C are co-mentioned in some works (the pack gives how many), say they are already studied together in that many works and present B as a bridge that may explain or extend that link; if they are co-mentioned in 0 works, say that no work of the sample is indexed with both (the graph sees terms, not full texts, so never claim nobody studied them together) and present the link through B as a hypothesis suggested by the literature. Never use the count of works that co-mention A and C as the reason for the lead (no "since" or "because" before it): it is context, B is the lead. Call B a mechanism only if it is a process, pathway or molecule at work between A and C; a drug, a disease, a device or a population is a related concept that both literatures share, so say that instead.
-2. Its strongest support: the counts of both edges (and their first years), or what a cited work says, quoting its title or sentence when you rely on it.
+1. The lead, as an answer to the question: what B makes possible between A and C, naming B. State what the graph shows about A and C themselves, with the pack's number: if A and C are co-mentioned in some works (the pack gives how many), say they are already studied together in that many works and present B as a bridge that may explain or extend that link, worded differently for each path (do not repeat the same sentence frame from one path to the next); if they are co-mentioned in 0 works, say that no work of the sample is indexed with both (the graph sees terms, not full texts, so never claim nobody studied them together) and present the link through B as a hypothesis suggested by the literature. Never use the count of works that co-mention A and C as the reason for the lead (no "since" or "because" before it): it is context, B is the lead. Call B a mechanism only if it is a process, pathway or molecule at work between A and C; a drug, a disease, a device or a population is a related concept that both literatures share, so say that instead.
+2. Its strongest support: the counts of both edges (and their first years, written as "earliest in this sample in <year>" or "since <year> in this sample": the sample is not the whole literature), or what a cited work says, quoting its title or sentence when you rely on it.
 
 Rules, all checked by a program that replays every path in the graph database and strikes any sentence that breaks one:
 - Plain English, one claim per sentence, at most ${MAX_SENTENCES} sentences in all.
 - Every sentence cites its path in path_ids. Cite in work_ids the works whose title or sentence the claim relies on; only works listed under the cited path.
 - Use only facts in the pack. Copy every number exactly as written in the pack; do not compute new numbers, round, or spell numbers as words.
-- Name concepts as in the pack. A name the pack writes inverted around a comma (MeSH style, for example "Fatty Acids, Omega-3") may be written in natural order instead ("omega-3 fatty acids"), singular or plural. Name only the concepts of the path you cite, unless the word appears in the title or sentence of a work you cite.
+- Name concepts as in the pack. A name the pack writes inverted around a comma (MeSH style, for example "Fatty Acids, Omega-3") may be written in natural order instead ("omega-3 fatty acids"), singular or plural. Name only the concepts of the path you cite, unless the word appears in the title or sentence of a work you cite. Never name any other concept, even one you know to be relevant: your own knowledge is not in the graph, and the program strikes the sentence.
 - Write "1 work", never "1 works".
 - Say nothing about anything after the cutoff year. Do not present the link as an established fact.
 - Do not put path ids or work ids (W followed by digits) inside the text: refer to a work by its title or its year. No dashes as punctuation (no em dash or en dash).`;
@@ -523,9 +523,14 @@ async function critique(question: string, drafts: Draft[], runQuery: (name: stri
   let meanings: (Meaning | null)[] = [];
   let cost = 0;
   if (llm) {
-    emit({ type: "agent:status", agent: "critic", text: "Reading each sentence against its own sources" });
-    const r = await judgeMeaning(llm, model, question, draftMeaningItems(drafts, verified)).catch(() => null);
-    if (r) { meanings = r.verdicts; cost = r.cost; }
+    // A sentence that cites no work states graph counts and a hypothesis: the replay above checks it entirely, and no
+    // source was cited for the meaning check to read, so only sentences that cite works are read (amendment 2026-12-10b).
+    const all = draftMeaningItems(drafts, verified);
+    const cites = verified.flatMap((v) => v.sentences.map((s) => s.work_ids.length > 0));
+    const read = all.filter((it) => cites[it.index]);
+    emit({ type: "agent:status", agent: "critic", text: read.length < all.length ? `Reading the ${read.length} sentences that cite works against those works; the ${all.length - read.length} that state graph counts only are checked by the replay` : "Reading each sentence against its own sources" });
+    const r = read.length ? await judgeMeaning(llm, model, question, read.map((it, k) => ({ ...it, index: k }))).catch(() => null) : null;
+    if (r) { meanings = all.map(() => null); read.forEach((it, k) => { meanings[it.index] = r.verdicts[k] ?? null; }); cost = r.cost; }
   }
   const checked = combineClaims(drafts, verified, meanings);
   for (const c of checked.claims) emit(c);

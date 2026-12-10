@@ -5,6 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PLAN_SYSTEM, replayAgents, runAgents, type AgentDeps } from "./agents.ts";
+import { MEANING_SYSTEM } from "./meaning.ts";
 import type { AgentEvent, Trace } from "./agent-events.ts";
 import { writeStore } from "../pipeline/graph.ts";
 import { loadQuery, runQuery } from "../pipeline/discovery.ts";
@@ -110,4 +111,30 @@ test("three literatures with no concept shared by all three: pairwise leads and 
     assert.ok(a2.paths.every((p) => p.kind !== "concordance"));
     assert.match(a2.notice ?? "", /No concept met 3 of these literatures with at least 3 works each/);
   } finally { LITS.gamma = saved; }
+});
+
+test("the meaning check reads only the sentences that cite works; the others keep no verdict (checked by the replay)", async () => {
+  const d = deps();
+  const sent: string[] = [];
+  const plan = { term_source: "keywords", rationale: "r", year: null, refuse: null, premise: null, literatures: ["alpha", "beta", "gamma"].map((t) => ({ topic: t, label: t, why: "named" })) };
+  d.llm = { messages: { create: async (req: { system: string; messages: { content: string }[] }) => {
+    const base = { model: "claude-haiku-5-5", usage: { input_tokens: 0, output_tokens: 0 } };
+    if (req.system === PLAN_SYSTEM) return { ...base, stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify(plan) }] };
+    if (req.system === MEANING_SYSTEM) {
+      sent.push(req.messages[0].content);
+      const n = [...req.messages[0].content.matchAll(/^Sentence (\d+):/gm)].map((m) => Number(m[1]));
+      return { ...base, stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify({ verdicts: n.map((index) => ({ index, verdict: "supported", reason: "r", work_ids: [] })) }) }] };
+    }
+    return { ...base, stop_reason: "refusal", content: [] };
+  } } } as any;
+  const events: AgentEvent[] = [];
+  await runAgents("What connects alpha, beta and gamma?", d, (e) => events.push(e));
+  const drafts = events.flatMap((e) => (e.type === "draft" || e.type === "draft:concordance" ? e.brief.sentences : []));
+  const answer = events.find((e) => e.type === "answer") as Extract<AgentEvent, { type: "answer" }>;
+  assert.equal(sent.length, 1);
+  const cited = drafts.map((s) => s.work_ids.length > 0);
+  assert.ok(cited.includes(true) && cited.includes(false));
+  assert.equal([...sent[0].matchAll(/^Sentence \d+:/gm)].length, cited.filter(Boolean).length);
+  answer.sentences.forEach((s, i) => assert.equal(s.meaning?.verdict, cited[i] ? "supported" : undefined, `sentence ${i}`));
+  assert.deepEqual(events.filter((e) => e.type === "claim:meaning").map((e: any) => e.index), cited.flatMap((c, i) => (c ? [i] : [])));
 });

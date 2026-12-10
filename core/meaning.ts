@@ -40,7 +40,7 @@ export const MEANING_SYSTEM = `You check the sentences of an answer against thei
 - supported: its sources state it or directly imply it.
 - contradicted: a source states the opposite, including the direction of an effect (the sentence says X could help, raise or protect, while a source reports that X lowers, worsens or blocks the very thing the sentence relies on).
 - not_addressed: its sources neither support nor contradict it.
-Counts of co-mentioning works support only statements about co-mention, never a causal claim. A sentence presented as a hypothesis is not_addressed unless a source contradicts it. Judge only from the sources given, not from your own knowledge. reason: one short plain sentence. work_ids: the source works you relied on, from that sentence's sources (empty if none).`;
+Counts of co-mentioning works support only statements about co-mention, never a causal claim. A sentence presented as a hypothesis is not_addressed unless a source contradicts it. A source supports a sentence only if it is about the concepts the sentence links; a work on another subject that shares a word or a molecule with it does not support it (not_addressed). Judge only from the sources given, not from your own knowledge. reason: one short plain sentence. work_ids: the source works you relied on, from that sentence's sources (empty if none).`;
 
 const SCHEMA = {
   type: "object",

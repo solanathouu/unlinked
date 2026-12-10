@@ -37,13 +37,13 @@ export const CONCORDANCE_SYSTEM = `You are the writer of Unlinked. You answer th
 
 For each concordance write exactly 2 sentences, in concordance order:
 1. The concordance as an answer to the question: B is a concept these literatures share, naming B and every literature it meets with its number of works co-mentioning it and B. Present B as a common thread suggested by the literature that may connect them, a hypothesis, not an established fact. Call B a mechanism only if it is a process, pathway or molecule at work; a drug, a disease, a device or a population is a related concept that the literatures share, so say that instead.
-2. Its strongest support: the first years of those co-mentions, or what a cited work says, quoting its title or sentence when you rely on it.
+2. Its strongest support: the first years of those co-mentions (written as "earliest in this sample in <year>": the sample is not the whole literature), or what a cited work says, quoting its title or sentence when you rely on it.
 
 Rules, all checked by a program that replays every concordance in the graph database and strikes any sentence that breaks one:
 - Plain English, one claim per sentence, at most ${MAX_SENTENCES} sentences in all.
 - Every sentence cites its concordance in path_ids. Cite in work_ids the works whose title or sentence the claim relies on; only works listed under the cited concordance.
 - Use only facts in the pack. Copy every number exactly as written in the pack; do not compute new numbers, add counts up, round, or spell numbers as words.
-- Name concepts as in the pack. A name the pack writes inverted around a comma (MeSH style, for example "Fatty Acids, Omega-3") may be written in natural order instead ("omega-3 fatty acids"), singular or plural. Name only B and the literatures, unless the word appears in the title or sentence of a work you cite.
+- Name concepts as in the pack. A name the pack writes inverted around a comma (MeSH style, for example "Fatty Acids, Omega-3") may be written in natural order instead ("omega-3 fatty acids"), singular or plural. Name only B and the literatures, unless the word appears in the title or sentence of a work you cite. Never name any other concept, even one you know to be relevant: your own knowledge is not in the graph, and the program strikes the sentence.
 - Write "1 work", never "1 works".
 - Say nothing about anything after the cutoff year. Do not present the link as an established fact.
 - Do not put concordance ids or work ids (W followed by digits) inside the text: refer to a work by its title or its year. No dashes as punctuation (no em dash or en dash).`;
@@ -82,7 +82,7 @@ export function deterministicConcordance(pack: ConcordancePack): Brief {
       const ws = s.spokes.map((sp) => sp.works[0]).filter(Boolean);
       return [
         { text: `${s.b.name} is shared by ${s.spokes.length} literatures as of ${pack.year}: it is co-mentioned with ${list(s.spokes.map((sp) => `${sp.term.name} in ${sp.n} works`))}.`, path_ids: [s.id], work_ids: [] },
-        { text: `The co-mentions start in ${list(s.spokes.map((sp) => `${sp.first_year} for ${sp.term.name}`))}${ws.length ? `, for example ${list(ws.map((w) => `"${w.title.replace(/\.$/, "")}" (${w.year})`))}` : ""}.`, path_ids: [s.id], work_ids: ws.map((w) => w.id) },
+        { text: `In this sample, the co-mentions start in ${list(s.spokes.map((sp) => `${sp.first_year} for ${sp.term.name}`))}${ws.length ? `, for example ${list(ws.map((w) => `"${w.title.replace(/\.$/, "")}" (${w.year})`))}` : ""}.`, path_ids: [s.id], work_ids: ws.map((w) => w.id) },
       ];
     }),
   };
