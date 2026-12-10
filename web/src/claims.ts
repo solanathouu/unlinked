@@ -15,6 +15,9 @@ const PAIRS: Array<{ label: string; sub: string; ours: string; base: string; bas
   { label: "Transfer", sub: "as is vs trained on that literature", ours: "transfer_as_is", base: "transfer_trained", baseName: "Trained on that literature" },
 ];
 
+/** True when two claims' 95% intervals overlap (a tie at that confidence); false when either has none. */
+export const overlap = (x: Claim, y: Claim) => !!x.ci95 && !!y.ci95 && x.ci95[0] <= y.ci95[1] && y.ci95[0] <= x.ci95[1];
+
 export const fmtClaim = (v: number) => Number.isInteger(v) ? String(v) : v < 0.1 ? v.toFixed(3) : v >= 2 ? v.toFixed(2) : v.toFixed(3);
 
 /** A dumbbell chart (SVG): one row per test, Unlinked in violet, the baseline hollow, 95% intervals in halftone. */
@@ -25,7 +28,7 @@ export function dumbbell(claims: Claim[], width = typeof matchMedia !== "undefin
   const lo = 0.6, hi = 1.0, left = narrow ? 200 : 260, right = width - 20, rowH = 62, top = 30;
   const X = (v: number) => left + ((v - lo) / (hi - lo)) * (right - left);
   const H = top + rows.length * rowH + 10;
-  const legend = `<p class="dleg"><span class="k-o"></span>Unlinked <span class="k-b"></span>the comparison named on the left <span class="k-h"></span>95% bootstrap interval. ROC AUC, higher is better.</p>`;
+  const legend = `<p class="dleg"><span class="k-o"></span>Unlinked <span class="k-b"></span>the comparison named on the left <span class="nw"><span class="k-h"></span>95% bootstrap interval.</span> ROC AUC, higher is better.</p>`;
   let s = legend + `<svg class="dumbbell" viewBox="0 0 ${width} ${H}" role="img" aria-label="ROC AUC of Unlinked against named baselines, with 95% intervals">`;
   s += `<defs><pattern id="ht" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1.4" style="fill: var(--ci-ours, oklch(0.40 0.16 300 / .8))"/></pattern><pattern id="htb" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1.4" fill="oklch(0.44 0.02 262 / .55)"/></pattern></defs>`;
   for (let v = lo; v <= hi + 1e-9; v += 0.1) {
@@ -35,8 +38,10 @@ export function dumbbell(claims: Claim[], width = typeof matchMedia !== "undefin
     const y = top + i * rowH + rowH / 2;
     const o = by.get(r.ours)!, b = r.base ? by.get(r.base) : undefined;
     // the comparison is named on every screen, and a row where the baseline wins says so in words, not only by colour
-    const lost = !!b && b.value > o.value;
-    s += `<text x="0" y="${y - 3}" class="rl">${esc(r.label)}</text><text x="0" y="${y + 13}" class="rs">${esc(r.sub)}</text>` + (lost ? `<text x="0" y="${y + 27}" class="rw">${esc(r.baseName)} wins here</text>` : "");
+    // two results whose 95% intervals overlap are a tie, whichever point is higher
+    const tie = !!b && overlap(o, b), lost = !!b && !tie && b.value > o.value;
+    s += `<text x="0" y="${y - 3}" class="rl">${esc(r.label)}</text><text x="0" y="${y + 13}" class="rs">${esc(r.sub)}</text>`
+      + (lost ? `<text x="0" y="${y + 27}" class="rw">${esc(r.baseName)} wins here</text>` : tie ? `<text x="0" y="${y + 27}" class="rt">A tie within the 95% intervals</text>` : "");
     if (b) s += `<line x1="${X(Math.min(o.value, b.value))}" x2="${X(Math.max(o.value, b.value))}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-width="1.5"/>`;
     const dot = (c: Claim, ours: boolean, name: string, dy = 0) => {
       const yy = y + dy;
@@ -47,9 +52,9 @@ export function dumbbell(claims: Claim[], width = typeof matchMedia !== "undefin
       return `<a href="${SCOREBOARD_URL}"><title>${esc(name)}: ${fmtClaim(c.value)}${c.ci95 ? ` [${c.ci95[0].toFixed(3)}, ${c.ci95[1].toFixed(3)}]` : ""}. ${esc(c.path)}</title>${ci}${mark}${lab}</a>`;
     };
     // Near ties: the two dots are nudged apart vertically so both stay visible.
-    const tie = b && Math.abs(o.value - b.value) < 0.012;
-    if (b) s += dot(b, false, r.baseName, tie ? 6 : 0);
-    s += dot(o, true, "Unlinked", tie ? -6 : 0);
+    const near = b && Math.abs(o.value - b.value) < 0.012;
+    if (b) s += dot(b, false, r.baseName, near ? 6 : 0);
+    s += dot(o, true, "Unlinked", near ? -6 : 0);
   });
   return s + "</svg>";
 }

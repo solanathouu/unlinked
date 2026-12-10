@@ -4,7 +4,7 @@
 // own page (proof/). Struck sentences and the critic's meaning verdicts never fold.
 import { mascot } from "./mascots.ts";
 import { exampleHtml } from "../examples.ts";
-import { createEngine, AGENTS, MEANING_LABEL, CAPTURE_T, FIXTURE, esc, fmt, type Lead, type RunState } from "./engine.ts";
+import { createEngine, natural, AGENTS, MEANING_LABEL, CAPTURE_T, FIXTURE, esc, fmt, type Lead, type RunState } from "./engine.ts";
 import type { AgentName, LeadPath } from "../agent/events.ts";
 
 declare global {
@@ -15,6 +15,10 @@ declare global {
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const BASE = import.meta.env.BASE_URL;
+/** The critic's reasons, one sentence each (they start with a capital), raw OpenAlex ids named by their works. */
+const reasons = (rs: string[]) => rs.map((r) => { const t = engine.readable(r.trim()); return /[.!?]$/.test(t) ? t : `${t}.`; }).join(" ");
+/** A sentence never starts in lower case, whatever the bridge's name. */
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const OUT = "cubic-bezier(.16, 1, .3, 1)";
 const capture = CAPTURE_T !== null;
 if (capture) document.body.classList.add("cap");
@@ -92,7 +96,7 @@ const engine = createEngine({ canvas: $<HTMLCanvasElement>("c"), overlay: $("ov"
 engine.view.setInsets(0, 0, 0);
 
 function onEvent(e: { type: string }, s: RunState) {
-  if (e.type === "reset") { shown.clear(); perch.hidden = true; }
+  if (e.type === "reset") { shown.clear(); perch.hidden = true; cyOpen.clear(); }
   if (e.type === "reset") { sel = 0; answerShown = false; setMore(false); $("sheet").innerHTML = ""; setPhase("work"); }
   if (e.type === "ended") {
     if (s.answer) { setPhase("answer"); }
@@ -141,11 +145,13 @@ for (const el of [main, $("slot-work"), $("slot-fig")]) ro.observe(el);
 const q = $<HTMLTextAreaElement>("q");
 let emptyH = 0;
 /** The title field grows with the question, never below the example's height (no jump at the first keystroke). */
-function grow() { q.style.height = "auto"; if (!q.value) emptyH = q.scrollHeight; q.style.height = `${Math.max(q.scrollHeight, q.value ? 0 : emptyH)}px`; }
+function grow() { q.style.height = "auto"; if (!q.value) emptyH = q.scrollHeight; q.style.height = `${Math.max(q.scrollHeight, emptyH)}px`; }
 q.addEventListener("input", grow);
 q.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); $<HTMLFormElement>("form").requestSubmit(); } });
 $<HTMLFormElement>("form").addEventListener("submit", (ev) => { ev.preventDefault(); const v = q.value.trim(); if (v) run(v); else askFirst(); });
 /** Ask with an empty field: the caret goes to the title and the hint says, in the link blue, what to do. */
+const HINT = "Type your question above, or pick an example";
+q.addEventListener("input", () => { const h = $("hint"); if (h.classList.contains("nudge")) { h.classList.remove("nudge"); h.textContent = HINT; } });
 function askFirst() {
   q.focus();
   const h = $("hint");
@@ -181,9 +187,18 @@ function stopRun() {
   setPhase("ask");
   q.focus();
 }
+/** A question from the URL runs by itself only if it replays a recorded example (free); a live question (it may
+ *  cost the visitor's key) is put in the field and waits for Ask. */
+async function fromUrl(a: string) {
+  const norm = (x: string) => x.trim().toLowerCase().replace(/\s+/g, " ");
+  if ((await engine.examples()).some((r) => norm(r.question) === norm(a))) { run(a, false); return; }
+  engine.cancel();
+  setPhase("ask");
+  q.value = a; grow(); q.focus();
+}
 addEventListener("popstate", () => {
   const a = urlAsk();
-  if (a) { if (a !== engine.state.question || phase === "ask") run(a, false); return; }
+  if (a) { if (a !== engine.state.question || phase === "ask") void fromUrl(a); return; }
   if (phase !== "ask") { engine.cancel(); setPhase("ask"); }
 });
 
@@ -198,7 +213,7 @@ $("examples").addEventListener("click", (ev) => {
 function renderMsg() {
   const m = engine.state.message, el = $("msg");
   el.hidden = !m;
-  el.textContent = m?.text ?? "";
+  el.textContent = (m?.text ?? "").replace(/\bunder Your key\b(?!s)/g, "under Your keys");
   el.classList.toggle("err", m?.kind === "error");
   // OpenAlex's keyless allowance spent: where to get a free key, and the field to paste it in
   if (m && /^OpenAlex limits/.test(m.text)) {
@@ -266,8 +281,7 @@ function select(i: number, first = false) {
   const L = ls[sel];
   const word = $("word");
   // MeSH headings are inverted ("Fatty Acids, Nonesterified"): the word reads in natural order (display only)
-  const inv = /^([^,]+), ([^,]+)$/.exec(L.bridge);
-  word.textContent = inv && L.paths[0]?.bridge.id.startsWith("mesh:") ? `${inv[2]} ${inv[1]}` : L.bridge;
+  word.textContent = L.bridge;
   word.classList.toggle("struck", L.status === "struck");
   fitWord();
   if (!capture) $("wordbox").animate([{ clipPath: "inset(-10% 100% -20% 0)" }, { clipPath: "inset(-10% 0 -20% 0)" }], { duration: 900, easing: OUT });
@@ -322,13 +336,13 @@ function renderLine(L: Lead) {
   if (L.status === "struck") { $("line").innerHTML = `The critic struck this bridge: its sentences do not hold in the graph.`; return; }
   if (L.concordance && p.spokes) {
     const k = p.spokes.length;
-    $("line").innerHTML = `${esc(L.bridge)} is a concept all ${NUM[k] ?? k} literatures meet${year}.`;
+    $("line").innerHTML = `${esc(cap(L.bridge))} is a concept all ${NUM[k] ?? k} literatures meet${year}.`;
     return;
   }
   const gap = s.gaps.find((g) => (g.from === p.from && g.to === p.to) || (g.from === p.to && g.to === p.from));
-  const a = esc(engine.litName(p.from)), c = esc(engine.litName(p.to)), b = esc(L.bridge);
+  const a = esc(engine.litName(p.from)), c = esc(engine.litName(p.to));
   const first = !gap ? "" : gap.n === 0 ? `No work in this sample names both ${a} and ${c}${year}. ` : `These fields already meet: ${works(gap.n)} in this sample name both ${a} and ${c}${year}. `;
-  $("line").innerHTML = `${first}<span class="b">${b}</span> meets both.`;
+  $("line").innerHTML = `${first}<span class="b">${esc(cap(L.bridge))}</span> meets both.`;
 }
 
 /** The counts behind the bridge, one quiet line: works naming the bridge with each literature (and the first year). */
@@ -348,7 +362,7 @@ function renderProof(L: Lead) {
   $("proof").innerHTML = L.sentences.map((sn) => {
     const mark = sn.status === "verified"
       ? `<span class="rp">Replayed in the graph</span>`
-      : `<span class="rp no">Struck: ${esc(sn.reasons.map((r) => r.replace(/\.$/, "")).join("; ") || "it does not hold in the graph")}.</span>`;
+      : `<span class="rp no">Struck: ${esc(reasons(sn.reasons) || "it does not hold in the graph.")}</span>`;
     const mean = sn.meaning ? `<span class="mn v-${sn.meaning.verdict}">${esc(MEANING_LABEL[sn.meaning.verdict])}</span>` : "";
     return `<li class="${sn.status}"><p class="st">${esc(sn.text)}</p><p class="vd">${mark}${mean}</p></li>`;
   }).join("");
@@ -404,22 +418,23 @@ morebtn.addEventListener("click", () => {
 $("again").addEventListener("click", () => { setUrl(null); setPhase("ask"); q.focus(); q.select(); });
 $("stop").addEventListener("click", stopRun);
 
-const meaningOf = (m: { verdict: keyof typeof MEANING_LABEL; reason: string } | undefined) => m ? `<p class="mr"><span class="mn v-${m.verdict}">${esc(MEANING_LABEL[m.verdict])}</span> ${esc(m.reason)}</p>` : "";
+const meaningOf = (m: { verdict: keyof typeof MEANING_LABEL; reason: string } | undefined) => m ? `<p class="mr"><span class="mn v-${m.verdict}">${esc(MEANING_LABEL[m.verdict])}</span> ${esc(engine.readable(m.reason))}</p>` : "";
 const pathLine = (p: LeadPath) => p.spokes?.length
-  ? `${esc(p.pathId)}: ${p.spokes.map((k) => `${esc(k.term.name)} ${fmt(k.n)}`).join(", ")}`
-  : `${esc(p.pathId)}: ${esc(p.a.name)} ${fmt(p.n_ab)}, ${esc(p.c.name)} ${fmt(p.n_bc)}`;
+  ? `${esc(p.pathId)}: ${p.spokes.map((k) => `${esc(natural(k.term.name, k.term.id))} ${fmt(k.n)}`).join(", ")}`
+  : `${esc(p.pathId)}: ${esc(natural(p.a.name, p.a.id))} ${fmt(p.n_ab)}, ${esc(natural(p.c.name, p.c.id))} ${fmt(p.n_bc)}`;
 
 function renderSheet() {
   const s = engine.state, A = s.answer;
   if (!A) return;
   // the critic's own line counts supported and contradicted only: say its three readings, as the answer counts them
-  const lineOf = (id: AgentName) => id === "critic" ? `${A.ok} of ${A.total} sentences replayed in the graph; ${A.total - A.ok} struck${A.meaning ? `; read against their sources: ${A.meaning}` : ""}` : s.agents[id].text;
+  const nq = (id: AgentName) => s.queries.filter((x) => x.agent === id).length;
+  const lineOf = (id: AgentName) => id === "analyst" ? s.agents[id].text.replace(/\b\d+ Cypher quer(y|ies)\b/, `${nq("analyst")} Cypher ${nq("analyst") === 1 ? "query" : "queries"}`) : id === "critic" ? `${A.ok} of ${A.total} sentences replayed in the graph; ${A.total - A.ok} struck${A.meaning ? `; read against their sources: ${A.meaning}` : ""}` : s.agents[id].text;
   const agents = AGENTS.map((a) => `<li class="ag" data-s="${s.agents[a.id].state}">${glyph(a.id)}<p><b>${esc(a.name)}</b> <span class="role">${esc(a.role)}</span><br>${esc(lineOf(a.id))}</p></li>`).join("");
   const byLead = A.leads.map((l, i) => `<li class="ld${i === sel ? " on" : ""}">
       <h3><span class="b">${esc(l.bridge)}</span> <small>${l.paths.map(pathLine).join("; ")}</small></h3>
       <p class="sum">${l.sentences.length - l.struck} of ${l.sentences.length} replayed${l.struck ? `, ${l.struck} struck` : ""}${l.meaning ? `; meaning: ${esc(l.meaning)}` : ""}</p>
       <ol>${l.sentences.map((sn) => `<li class="${sn.status}"><p>${esc(sn.text)}</p>
-        <p class="mr">${sn.status === "verified" ? `<span class="rp">Replayed</span>` : `<span class="rp no">Struck</span> ${esc(sn.reasons.join("; "))}`} <span class="pid">${esc(sn.pathIds.join(", "))}</span></p>${meaningOf(sn.meaning)}</li>`).join("")}</ol>
+        <p class="mr">${sn.status === "verified" ? `<span class="rp">Replayed</span>` : `<span class="rp no">Struck</span> ${esc(reasons(sn.reasons))}`} <span class="pid">${esc(sn.pathIds.join(", "))}</span></p>${meaningOf(sn.meaning)}</li>`).join("")}</ol>
       <button type="button" class="quiet cy" data-cy="${i}">Show the Cypher</button><pre class="code" hidden></pre></li>`).join("");
   const queries = s.queries.map((x) => `<details><summary><code>${esc(x.name)}</code><span>${esc(x.agent)}</span><span class="n">${x.rows === undefined ? "" : fmt(x.rows)}</span><span class="n">${x.ms === undefined ? "" : `${fmt(Math.round(x.ms))} ms`}</span></summary><pre class="code">${esc(x.cypher)}</pre><p class="params">${esc(JSON.stringify(x.params))}</p></details>`).join("");
   const ranked = A.ranked.map((r) => `<div class="rk"><code>${esc(r.name)}</code><ol>${r.rows.map((x) => `<li class="${x.picked ? "picked" : ""}">${esc(x.name)}${x.picked ? " <small>picked</small>" : ""}${x.swanson ? " <small>Swanson published it</small>" : ""}</li>`).join("")}</ol>${r.anyPicked ? "" : `<p class="note">The analyst picked none of these five.</p>`}</div>`).join("");
@@ -442,16 +457,22 @@ function renderSheet() {
     <section class="s-queries"><h2>Cypher run on the graph</h2><div class="qs"><p class="qh"><span>Query</span><span>Agent</span><span class="n">Rows</span><span class="n">Time</span></p>${queries}</div></section>
     <section class="s-run"><h2>This run</h2><dl>${run.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl></section>
     <p class="foot"><a class="quiet" href="${BASE}proof/">How we know it works</a></p>`;
+  for (const b of $("sheet").querySelectorAll<HTMLButtonElement>("button[data-cy]")) if (cyOpen.has(Number(b.dataset.cy))) showCypher(b, true);
 }
-$("sheet").addEventListener("click", (ev) => {
-  const b = (ev.target as HTMLElement).closest<HTMLButtonElement>("button[data-cy]");
-  const L = b && leads()[Number(b.dataset.cy)];
-  if (!b || !L) return;
-  const pre = b.nextElementSibling as HTMLElement;
-  if (!pre.hidden) { pre.hidden = true; b.textContent = "Show the Cypher"; return; }
+/** The Cypher blocks open in Show more, by lead: they stay open when the sheet is redrawn for another bridge. */
+const cyOpen = new Set<number>();
+function showCypher(b: HTMLButtonElement, open: boolean) {
+  const i = Number(b.dataset.cy), L = leads()[i], pre = b.nextElementSibling as HTMLElement;
+  if (!L) return;
+  if (!open) { cyOpen.delete(i); pre.hidden = true; b.textContent = "Show the Cypher"; return; }
+  cyOpen.add(i);
   b.textContent = "Loading the Cypher";
   engine.pathCypher(L).then((t) => { pre.textContent = t; }, (err) => { pre.textContent = `Could not load the query: ${err instanceof Error ? err.message : String(err)}`; })
     .finally(() => { pre.hidden = false; b.textContent = "Hide the Cypher"; });
+}
+$("sheet").addEventListener("click", (ev) => {
+  const b = (ev.target as HTMLElement).closest<HTMLButtonElement>("button[data-cy]");
+  if (b) showCypher(b, (b.nextElementSibling as HTMLElement).hidden === true);
 });
 
 // ---------------------------------------------------------------------------------------------------------
@@ -479,8 +500,9 @@ document.fonts.ready.then(() => { place(); if (phase === "answer") { fitWord(); 
 // An example clicked before this module ran (index.html keeps it), or a question kept across a reload after a redeploy
 const w0 = window as unknown as { __askReady?: boolean; __askEarly?: string };
 w0.__askReady = true;
-const first = engine.pending ?? w0.__askEarly ?? urlAsk();
+const first = engine.pending ?? w0.__askEarly ?? null;
 if (first !== null && !capture) run(first, false);
+else if (urlAsk() && !capture) void fromUrl(urlAsk()!);
 else if (FIXTURE && !capture) run("");
 
 // ---------------------------------------------------------------------------------------------------------

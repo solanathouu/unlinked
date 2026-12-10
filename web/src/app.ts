@@ -332,8 +332,8 @@ function renderGraph() {
     // On a phone the counts go in the bridge's label (a chip would cover a neighbouring label).
     if (!phone) {
       const [x1, y1] = at(ax, midY, bx, by(si), 0.4), [x2, y2] = at(bx, by(si), cxp, midY, 0.8);
-      chip(x1, y1, `${r.n_ab} papers`, "var(--pink)");
-      chip(x2, y2, `${r.n_bc} papers`, "var(--blue)");
+      chip(x1, y1, `${r.n_ab} works`, "var(--pink)");
+      chip(x2, y2, `${r.n_bc} works`, "var(--blue)");
     }
     // Dots last, so no label or chip ever hides one: the count on the chip is the number of dots.
     row(ax, midY, bx, by(si), r.n_ab, "var(--pink)");
@@ -361,11 +361,11 @@ function renderGraph() {
     b.textContent = sub;
   };
   if (phone) {
-    lab(8, midY + 40, A().name, `A · ${plural(S.df.a, "paper")}`, "start");
-    lab(W - 8, midY + 40, C().name, `C · ${plural(S.df.c, "paper")}`, "end");
+    lab(8, midY + 40, A().name, `A · ${plural(S.df.a, "work")}`, "start");
+    lab(W - 8, midY + 40, C().name, `C · ${plural(S.df.c, "work")}`, "end");
   } else {
-    lab(ax - 30, midY - 4, A().name, `A · ${plural(S.df.a, "paper")}`, "end");
-    lab(cxp + 30, midY - 4, C().name, `C · ${plural(S.df.c, "paper")}`, "start");
+    lab(ax - 30, midY - 4, A().name, `A · ${plural(S.df.a, "work")}`, "end");
+    lab(cxp + 30, midY - 4, C().name, `C · ${plural(S.df.c, "work")}`, "start");
   }
 }
 
@@ -470,7 +470,7 @@ function renderList() {
       const sm: Recall | undefined = sm0 ? (method() === "v2d" ? sm0.other_variant?.v2d : sm0) : undefined;
       const rnd = sm?.random_recall_at_10 ?? (v as { random_recall_at_10?: number }).random_recall_at_10 ?? randomRecall(v.concept_ranks, v.candidates);
       const tail = sm
-        ? `Recall at 10 over Swanson's ${sm0!.bridges} bridges (${method()}): <b>Unlinked ${f3(sm.recall_at_10)}</b>, same weakest link without idf ${f3(sm.plain_recall_at_10)}, paper count ${f3(sm.count_recall_at_10)}, random order ${f3(rnd)} (${v.candidates} candidates)${sm.plain_recall_at_10 === sm.recall_at_10 ? ". Here idf adds nothing over the plain weakest link" : ""}.${method() === "v2d" ? " <b>v2d was declared after seeing v2c; v2c stays the headline.</b>" : ""} <a href="${REPO}/blob/main/data/swanson-v2-summary.json">swanson-v2-summary.json</a>`
+        ? `Recall at 10 over Swanson's ${sm0!.bridges} bridges (${method()}): <b>Unlinked ${f3(sm.recall_at_10)}</b>, same weakest link without idf ${f3(sm.plain_recall_at_10)}, work count ${f3(sm.count_recall_at_10)}, random order ${f3(rnd)} (${v.candidates} candidates)${sm.plain_recall_at_10 === sm.recall_at_10 ? ". Here idf adds nothing over the plain weakest link" : ""}.${method() === "v2d" ? " <b>v2d was declared after seeing v2c; v2c stays the headline.</b>" : ""} <a href="${REPO}/blob/main/data/swanson-v2-summary.json">swanson-v2-summary.json</a>`
         : `Recall at 10: ${f3(v.recall_at_10)} vs ${v.baselines?.count ? f3(v.baselines.count.recall_at_10) : "n/a"} by count.`;
       sw.innerHTML = `<b>Swanson's published bridges</b>, frozen replay as of ${m.cutoff_year}: ${shown.map(fmt).join(", ") || "none in the top 30"}${rest.length && rest.length <= 2 ? `, ${rest.map(fmt).join(", ")}` : ""}. ${tail}`
         + (rest.length > 2 ? ` <details><summary>${rest.length} more below the top 30 or not ranked</summary>${rest.map(fmt).join(", ")}.</details>` : "");
@@ -828,9 +828,9 @@ function renderTM() {
   ht.textContent = String(S.year);
   $("tm-date").textContent = `31 Dec ${S.year}`;
   const nA = S.years.a.filter((y) => y <= S.year).length, nC = S.years.c.filter((y) => y <= S.year).length;
-  $("tm-legend").innerHTML = `<div class="row"><span class="sw" style="background:var(--pink)"></span>${esc(A().name)}: ${fmtInt(nA)} papers</div>`
-    + `<div class="row"><span class="sw" style="background:var(--blue)"></span>${esc(C().name)}: ${fmtInt(nC)} papers</div>`
-    + (S.live ? `<div class="row">live sample: ${fmtInt(S.live.manifest.sampled.a.fetched)} and ${fmtInt(S.live.manifest.sampled.c.fetched)} works</div>` : `<div class="row"><span class="sw" style="background:repeating-linear-gradient(45deg,var(--rule) 0 1.5px,transparent 1.5px 4px)"></span>after ${m.cutoff_year}: papers naming both only</div>`);
+  $("tm-legend").innerHTML = `<div class="row"><span class="sw" style="background:var(--pink)"></span>${esc(A().name)}: ${fmtInt(nA)} works</div>`
+    + `<div class="row"><span class="sw" style="background:var(--blue)"></span>${esc(C().name)}: ${fmtInt(nC)} works</div>`
+    + (S.live ? `<div class="row">live sample: ${fmtInt(S.live.manifest.sampled.a.fetched)} and ${fmtInt(S.live.manifest.sampled.c.fetched)} works</div>` : `<div class="row"><span class="sw" style="background:repeating-linear-gradient(45deg,var(--rule) 0 1.5px,transparent 1.5px 4px)"></span>after ${m.cutoff_year}: works naming both only</div>`);
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -843,7 +843,7 @@ async function setYear(y: number) {
   $("g-year").textContent = String(y);
   $("g-year").className = "y" + (S.link.first_year !== null && y >= S.link.first_year ? " ink" : "");
   $("g-year-note").textContent = y > m.cutoff_year
-    ? `The graph as of 31 December ${y}. After ${m.cutoff_year} only the papers naming both topics were fetched, so other counts stop growing.`
+    ? `The graph as of 31 December ${y}. After ${m.cutoff_year} only the works naming both topics were fetched, so other counts stop growing.`
     : `The graph as it stood on 31 December ${y}. Nothing published later is counted.`;
   const p = { a: A().id, c: C().id, year: y };
   const [closed, df, link, cand] = await Promise.all([runQuery(closedQuery(), p), runCypher(Q_DF, p), runCypher(Q_LINK, p), runCypher(qCand(), p)]);

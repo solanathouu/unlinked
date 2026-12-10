@@ -22,3 +22,5 @@ svg.dumbbell a:hover circle { stroke: var(--pink); stroke-width: 3; }
 @media (max-width: 760px) { svg.dumbbell .rl { font-size: 19px; } svg.dumbbell .tk, svg.dumbbell .vo, svg.dumbbell .vb { font-size: 13px; } }
 svg.dumbbell .rw { font-size: 12px; font-weight: 600; fill: var(--error); }
 @media (max-width: 760px) { svg.dumbbell .rs { font-size: 11px; } }
+svg.dumbbell .rt { font-size: 12px; font-weight: 600; fill: var(--ink-2); }
+.dleg .nw { white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; flex: none; width: auto; height: auto; border-radius: 0; }
