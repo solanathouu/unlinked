@@ -108,10 +108,10 @@ export function natural(name: string, id = "mesh:"): string {
   const inv = /^([^,]+), ([^,]+)$/.exec(name);
   return inv && id.startsWith("mesh:") ? `${inv[2]} ${inv[1]}` : name;
 }
-/** A path with its terms in natural order, for the graph's labels. */
-const shown = (p: LeadPath): LeadPath => ({
-  ...p, a: { ...p.a, name: natural(p.a.name, p.a.id) }, c: { ...p.c, name: natural(p.c.name, p.c.id) }, bridge: { ...p.bridge, name: natural(p.bridge.name, p.bridge.id) },
-  spokes: p.spokes?.map((k) => ({ ...k, term: { ...k.term, name: natural(k.term.name, k.term.id) } })),
+/** A path for the graph's labels: the literatures named as the question names them, the bridge in natural order. */
+const shown = (p: LeadPath, lit: (i: number) => string): LeadPath => ({
+  ...p, a: { ...p.a, name: lit(p.from) }, c: { ...p.c, name: lit(p.to) }, bridge: { ...p.bridge, name: natural(p.bridge.name, p.bridge.id) },
+  spokes: p.spokes?.map((k) => ({ ...k, term: { ...k.term, name: lit(k.lit) } })),
 });
 
 function agentText(id: AgentName, text: string, replaying: boolean, works: number) {
@@ -157,7 +157,7 @@ export function createEngine(o: { canvas: HTMLCanvasElement; overlay: HTMLElemen
   }
 
   function answer(e: Extract<AgentEvent, { type: "answer" }>) {
-    for (const p of e.paths) if (!paths.has(p.pathId)) { paths.set(p.pathId, p); view.addPath(shown(p)); view.setPathState(p.pathId, pathState(p.pathId)); }
+    for (const p of e.paths) if (!paths.has(p.pathId)) { paths.set(p.pathId, p); view.addPath(shown(p, litName)); view.setPathState(p.pathId, pathState(p.pathId)); }
     const sentences: Sentence[] = e.sentences.map((sn, i) => ({ index: i, text: sn.text, pathIds: sn.pathIds, status: sn.status, reasons: sn.reasons, meaning: (sn as { meaning?: Meaning }).meaning ?? meanings.get(i) }));
     const groups: { key: string; ss: Sentence[] }[] = [];
     for (const sn of sentences) {
@@ -220,7 +220,7 @@ export function createEngine(o: { canvas: HTMLCanvasElement; overlay: HTMLElemen
         }
         break;
       }
-      case "path:highlight": paths.set(e.path.pathId, e.path); view.addPath(shown(e.path)); view.setPathState(e.path.pathId, pathState(e.path.pathId)); break;
+      case "path:highlight": paths.set(e.path.pathId, e.path); view.addPath(shown(e.path, litName)); view.setPathState(e.path.pathId, pathState(e.path.pathId)); break;
       case "claim:meaning": meanings.set(e.index, { verdict: e.verdict, reason: e.reason, workIds: e.workIds }); break;
       case "claim:verified":
       case "claim:struck": {
