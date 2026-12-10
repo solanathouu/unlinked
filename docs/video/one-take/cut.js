@@ -236,10 +236,10 @@ function build() {
         cam: camPath([[K1, 1500, 160, 1150], [K1 + .7, 960, 520, 1200, E.spring], [K2, 960, 530, 1120, E.lin]]) },
       { a: K2, b: LENTER, take: L, src: mono([[K2, lKeys + 2.45], [K2 + .4, lClosed + .5], [LENTER - .05, lEnter - .05], [LENTER, lEnter]]),
         cam: camPath([[K2, 960, 530, 1120], [K2 + .5, 720, 300, 1350, E.cInOut], [LENTER, 720, 300, 1300, E.lin]]) },
-      { a: LENTER, b: lWord, take: L, src: mono([[LENTER, lEnter], [LENTER + .8, lEnter + 2.0], [lWord - .4, lAns - .2], [lWord, lAns + .15]]),
+      { a: LENTER, b: lWord, take: L, src: mono([[LENTER, lEnter], [LENTER + .8, lEnter + 2.0], [lWord - .4, lAns - .2], [lWord, lAns + .9]]),
         cam: camPath([[LENTER, 720, 300, 1300], [LENTER + .6, 960, 540, 1920, E.cInOut], [lWord, 960, 560, 1860, E.lin]]), fx: clock },
-      { a: lWord, b: BREAK, take: L, src: mono([[lWord, lAns + .15], [BREAK, lAns + 1.85]]),
-        cam: camPath([[lWord, 960, 540, 1920], [BREAK, 820, 380, 1600, E.lin]]), fx: clock },
+      { a: lWord, b: BREAK, take: L, src: mono([[lWord, lAns + .9], [BREAK, lAns + 2.6]]),
+        cam: camPath([[lWord, 960, 540, 1920], [BREAK, 960, 500, 1800, E.lin]]), fx: clock },
     ];
   } else {
     // before the live take exists: a hold on the home page, so the cut can be checked end to end
@@ -255,10 +255,10 @@ function build() {
   SHOTS = [
     // 1. Cold open on the answer: the word and the lit path, a slow push (voice only, no music yet)
     { a: 0, b: 3.2, take: f, src: mono([[0, fMore - 3.0], [3.2, fMore - 1.2]]), noPointer: true,
-      cam: camPath([[0, 960, 540, 1920], [3.2, 1150, 470, 1500, E.cInOut]]) },
+      cam: camPath([[0, 960, 540, 1920], [3.2, 900, 480, 1700, E.cInOut]]) },
     // 2. Rewind: back through the run to the empty question page, fast and braking
     { a: 3.2, b: 4.4, take: f, src: mono([[3.2, fMore - 1.2], [3.35, fMore - 3], [4.2, fClick - .3], [4.4, fClick - .35]]), noPointer: true,
-      cam: camPath([[3.2, 1150, 470, 1500], [4.4, 960, 540, 1920, E.cOut]]) },
+      cam: camPath([[3.2, 900, 480, 1700], [4.4, 960, 540, 1920, E.cOut]]) },
     // 3. The question page held (the hero line), then the question typed into the real box, Enter on the drop
     { a: 4.4, b: ENTER, take: f, src: mono([[4.4, fClick - .35], [11.0, fClick - .3], [ENTER - .02, fEnter - .02], [ENTER, fEnter]]),
       cam: camPath([[4.4, 960, 540, 1920], [10.6, 720, 300, 1350, E.cInOut], [ENTER, 720, 300, 1300, E.lin]]) },
