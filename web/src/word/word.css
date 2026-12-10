@@ -302,3 +302,6 @@ main { position: relative; }
 .aq .src { color: var(--ink-3); margin-left: 10px; font-size: .86em; white-space: nowrap; }
 @media (max-width: 760px) { .aq .src { display: block; margin: 2px 0 0; white-space: normal; } }
 .lbl.brg.struck.islead { background: var(--ink-3); color: var(--bg); }
+/* judge fixes (R3): the placeholder stays legible once the caret is in the title; the run's source reads */
+#ask textarea:focus::placeholder { color: var(--ink-3); }
+.aq .src { color: var(--ink-2); }

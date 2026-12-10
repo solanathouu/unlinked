@@ -61,7 +61,7 @@ function placePerch() {
   perch.hidden = false;
   const h = host.getBoundingClientRect(), ph = perch.offsetHeight, pw = perch.offsetWidth;
   const size = parseFloat(getComputedStyle(w).fontSize);
-  perch.style.left = `${Math.max(0, Math.min(last.right - h.left - pw * 0.55, host.clientWidth - pw))}px`;
+  perch.style.left = `${Math.max(0, Math.min(last.right - h.left - pw * 0.55, host.clientWidth - pw - 12))}px`;
   perch.style.top = `${last.bottom - h.top - size * 0.68 - ph}px`;
 }
 /** Link hops again at every bridge. */
@@ -141,6 +141,8 @@ q.addEventListener("input", grow);
 q.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); $<HTMLFormElement>("form").requestSubmit(); } });
 $<HTMLFormElement>("form").addEventListener("submit", (ev) => { ev.preventDefault(); const v = q.value.trim(); if (v) run(v); else q.focus(); });
 requestAnimationFrame(grow);
+// with a mouse, the caret waits in the title: the question field is visibly a field
+if (!capture && matchMedia("(pointer: fine)").matches) requestAnimationFrame(() => q.focus({ preventScroll: true }));
 document.fonts.ready.then(grow);
 
 function run(question: string) {
@@ -291,7 +293,7 @@ function renderProof(L: Lead) {
   $("proof").innerHTML = L.sentences.map((sn) => {
     const mark = sn.status === "verified"
       ? `<span class="rp">Replayed in the graph</span>`
-      : `<span class="rp no">Struck: ${esc(sn.reasons.join("; ") || "it does not hold in the graph")}</span>`;
+      : `<span class="rp no">Struck: ${esc(sn.reasons.map((r) => r.replace(/\.$/, "")).join("; ") || "it does not hold in the graph")}.</span>`;
     const mean = sn.meaning ? `<span class="mn v-${sn.meaning.verdict}">${esc(MEANING_LABEL[sn.meaning.verdict])}</span>` : "";
     return `<li class="${sn.status}"><p class="st">${esc(sn.text)}</p><p class="vd">${mark}${mean}</p></li>`;
   }).join("");
