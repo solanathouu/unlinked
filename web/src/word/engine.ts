@@ -100,9 +100,24 @@ export type Engine = {
 };
 
 /** Agent lines as recorded, singular counts read as such; on a replay the researcher's fetch says when it happened. */
-function agentText(id: AgentName, text: string, replaying: boolean) {
+/** MeSH headings are inverted ("Fatty Acids, Nonesterified"): every place the page names a term reads it in natural
+ *  order ("Nonesterified Fatty Acids"). Display only: ids, queries and the writer's sentences keep the heading. */
+export function natural(name: string, id = "mesh:"): string {
+  const inv = /^([^,]+), ([^,]+)$/.exec(name);
+  return inv && id.startsWith("mesh:") ? `${inv[2]} ${inv[1]}` : name;
+}
+/** A path with its terms in natural order, for the graph's labels. */
+const shown = (p: LeadPath): LeadPath => ({
+  ...p, a: { ...p.a, name: natural(p.a.name, p.a.id) }, c: { ...p.c, name: natural(p.c.name, p.c.id) }, bridge: { ...p.bridge, name: natural(p.bridge.name, p.bridge.id) },
+  spokes: p.spokes?.map((k) => ({ ...k, term: { ...k.term, name: natural(k.term.name, k.term.id) } })),
+});
+
+function agentText(id: AgentName, text: string, replaying: boolean, works: number) {
   let t = text.replace(/\b1 (lead|pair|literature|work|sentence|concept|call|edge)s\b/g, "1 $1").replace(/\b1 Cypher queries\b/g, "1 Cypher query");
-  if (replaying && id === "researcher") t = t.replace(/^([\d,]+) works fetched in /, "Fetched when the run was recorded: $1 works in ");
+  if (replaying && id === "researcher") t = t.replace(/^([\d,]+) works fetched in /, "Fetched when the run was recorded: $1 works in ")
+    .replace(/^Fetching (\d+) literatures from OpenAlex/, "Replaying the fetch of $1 literatures from OpenAlex, as recorded");
+  // the researcher counts each literature's works; a work found by two searches is one dot: say both
+  if (id === "researcher" && works) t = t.replace(/([\d,]+) works/, (m, n: string) => Number(n.replace(/,/g, "")) > works ? `${m} (${fmt(works)} distinct)` : m);
   return t;
 }
 
@@ -133,13 +148,13 @@ export function createEngine(o: { canvas: HTMLCanvasElement; overlay: HTMLElemen
     return [...rankedQ.values()].map(({ name, a, c, rows }) => {
       const top = rows.filter((r) => !ends.has(r.b) && !nearSame(r.name, ends.get(a) ?? "") && !nearSame(r.name, ends.get(c) ?? "")).slice(0, 5);
       const known = swanson.find((k) => (k.a === a && k.c === c) || (k.a === c && k.c === a));
-      const out = top.map((r) => ({ name: r.name, picked: ids.has(r.b), swanson: !!known?.bridges.some((bc) => bc.mesh.includes(r.name.toLowerCase())) }));
+      const out = top.map((r) => ({ name: natural(r.name, r.b), picked: ids.has(r.b), swanson: !!known?.bridges.some((bc) => bc.mesh.includes(r.name.toLowerCase())) }));
       return { name, rows: out, anyPicked: out.some((r) => r.picked), known: !!known };
     }).filter((r) => r.rows.length);
   }
 
   function answer(e: Extract<AgentEvent, { type: "answer" }>) {
-    for (const p of e.paths) if (!paths.has(p.pathId)) { paths.set(p.pathId, p); view.addPath(p); view.setPathState(p.pathId, pathState(p.pathId)); }
+    for (const p of e.paths) if (!paths.has(p.pathId)) { paths.set(p.pathId, p); view.addPath(shown(p)); view.setPathState(p.pathId, pathState(p.pathId)); }
     const sentences: Sentence[] = e.sentences.map((sn, i) => ({ index: i, text: sn.text, pathIds: sn.pathIds, status: sn.status, reasons: sn.reasons, meaning: (sn as { meaning?: Meaning }).meaning ?? meanings.get(i) }));
     const groups: { key: string; ss: Sentence[] }[] = [];
     for (const sn of sentences) {
@@ -152,7 +167,7 @@ export function createEngine(o: { canvas: HTMLCanvasElement; overlay: HTMLElemen
       const ps = ids.map((id) => paths.get(id)).filter((p): p is LeadPath => !!p);
       const bad = g.ss.filter((sn) => sn.status === "struck").length;
       return {
-        n, pathId: ps[0]?.pathId ?? "", bridge: ps[0]?.bridge.name ?? ids.join(", "), concordance: ps[0]?.kind === "concordance", paths: ps, sentences: g.ss,
+        n, pathId: ps[0]?.pathId ?? "", bridge: ps[0] ? natural(ps[0].bridge.name, ps[0].bridge.id) : ids.join(", "), concordance: ps[0]?.kind === "concordance", paths: ps, sentences: g.ss,
         status: bad === 0 ? "verified" : bad === g.ss.length ? "struck" : "partly", struck: bad, meaning: meaningSummary(g.ss.map((x) => x.meaning)),
       };
     });
@@ -163,8 +178,8 @@ export function createEngine(o: { canvas: HTMLCanvasElement; overlay: HTMLElemen
     switch (e.type) {
       case "run:start": sessionStorage.removeItem(RELOADED); s.question = e.question; s.model = e.model; s.running = true; break;
       case "agent:start": for (const a of Object.values(s.agents)) if (a.state === "now") a.state = "done"; s.agents[e.agent].state = "now"; s.current = e.agent; break;
-      case "agent:status": s.agents[e.agent].text = agentText(e.agent, e.text, s.replaying); break;
-      case "agent:done": s.agents[e.agent] = { state: "done", text: agentText(e.agent, e.text, s.replaying) }; break;
+      case "agent:status": s.agents[e.agent].text = agentText(e.agent, e.text, s.replaying, s.works); break;
+      case "agent:done": s.agents[e.agent] = { state: "done", text: agentText(e.agent, e.text, s.replaying, s.works) }; break;
       case "plan":
         s.lits = e.literatures.slice().sort((a, b) => a.index - b.index);
         s.year = e.year; s.rationale = e.rationale;
@@ -201,7 +216,7 @@ export function createEngine(o: { canvas: HTMLCanvasElement; overlay: HTMLElemen
         }
         break;
       }
-      case "path:highlight": paths.set(e.path.pathId, e.path); view.addPath(e.path); view.setPathState(e.path.pathId, pathState(e.path.pathId)); break;
+      case "path:highlight": paths.set(e.path.pathId, e.path); view.addPath(shown(e.path)); view.setPathState(e.path.pathId, pathState(e.path.pathId)); break;
       case "claim:meaning": meanings.set(e.index, { verdict: e.verdict, reason: e.reason, workIds: e.workIds }); break;
       case "claim:verified":
       case "claim:struck": {

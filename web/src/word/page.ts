@@ -4,7 +4,7 @@
 // own page (proof/). Struck sentences and the critic's meaning verdicts never fold.
 import { mascot } from "./mascots.ts";
 import { exampleHtml } from "../examples.ts";
-import { createEngine, AGENTS, MEANING_LABEL, CAPTURE_T, FIXTURE, esc, fmt, type Lead, type RunState } from "./engine.ts";
+import { createEngine, natural, AGENTS, MEANING_LABEL, CAPTURE_T, FIXTURE, esc, fmt, type Lead, type RunState } from "./engine.ts";
 import type { AgentName, LeadPath } from "../agent/events.ts";
 
 declare global {
@@ -277,8 +277,7 @@ function select(i: number, first = false) {
   const L = ls[sel];
   const word = $("word");
   // MeSH headings are inverted ("Fatty Acids, Nonesterified"): the word reads in natural order (display only)
-  const inv = /^([^,]+), ([^,]+)$/.exec(L.bridge);
-  word.textContent = inv && L.paths[0]?.bridge.id.startsWith("mesh:") ? `${inv[2]} ${inv[1]}` : L.bridge;
+  word.textContent = L.bridge;
   word.classList.toggle("struck", L.status === "struck");
   fitWord();
   if (!capture) $("wordbox").animate([{ clipPath: "inset(-10% 100% -20% 0)" }, { clipPath: "inset(-10% 0 -20% 0)" }], { duration: 900, easing: OUT });
@@ -417,14 +416,15 @@ $("stop").addEventListener("click", stopRun);
 
 const meaningOf = (m: { verdict: keyof typeof MEANING_LABEL; reason: string } | undefined) => m ? `<p class="mr"><span class="mn v-${m.verdict}">${esc(MEANING_LABEL[m.verdict])}</span> ${esc(m.reason)}</p>` : "";
 const pathLine = (p: LeadPath) => p.spokes?.length
-  ? `${esc(p.pathId)}: ${p.spokes.map((k) => `${esc(k.term.name)} ${fmt(k.n)}`).join(", ")}`
-  : `${esc(p.pathId)}: ${esc(p.a.name)} ${fmt(p.n_ab)}, ${esc(p.c.name)} ${fmt(p.n_bc)}`;
+  ? `${esc(p.pathId)}: ${p.spokes.map((k) => `${esc(natural(k.term.name, k.term.id))} ${fmt(k.n)}`).join(", ")}`
+  : `${esc(p.pathId)}: ${esc(natural(p.a.name, p.a.id))} ${fmt(p.n_ab)}, ${esc(natural(p.c.name, p.c.id))} ${fmt(p.n_bc)}`;
 
 function renderSheet() {
   const s = engine.state, A = s.answer;
   if (!A) return;
   // the critic's own line counts supported and contradicted only: say its three readings, as the answer counts them
-  const lineOf = (id: AgentName) => id === "critic" ? `${A.ok} of ${A.total} sentences replayed in the graph; ${A.total - A.ok} struck${A.meaning ? `; read against their sources: ${A.meaning}` : ""}` : s.agents[id].text;
+  const nq = (id: AgentName) => s.queries.filter((x) => x.agent === id).length;
+  const lineOf = (id: AgentName) => id === "analyst" ? s.agents[id].text.replace(/\b\d+ Cypher quer(y|ies)\b/, `${nq("analyst")} Cypher ${nq("analyst") === 1 ? "query" : "queries"}`) : id === "critic" ? `${A.ok} of ${A.total} sentences replayed in the graph; ${A.total - A.ok} struck${A.meaning ? `; read against their sources: ${A.meaning}` : ""}` : s.agents[id].text;
   const agents = AGENTS.map((a) => `<li class="ag" data-s="${s.agents[a.id].state}">${glyph(a.id)}<p><b>${esc(a.name)}</b> <span class="role">${esc(a.role)}</span><br>${esc(lineOf(a.id))}</p></li>`).join("");
   const byLead = A.leads.map((l, i) => `<li class="ld${i === sel ? " on" : ""}">
       <h3><span class="b">${esc(l.bridge)}</span> <small>${l.paths.map(pathLine).join("; ")}</small></h3>
