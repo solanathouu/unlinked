@@ -7,7 +7,7 @@ import { dotSize, inkOf, THEME, type V3 } from "./layout.ts";
 import { bridgeCounts, GraphModel, type GraphView, type PathState } from "./model.ts";
 
 const css = (c: V3, a = 1) => `rgba(${Math.round(c[0] * 255)},${Math.round(c[1] * 255)},${Math.round(c[2] * 255)},${a})`;
-const VIOLET = "rgb(92,41,148)", GREY = "rgb(148,143,135)";
+const VIOLET = THEME.path ? css(THEME.path) : "rgb(92,41,148)", GREY = THEME.grey ? css(THEME.grey) : "rgb(148,143,135)";
 
 export function makeFlat(canvas: HTMLCanvasElement, overlay: HTMLElement): GraphView {
   const ctx = canvas.getContext("2d")!;

@@ -293,7 +293,7 @@ main { position: relative; }
 /* judge fixes (R3): the placeholder stays legible once the caret is in the title; the run's source reads */
 #ask textarea:focus::placeholder { color: var(--ink-3); }
 .aq .src { color: var(--ink-2); }
-@media (max-width: 760px) { .ov:has(.lbl.brg.islead) .lbl.brg:not(.islead):not(.hov) { opacity: 0; pointer-events: none; } }
+@media (max-width: 760px) { .ov:has(.lbl.brg.islead) .lbl.brg:not(.islead):not(.hov) { opacity: 0 !important; pointer-events: none; } }
 
 /* ---------- answer, R4 (Nathan, 10/12): one screen at 1440x780, the graph as the second hero ---------- */
 #answer { padding-top: 18px; padding-bottom: 64px; }
