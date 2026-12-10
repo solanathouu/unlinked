@@ -1,5 +1,5 @@
 {
-  "about": "Do the agents pick Swanson's published bridges? Each case's question, as of its cutoff, run live several times; the baseline is the deterministic analyst (top-ranked bridges) on the same run's rows. Protocol written before the runs: docs/specs/2026-12-09-agents-swanson-protocol.md. Counts only, no pass or fail bar.",
+  "about": "Superseded by agents-swanson-v2d.json (method v2d, the agents' default since 2026-12-10); kept for the record of the v2c runs. Do the agents pick Swanson's published bridges? Each case's question, as of its cutoff, run live several times; the baseline is the deterministic analyst (top-ranked bridges) on the same run's rows. Protocol written before the runs: docs/specs/2026-12-09-agents-swanson-protocol.md. Counts only, no pass or fail bar.",
   "command": "node eval/agents-swanson.ts",
   "model": "claude-haiku-5-5",
   "run_at": "2026-12-09T12:04:45.104Z",

@@ -4,8 +4,9 @@
 //   $year (integer, the graph as of 31 Dec $year)
 // returns: id, title, year, doi, rrf, vector_rank, vector_score, text_rank, mentions: the 20 best
 //   works published up to $year that mention one of $terms.
-// Hybrid retrieval fused by reciprocal rank (k = 60) over two arms, each graph-filtered first
-// (w.year <= $year and (w)-[:MENTIONS]->(t) with t.id IN $terms), then ranked, top 50 per arm:
+// Hybrid retrieval fused by reciprocal rank (k = 60) over two arms, each graph-filtered
+// (w.year <= $year and (w)-[:MENTIONS]->(t) with t.id IN $terms) then ranked, top 50 per arm; the vector
+// arm filters the index's 400 nearest works, the text arm every full-text hit:
 //   vector arm: cosine similarity on the vector index work_embedding (Relate reports cosine mapped
 //               to [0, 1]: (1 + cos) / 2, so unrelated texts score about 0.5, not 0);
 //   text arm:   BM25 score of the full-text index work_text (title and evidence sentence).
