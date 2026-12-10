@@ -68,8 +68,14 @@ Claude: the pairwise runs cost about 0.003 to 0.01 USD; with 3 or 4 literatures,
 
 ## Run log
 
-(filled as the runs happen)
+- 2026-12-10, before the test: one development run on a question outside the test set ("What connects coffee, sleep and anxiety?") to check the code end to end (552dc51): it answered with 2 concordances across the 3 literatures and 3 pairwise leads, 10 of 10 sentences replayed, 59 s, 0.0078 USD. Nothing was changed after it.
+- 2026-12-10: the ten questions, run once each with `node scripts/multi-literature.ts` at 552dc51, complete in one pass (no void run, nothing run again).
 
-## Results
+## Results (2026-12-10, `eval/results/multi-literature.json`)
 
-(filled after the runs)
+- **9 of 10 questions succeed**, above the rule's 6: concordances are a working feature. Every question was answered; the planner kept every field named in all 10 (3 or 4 literatures); every answer had concordances across 3 or more literatures (5 to 18 passed the threshold per question).
+- Sentences: 99 of 101 replayed; concordance sentences 39 of 40. Meaning check: no sentence judged contradicted.
+- The failure, question 4 (aspirin, colorectal cancer, Alzheimer's disease, stroke, as of 1995): one concordance sentence struck because it says "running through", and the verifier read "running" as the MeSH concept Running (the everyday-word false strike already known for "affects"). It is counted as a failure, as the rule says; the verifier is not changed after the fact. The other strike (question 3) is a pairwise sentence naming Hormones, which its cited title says only as "hormonal".
+- Concordances met all four literatures in 3 of the 4 four-literature questions (6, 8, 10); in question 4 both met 3 of 4.
+- Time 42 to 65 s a question; Claude 0.065 USD for the ten; 24 to 34 OpenAlex calls a question.
+- Seen, not scored: some centres are broad (Aging, Climate, Recurrence, Alzheimer's disease for machine learning, protein folding and drug discovery); the ranking keeps them because they pass the v2d rules, and the writer calls them related concepts, not mechanisms.

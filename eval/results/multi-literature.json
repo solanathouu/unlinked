@@ -1,0 +1,1487 @@
+{
+  "about": "3 and 4 literature test of docs/specs/2026-12-10-multi-literature-protocol.md: ten questions fixed before any run, each run once, live. A question succeeds if the planner keeps every field it names, the answer has a concordance across 3 or more literatures, every concordance sentence replays and none is judged contradicted. Failures are kept.",
+  "command": "node scripts/multi-literature.ts",
+  "method": "v2d",
+  "model": "claude-haiku-5-5",
+  "sample_per_literature": 1000,
+  "run_at": "2026-12-10T11:46:25.953Z",
+  "questions": 10,
+  "run": 10,
+  "answered": 10,
+  "succeeded": 9,
+  "sentences": 101,
+  "verified": 99,
+  "concordance_sentences": 40,
+  "concordance_verified": 39,
+  "llm_cost_usd": 0.06453,
+  "results": [
+    {
+      "n": 1,
+      "question": "As of 1985, what concepts connect fish oil, Raynaud's disease and migraine?",
+      "kind": "medicine, past year",
+      "fields_named": 3,
+      "ok": true,
+      "error": null,
+      "seconds": 46.2,
+      "llm_cost_usd": 0.00606,
+      "openalex_calls": 24,
+      "year": 1985,
+      "term_source": "mesh",
+      "literatures": [
+        "fish oil",
+        "Raynaud",
+        "migraine"
+      ],
+      "concepts": [
+        "Fish Oils",
+        "Raynaud Disease",
+        "Migraine Disorders"
+      ],
+      "concordances_ranked": 7,
+      "concordances_passing": 3,
+      "top_concordances": [
+        "Prostaglandins (7, 7, 10)",
+        "Platelet Aggregation (9, 3, 15)",
+        "Prostaglandins E (4, 3, 3)"
+      ],
+      "concordance_leads": [
+        "Prostaglandins: Fish Oils 7, Raynaud Disease 7, Migraine Disorders 10",
+        "Platelet Aggregation: Fish Oils 9, Raynaud Disease 3, Migraine Disorders 15"
+      ],
+      "pair_leads": [
+        "Fish Oils - Epoprostenol - Raynaud Disease",
+        "Fish Oils - Fatty Acids, Nonesterified - Migraine Disorders",
+        "Raynaud Disease - Biofeedback, Psychology - Migraine Disorders"
+      ],
+      "sentences": 10,
+      "verified": 10,
+      "concordance_sentences": 4,
+      "concordance_verified": 4,
+      "meaning": {
+        "supported": 10,
+        "not_addressed": 0,
+        "contradicted": 0
+      },
+      "concordance_contradicted": 0,
+      "notice": null,
+      "answer": [
+        {
+          "text": "Prostaglandins may be a common thread suggested by the literature that connects Fish Oils (7 works co-mentioning Prostaglandins), Raynaud Disease (7 works) and Migraine Disorders (10 works), though this is a hypothesis and not an established fact.",
+          "paths": [
+            "K1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "The earliest co-mentions are from 1974 for Migraine Disorders and from 1981 for both Fish Oils and Raynaud Disease, and a 1983 study titled \"Prostaglandin E 2 Levels in the Saliva of Common Migrainous Women\" measured prostaglandin levels in migraine patients.",
+          "paths": [
+            "K1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "Platelet Aggregation may be a shared concept suggested by the literature that connects Fish Oils (9 works co-mentioning Platelet Aggregation), Raynaud Disease (3 works) and Migraine Disorders (15 works), though this is a hypothesis and not an established fact.",
+          "paths": [
+            "K2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "The earliest co-mentions are from 1982 for Fish Oils, 1984 for Raynaud Disease and 1972 for Migraine Disorders, and a 1983 study titled \"The Influence of Different Types of ω3 Polyunsaturated Fatty Acids on Blood Lipids and Platelet Function in Healthy Volunteers\" supports the fish oil link.",
+          "paths": [
+            "K2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "No work of the sample is indexed with both Fish Oils and Raynaud Disease, so Epoprostenol, a prostacyclin, is suggested by the literature as a hypothetical bridge: fish oil administration affects prostacyclin production in the rat, and platelets from patients with Raynaud's syndrome respond abnormally to prostacyclin.",
+          "paths": [
+            "L1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "Fish Oils and Epoprostenol are co-mentioned in 3 works first in 1981, and Epoprostenol and Raynaud Disease are co-mentioned in 8 works first in 1981, with the title \"Fish oil feeding lowers thromboxane- and prostacyclin production by rat platelets and aorta and does not result in the formation of prostaglandin I3\" as support for the first edge.",
+          "paths": [
+            "L1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "The graph shows no work indexed with both Fish Oils and Migraine Disorders up to 1985, and Fatty Acids, Nonesterified is the bridge the literature suggests as a hypothesis linking fish oil to migraine.",
+          "paths": [
+            "L2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "Fish Oils and Fatty Acids, Nonesterified are co-mentioned in 3 works first in 1969, and Fatty Acids, Nonesterified and Migraine Disorders are co-mentioned in 3 works first in 1973, with the title Plasma free fatty acid changes in migraine as the clearest support.",
+          "paths": [
+            "L2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "Raynaud Disease and Migraine Disorders are already studied together in 13 works, and Biofeedback, Psychology may explain or extend that link as a shared treatment approach that both literatures describe.",
+          "paths": [
+            "L3"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "Raynaud Disease co-occurs with Biofeedback, Psychology in 20 works, first in 1977, and Biofeedback, Psychology co-occurs with Migraine Disorders in 31 works, first in 1977, with the 1985 paper Non Drug Treatment for Migraine Headache With Associated Raynaud's Disease as direct support.",
+          "paths": [
+            "L3"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        }
+      ],
+      "success": true
+    },
+    {
+      "n": 2,
+      "question": "As of 1988, what links magnesium, migraine and epilepsy?",
+      "kind": "medicine, past year",
+      "fields_named": 3,
+      "ok": true,
+      "error": null,
+      "seconds": 46.9,
+      "llm_cost_usd": 0.00583,
+      "openalex_calls": 28,
+      "year": 1988,
+      "term_source": "mesh",
+      "literatures": [
+        "magnesium",
+        "migraine",
+        "epilepsy"
+      ],
+      "concepts": [
+        "Magnesium",
+        "Migraine Disorders",
+        "Epilepsy"
+      ],
+      "concordances_ranked": 15,
+      "concordances_passing": 5,
+      "top_concordances": [
+        "Seizures (8, 9, 93)",
+        "Anticonvulsants (4, 7, 100)",
+        "Recurrence (4, 10, 8)",
+        "Behavior (3, 7, 3)",
+        "Hormones (10, 5, 3)"
+      ],
+      "concordance_leads": [
+        "Seizures: Magnesium 8, Migraine Disorders 9, Epilepsy 93",
+        "Anticonvulsants: Magnesium 4, Migraine Disorders 7, Epilepsy 100"
+      ],
+      "pair_leads": [
+        "Magnesium - Muscle Contraction - Migraine Disorders",
+        "Magnesium - Synaptic Transmission - Epilepsy",
+        "Migraine Disorders - Hemiplegia - Epilepsy"
+      ],
+      "sentences": 10,
+      "verified": 10,
+      "concordance_sentences": 4,
+      "concordance_verified": 4,
+      "meaning": {
+        "supported": 3,
+        "not_addressed": 7,
+        "contradicted": 0
+      },
+      "concordance_contradicted": 0,
+      "notice": null,
+      "answer": [
+        {
+          "text": "Seizures may be a common thread suggested by these literatures, a hypothesis linking Magnesium, with 8 works co-mentioning it and Seizures, Migraine Disorders, with 9 works, and Epilepsy, with 93 works, up to 1988.",
+          "paths": [
+            "K1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "The first Migraine Disorders co-mention with Seizures appeared in 1957, and a 1987 paper titled \"Seizures in Migraine: Warning of an Underlying Cerebral Infarction?\" notes that reports of an association between migraine and seizures have existed for a long time.",
+          "paths": [
+            "K1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "Anticonvulsants may be a related drug class that the literatures share, a hypothesis linking Magnesium, with 4 works co-mentioning it and Anticonvulsants, Migraine Disorders, with 7 works, and Epilepsy, with 100 works, up to 1988.",
+          "paths": [
+            "K2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "Co-mentions with Anticonvulsants first appeared with Epilepsy in 1950, with Migraine Disorders in 1964 and with Magnesium in 1974, and a 1986 paper asks \"Is there a common pharmacological link between migraine and epilepsy?\"",
+          "paths": [
+            "K2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "No work of the sample is indexed with both Magnesium and Migraine Disorders, so Muscle Contraction is offered as a hypothesis from the literature: magnesium affects muscle tension through binding, as one cited work models, and muscle contraction is studied in migraine patients.",
+          "paths": [
+            "L1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "Its strongest support is the edge from Muscle Contraction to Migraine Disorders, with 15 works first in 1966, and the edge from Magnesium to Muscle Contraction, with 9 works first in 1972.",
+          "paths": [
+            "L1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "Magnesium and Epilepsy are already studied together in 2 works, and Synaptic Transmission may explain or extend that link as a bridge, since magnesium has postsynaptic effects on neuromuscular transmission.",
+          "paths": [
+            "L2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "The edge from Magnesium to Synaptic Transmission rests on 4 works, first in 1969, and the edge from Synaptic Transmission to Epilepsy rests on 6 works, first in 1971, with the 1969 cat neurone study of magnesium and calcium as an early example.",
+          "paths": [
+            "L2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "Migraine Disorders and Epilepsy are already co-mentioned in 31 works up to 1988, and Hemiplegia may be a related concept that bridges them, as a hypothesis suggested by the literature.",
+          "paths": [
+            "L3"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "Migraine Disorders and Hemiplegia share 15 works, first in 1965, and Hemiplegia and Epilepsy share 7 works, first in 1959, with a 1982 paper noting that migraine can be associated with hemiplegia and a 1974 paper on epilepsy following cerebrovascular disease usually with hemiplegia.",
+          "paths": [
+            "L3"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        }
+      ],
+      "success": true
+    },
+    {
+      "n": 3,
+      "question": "As of 1990, what connects estrogen, Alzheimer's disease and osteoporosis?",
+      "kind": "medicine, past year",
+      "fields_named": 3,
+      "ok": true,
+      "error": null,
+      "seconds": 44.8,
+      "llm_cost_usd": 0.00585,
+      "openalex_calls": 28,
+      "year": 1990,
+      "term_source": "mesh",
+      "literatures": [
+        "estrogen",
+        "Alzheimer",
+        "osteoporosis"
+      ],
+      "concepts": [
+        "Estrogens",
+        "Alzheimer Disease",
+        "Osteoporosis"
+      ],
+      "concordances_ranked": 18,
+      "concordances_passing": 8,
+      "top_concordances": [
+        "Aging (17, 76, 53)",
+        "Atrophy (8, 12, 18)",
+        "Peptide Fragments (5, 5, 4)",
+        "Organ Size (26, 5, 4)",
+        "Amino Acids (6, 10, 4)"
+      ],
+      "concordance_leads": [
+        "Aging: Estrogens 17, Alzheimer Disease 76, Osteoporosis 53",
+        "Atrophy: Estrogens 8, Alzheimer Disease 12, Osteoporosis 18"
+      ],
+      "pair_leads": [
+        "Estrogens - Hydrocortisone - Alzheimer Disease",
+        "Estrogens - Bone Resorption - Osteoporosis",
+        "Estrogens - Vitamin D - Osteoporosis"
+      ],
+      "sentences": 10,
+      "verified": 9,
+      "concordance_sentences": 4,
+      "concordance_verified": 4,
+      "meaning": {
+        "supported": 7,
+        "not_addressed": 3,
+        "contradicted": 0
+      },
+      "concordance_contradicted": 0,
+      "notice": null,
+      "answer": [
+        {
+          "text": "Aging is a related concept that the literatures may share, a hypothesis suggested by 17 works co-mentioning Estrogens and Aging, 76 works co-mentioning Alzheimer Disease and Aging, and 53 works co-mentioning Osteoporosis and Aging.",
+          "paths": [
+            "K1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "The earliest co-mentions date from 1961 for Osteoporosis, 1967 for Alzheimer Disease and 1970 for Estrogens, and a 1978 work titled \"Research into the dementias\" suggests that a pathologically accelerated ageing process may be involved in Alzheimer's disease.",
+          "paths": [
+            "K1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "Atrophy is a related concept that the literatures may share, a hypothesis suggested by 8 works co-mentioning Estrogens and Atrophy, 12 works co-mentioning Alzheimer Disease and Atrophy, and 18 works co-mentioning Osteoporosis and Atrophy.",
+          "paths": [
+            "K2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "The earliest co-mentions date from 1946 for Estrogens and Osteoporosis, and 1971 for Alzheimer Disease, and a 1984 work titled \"Estrogen replacement therapy: Universal remedy for the postmenopausal woman?\" lists urogenital atrophy and prevention of osteoporosis among its indications.",
+          "paths": [
+            "K2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "Estrogens and Alzheimer Disease are already co-mentioned in 1 work of the sample, and Hydrocortisone may bridge that link as a hypothesis suggested by the literature.",
+          "paths": [
+            "L1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "Estrogens and Hydrocortisone are co-mentioned in 14 works, first in 1964, and Hydrocortisone and Alzheimer Disease in 11 works, first in 1983, with the 1990 study titled \"The Increase in Plasma and Saliva Cortisol Levels in Pregnancy is not due to the Increase in Corticosteroid-Binding Globulin Levels\" linking cortisol to estrogens.",
+          "paths": [
+            "L1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "Estrogens and Osteoporosis are already co-mentioned in 86 works, and Bone Resorption may bridge them as a process that could explain or extend that link.",
+          "paths": [
+            "L2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "Estrogens co-occur with Bone Resorption in 16 works, first in 1969, and Bone Resorption co-occurs with Osteoporosis in 69 works, first in 1964, with the 1976 paper \"Role of hormonal factors in the pathogenesis of postmenopausal osteoporosis.\" linking hormones and bone resorption in osteoporosis.",
+          "paths": [
+            "L2"
+          ],
+          "status": "struck",
+          "reasons": [
+            "names Hormones, which is not in the cited paths or works"
+          ],
+          "meaning": "supported"
+        },
+        {
+          "text": "Estrogens and Osteoporosis are already co-mentioned in 86 works, and Vitamin D may bridge them as a molecule that could explain or extend that link.",
+          "paths": [
+            "L3"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "Estrogens co-occur with Vitamin D in 15 works, first in 1973, and Vitamin D co-occurs with Osteoporosis in 40 works, first in 1963, as the 1990 paper \"Oral manifestations of metabolic bone disease: vitamin D and osteoporosis.\" discusses both.",
+          "paths": [
+            "L3"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        }
+      ],
+      "success": true
+    },
+    {
+      "n": 4,
+      "question": "As of 1995, what links aspirin, colorectal cancer, Alzheimer's disease and stroke?",
+      "kind": "medicine, past year",
+      "fields_named": 4,
+      "ok": true,
+      "error": null,
+      "seconds": 65.3,
+      "llm_cost_usd": 0.00875,
+      "openalex_calls": 34,
+      "year": 1995,
+      "term_source": "mesh",
+      "literatures": [
+        "aspirin",
+        "colorectal cancer",
+        "Alzheimer",
+        "stroke"
+      ],
+      "concepts": [
+        "Aspirin",
+        "Colorectal Neoplasms",
+        "Alzheimer Disease",
+        "Cerebrovascular Disorders"
+      ],
+      "concordances_ranked": 30,
+      "concordances_passing": 10,
+      "top_concordances": [
+        "Recurrence (18, 17, 10)",
+        "Hydrocortisone (5, 10, 3)",
+        "Cerebral Infarction (3, 4, 43)",
+        "Immunoglobulin G (4, 4, 5)",
+        "Cerebrovascular Circulation (3, 18, 24)"
+      ],
+      "concordance_leads": [
+        "Recurrence: Aspirin 18, Colorectal Neoplasms 17, Cerebrovascular Disorders 10",
+        "Cerebrovascular Circulation: Aspirin 3, Alzheimer Disease 18, Cerebrovascular Disorders 24"
+      ],
+      "pair_leads": [
+        "Aspirin - Myocardial Infarction - Cerebrovascular Disorders",
+        "Aspirin - Serotonin - Alzheimer Disease",
+        "Aspirin - Glycoproteins - Colorectal Neoplasms"
+      ],
+      "sentences": 13,
+      "verified": 12,
+      "concordance_sentences": 4,
+      "concordance_verified": 3,
+      "meaning": {
+        "supported": 9,
+        "not_addressed": 4,
+        "contradicted": 0
+      },
+      "concordance_contradicted": 0,
+      "notice": null,
+      "answer": [
+        {
+          "text": "Recurrence may be a common thread, suggested by the literature but not an established link, that connects aspirin, colorectal cancer and stroke: it co-occurs with Aspirin in 18 works, with Colorectal Neoplasms in 17 works and with Cerebrovascular Disorders in 10 works.",
+          "paths": [
+            "K1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "The earliest of these co-mentions date from 1971 for Aspirin, 1978 for Cerebrovascular Disorders and 1979 for Colorectal Neoplasms, and a 1994 study is titled \"Hypertension and risk of stroke recurrence.\"",
+          "paths": [
+            "K1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "Cerebrovascular Circulation may be a shared concept, a hypothesis rather than an established link, running through aspirin, Alzheimer Disease and cerebrovascular disorders: it co-occurs with Aspirin in 3 works, with Alzheimer Disease in 18 works and with Cerebrovascular Disorders in 24 works.",
+          "paths": [
+            "K2"
+          ],
+          "status": "struck",
+          "reasons": [
+            "names Running, which is not in the cited concordances or works"
+          ],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "The first co-mentions date from 1973 for Aspirin, 1972 for Cerebrovascular Disorders and 1984 for Alzheimer Disease, and a 1994 study is titled \"Prospective Studies of Cerebral Perfusion and Cognitive Testing Among Elderly Normal Volunteers and Patients with Ischemic Vascular Dementia and Alzheimer's Disease.\"",
+          "paths": [
+            "K2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "Aspirin and Colorectal Neoplasms are already co-mentioned in 5 works up to 1995, and Glycoproteins may explain or extend that link as a bridge between them.",
+          "paths": [
+            "L3"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "Its strongest support is 7 works linking Aspirin and Glycoproteins, first in 1974, and 7 works linking Glycoproteins and Colorectal Neoplasms, first in 1990, including a 1991 work on the platelet glycoprotein IIb/IIIa receptor complex that also tests aspirin.",
+          "paths": [
+            "L3"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "Aspirin and Alzheimer Disease are already co-mentioned in 1 work up to 1995, and serotonin may be a bridge that explains or extends that link, as a hypothesis suggested by the literature.",
+          "paths": [
+            "L2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "The graph shows 10 works co-mentioning Aspirin and Serotonin, first in 1973, and 14 works co-mentioning Serotonin and Alzheimer Disease, first in 1986.",
+          "paths": [
+            "L2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "A 1992 study titled 'Monoaminergic and cholinergic synaptic markers in the nucleus basalis of Meynert (nbM): Normal age-related changes and the effect of heart disease and Alzheimer's disease' measured serotonin in autopsied brains, including brains of individuals with Alzheimer's disease.",
+          "paths": [
+            "L2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "The aspirin side rests on a 1995 study titled 'Inhibitory Effects of Aspirin on Coronary Hyperreactivity to Autacoids After Arterial Balloon Injury in Miniature Pigs', which examined the effects of aspirin on coronary hyperreactivity.",
+          "paths": [
+            "L2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "A 1988 paper titled 'Simultaneous determination of four monoamine metabolites and serotonin in cerebrospinal fluid' applied its assay to patients with Alzheimer's disease.",
+          "paths": [
+            "L2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "Aspirin and Cerebrovascular Disorders are already co-mentioned in 25 works up to 1995, and Myocardial Infarction is a related concept that both literatures share, which may explain or extend that link.",
+          "paths": [
+            "L1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "Aspirin and Myocardial Infarction are co-mentioned in 36 works, first in 1971, and Myocardial Infarction and Cerebrovascular Disorders in 20 works, first in 1955, as seen in the 1980 report \"The aspirin myocardial infarction study: final results\" and the 1991 study of hospitalisations for \"myocardial infarction or stroke\".",
+          "paths": [
+            "L1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        }
+      ],
+      "success": false
+    },
+    {
+      "n": 5,
+      "question": "What connects the gut microbiome, depression and obesity?",
+      "kind": "medicine, today",
+      "fields_named": 3,
+      "ok": true,
+      "error": null,
+      "seconds": 41.9,
+      "llm_cost_usd": 0.00527,
+      "openalex_calls": 28,
+      "year": 2026,
+      "term_source": "mesh",
+      "literatures": [
+        "gut microbiome",
+        "depression",
+        "obesity"
+      ],
+      "concepts": [
+        "Gastrointestinal Microbiome",
+        "Depression",
+        "Obesity"
+      ],
+      "concordances_ranked": 29,
+      "concordances_passing": 13,
+      "top_concordances": [
+        "Microbiota (175, 5, 11)",
+        "Inflammation (43, 6, 30)",
+        "Probiotics (59, 3, 6)",
+        "Sleep (6, 8, 7)",
+        "Lipids (6, 4, 18)"
+      ],
+      "concordance_leads": [
+        "Microbiota: Gastrointestinal Microbiome 175, Depression 5, Obesity 11",
+        "Inflammation: Gastrointestinal Microbiome 43, Depression 6, Obesity 30"
+      ],
+      "pair_leads": [
+        "Gastrointestinal Microbiome - Behavior, Animal - Depression",
+        "Gastrointestinal Microbiome - Fatty Acids, Volatile - Obesity"
+      ],
+      "sentences": 8,
+      "verified": 8,
+      "concordance_sentences": 4,
+      "concordance_verified": 4,
+      "meaning": {
+        "supported": 4,
+        "not_addressed": 4,
+        "contradicted": 0
+      },
+      "concordance_contradicted": 0,
+      "notice": null,
+      "answer": [
+        {
+          "text": "Microbiota is a concept that these literatures share, co-mentioned with Gastrointestinal Microbiome in 175 works, with Depression in 5 works and with Obesity in 11 works, which suggests a possible common thread that remains a hypothesis.",
+          "paths": [
+            "K1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "The first co-mentions appeared in 2014 for Gastrointestinal Microbiome, 2015 for Depression and 2016 for Obesity, and a 2024 narrative review titled \"A Narrative Review of Intestinal Microbiota’s Impact on Migraine with Psychopathologies\" states that \"Emerging research indicates a connection between alterations in the composition of the gut microbiota and mental health conditions, particularly anxiety and depression.\"",
+          "paths": [
+            "K1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "Inflammation is a concept that these literatures share, co-mentioned with Gastrointestinal Microbiome in 43 works, with Depression in 6 works and with Obesity in 30 works, which suggests a possible common thread that remains a hypothesis.",
+          "paths": [
+            "K2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "The earliest co-mentions appeared in 2006 for Depression, 2008 for Obesity and 2015 for Gastrointestinal Microbiome, and a 2009 study titled \"Induction of IDO by Bacille Calmette-Guérin Is Responsible for Development of Murine Depressive-Like Behavior\" reports that \"Behaviors characteristic of depression were apparent 1 wk after BCG infection.\"",
+          "paths": [
+            "K2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "Gastrointestinal Microbiome and Depression are already co-mentioned in 9 works, and Behavior, Animal is a related concept that both literatures share, which may bridge the two as a hypothesis suggested by the literature.",
+          "paths": [
+            "L1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "The edge from Gastrointestinal Microbiome to Behavior, Animal has 8 works, first in 2016, and the edge from Behavior, Animal to Depression has 16 works, first in 1967, and a cited study titled \"Gut microbiota determines the social behavior of mice and induces metabolic and inflammatory changes in their adipose tissue\" links gut microbiota to social behavior.",
+          "paths": [
+            "L1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "Gastrointestinal Microbiome and Obesity are already studied together in 39 works, and Fatty Acids, Volatile may explain or extend that link as a molecule at work between them.",
+          "paths": [
+            "L2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "The edge from Gastrointestinal Microbiome to Fatty Acids, Volatile has 27 works, first in 2016, and the edge from Fatty Acids, Volatile to Obesity has 8 works, first in 2010.",
+          "paths": [
+            "L2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        }
+      ],
+      "success": true
+    },
+    {
+      "n": 6,
+      "question": "What links air pollution, Alzheimer's disease, diabetes and depression?",
+      "kind": "medicine, today",
+      "fields_named": 4,
+      "ok": true,
+      "error": null,
+      "seconds": 52.8,
+      "llm_cost_usd": 0.00672,
+      "openalex_calls": 34,
+      "year": 2026,
+      "term_source": "mesh",
+      "literatures": [
+        "air pollution",
+        "Alzheimer's disease",
+        "diabetes",
+        "depression"
+      ],
+      "concepts": [
+        "Air Pollution",
+        "Alzheimer Disease",
+        "Diabetes Mellitus, Type 2",
+        "Depression"
+      ],
+      "concordances_ranked": 30,
+      "concordances_passing": 13,
+      "top_concordances": [
+        "Inflammation (8, 7, 11, 7)",
+        "Particulate Matter (255, 4, 4, 3)",
+        "Cognition (5, 33, 3, 14)",
+        "Disease Progression (3, 45, 16, 3)",
+        "Lipids (6, 11, 4)"
+      ],
+      "concordance_leads": [
+        "Inflammation: Air Pollution 8, Alzheimer Disease 7, Diabetes Mellitus, Type 2 11, Depression 7",
+        "Particulate Matter: Air Pollution 255, Alzheimer Disease 4, Diabetes Mellitus, Type 2 4, Depression 3"
+      ],
+      "pair_leads": [
+        "Air Pollution - Air Pollutants - Diabetes Mellitus, Type 2",
+        "Alzheimer Disease - Cognition - Depression",
+        "Alzheimer Disease - Oxidative Stress - Diabetes Mellitus, Type 2"
+      ],
+      "sentences": 10,
+      "verified": 10,
+      "concordance_sentences": 4,
+      "concordance_verified": 4,
+      "meaning": {
+        "supported": 3,
+        "not_addressed": 7,
+        "contradicted": 0
+      },
+      "concordance_contradicted": 0,
+      "notice": null,
+      "answer": [
+        {
+          "text": "Inflammation may be a common thread suggested by the literature linking Air Pollution (8 works co-mentioning Inflammation, first in 2010), Alzheimer Disease (7 works, first in 2010), Diabetes Mellitus, Type 2 (11 works, first in 2010) and Depression (7 works, first in 2006), though this is a hypothesis rather than an established fact.",
+          "paths": [
+            "K1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "Its strongest support is the 2010 start of co-mentions with Air Pollution, Alzheimer Disease and Diabetes Mellitus, Type 2, and the work titled \"Joint association of air pollution exposure and inflammation-related proteins in relation to infant lung function\" links air pollution to inflammation-related proteins.",
+          "paths": [
+            "K1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "Particulate Matter is a related concept that the literatures share, possibly forming a common thread for Air Pollution (255 works co-mentioning Particulate Matter, first in 2003), Alzheimer Disease (4 works, first in 2021), Diabetes Mellitus, Type 2 (4 works, first in 2018) and Depression (3 works, first in 2012).",
+          "paths": [
+            "K2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "Its strongest support is the 2012 start of co-mentions with Depression, and the work titled \"Long-term exposure to ambient fine particulate matter originating from traffic and residential wood combustion and the prevalence of depression\" links fine particulate matter to depression.",
+          "paths": [
+            "K2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "Air Pollution and Diabetes Mellitus, Type 2 are already co-mentioned in 7 works, and Air Pollutants may be a related concept that bridges this link and helps explain or extend it.",
+          "paths": [
+            "L1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "The edge counts are 316 works for Air Pollution and Air Pollutants, first in 1977, and 5 works for Air Pollutants and Diabetes Mellitus, Type 2, first in 2018, and a 2022 review calls for studies of \"the health effects of long-term PM2.5 exposure on mortality and risk of type 2 diabetes mellitus\".",
+          "paths": [
+            "L1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "Alzheimer Disease and Diabetes Mellitus, Type 2 are already studied together in 1 work of the sample, and Oxidative Stress may be a bridge that explains or extends that link, because a 2021 work titled Glutathione: An Old and Small Molecule with Great Functions and New Applications in the Brain and in Alzheimer's Disease states that oxidative stress is one of the central mechanisms in AD.",
+          "paths": [
+            "L3"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "The edge from Alzheimer Disease to Oxidative Stress has 14 works, first in 1995, and the edge from Oxidative Stress to Diabetes Mellitus, Type 2 has 9 works, first in 2002.",
+          "paths": [
+            "L3"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "Alzheimer Disease and Depression are already co-mentioned in 10 works, and Cognition may serve as a bridge between them that could explain or extend that link.",
+          "paths": [
+            "L2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "The graph links Alzheimer Disease to Cognition in 33 works, first in 1989, and Cognition to Depression in 14 works, first in 1998, and the cited work \"Reliable Cognitive Decline in Late-Life Major Depression\" ties cognitive decline to depression.",
+          "paths": [
+            "L2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        }
+      ],
+      "success": true
+    },
+    {
+      "n": 7,
+      "question": "What connects lithium-ion batteries, solar panels and data centers?",
+      "kind": "outside medicine, today",
+      "fields_named": 3,
+      "ok": true,
+      "error": null,
+      "seconds": 47.6,
+      "llm_cost_usd": 0.00559,
+      "openalex_calls": 28,
+      "year": 2026,
+      "term_source": "keywords",
+      "literatures": [
+        "lithium-ion battery",
+        "solar panel",
+        "data center"
+      ],
+      "concepts": [
+        "lithium-ion batteries",
+        "solar panels",
+        "data centers"
+      ],
+      "concordances_ranked": 22,
+      "concordances_passing": 14,
+      "top_concordances": [
+        "energy storage (37, 8, 7)",
+        "cooling (14, 9, 21)",
+        "storage (36, 5, 7)",
+        "battery energy storage (9, 12, 4)",
+        "fuel cells (6, 3, 3)"
+      ],
+      "concordance_leads": [
+        "energy storage: lithium-ion batteries 37, solar panels 8, data centers 7",
+        "battery energy storage: lithium-ion batteries 9, solar panels 12, data centers 4"
+      ],
+      "pair_leads": [
+        "lithium-ion batteries - recycling - solar panels",
+        "lithium-ion batteries - thermal management - data centers",
+        "solar panels - energy efficiency - data centers"
+      ],
+      "sentences": 10,
+      "verified": 10,
+      "concordance_sentences": 4,
+      "concordance_verified": 4,
+      "meaning": {
+        "supported": 4,
+        "not_addressed": 6,
+        "contradicted": 0
+      },
+      "concordance_contradicted": 0,
+      "notice": null,
+      "answer": [
+        {
+          "text": "Energy storage may be a shared concept that links lithium-ion batteries (37 works co-mention it with lithium-ion batteries), solar panels (8 works) and data centers (7 works), a hypothesis suggested by the literature rather than an established fact.",
+          "paths": [
+            "K1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "The first co-mentions appear in 2006 for lithium-ion batteries, 2014 for solar panels and 2009 for data centers, and a data center study titled \"Shared energy storage planning based on the adjustable potential of data center based on visual IOT platform\" addresses energy storage in data center groups.",
+          "paths": [
+            "K1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "Battery energy storage may be a shared concept that links lithium-ion batteries (9 works co-mention it with lithium-ion batteries), solar panels (12 works) and data centers (4 works), a hypothesis suggested by the literature rather than an established fact.",
+          "paths": [
+            "K2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "The first co-mentions appear in 2012 for lithium-ion batteries, 2018 for solar panels and 2020 for data centers, and a data center study states that \"Securing grid interconnection capacity has become a bottleneck for AI data center projects.\"",
+          "paths": [
+            "K2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "Recycling may be the process that links lithium-ion batteries and solar panels, which are already co-mentioned in 2 works of the sample.",
+          "paths": [
+            "L1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "Recycling is mentioned together with lithium-ion batteries in 24 works, first in 2009, and together with solar panels in 9 works, first in 2013, and a work titled Sustainable Waste Management and Energy Material Recycling: Innovations and Circular Economy Strategies names both solar panels and lithium-ion batteries as end-of-life waste.",
+          "paths": [
+            "L1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "No work of the sample is indexed with both lithium-ion batteries and data centers, and thermal management is suggested by the literature as a process that may link them.",
+          "paths": [
+            "L2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "The lithium-ion batteries edge has 22 works, first in 2008, with a share of 3%, and the data centers edge has 11 works, first in 1980, with a share of 3%, and a work titled \"Force-thermal analysis of large-area microchannel embedded cooling plate in improving thermal management of high-power density data centers\" supports the data center side.",
+          "paths": [
+            "L2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "Solar panels and data centers are already co-mentioned in 1 work, and energy efficiency may act as a bridge that explains or extends that link.",
+          "paths": [
+            "L3"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "The edge from solar panels to energy efficiency rests on 18 works, first in 2013, and the edge from energy efficiency to data centers rests on 59 works, first in 2005, with the title \"A Study on Energy Optimization and Carbon Footprint Reduction in Cloud Data Centers\" as one example.",
+          "paths": [
+            "L3"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        }
+      ],
+      "success": true
+    },
+    {
+      "n": 8,
+      "question": "What links urban heat islands, green roofs, air pollution and energy consumption?",
+      "kind": "outside medicine, today",
+      "fields_named": 4,
+      "ok": true,
+      "error": null,
+      "seconds": 51,
+      "llm_cost_usd": 0.00763,
+      "openalex_calls": 34,
+      "year": 2026,
+      "term_source": "keywords",
+      "literatures": [
+        "urban heat island",
+        "green roof",
+        "air pollution",
+        "energy consumption"
+      ],
+      "concepts": [
+        "urban heat island",
+        "green roofs",
+        "air pollution",
+        "energy consumption"
+      ],
+      "concordances_ranked": 30,
+      "concordances_passing": 18,
+      "top_concordances": [
+        "temperature (121, 18, 14, 10)",
+        "climate (128, 85, 16, 6)",
+        "urban planning (86, 39, 8, 5)",
+        "urbanization (126, 33, 16, 4)",
+        "air quality (26, 21, 54, 4)"
+      ],
+      "concordance_leads": [
+        "air quality: urban heat island 26, green roofs 21, air pollution 54, energy consumption 4",
+        "energy efficiency: urban heat island 9, green roofs 32, air pollution 6, energy consumption 33"
+      ],
+      "pair_leads": [
+        "urban heat island - thermal comfort - energy consumption",
+        "urban heat island - PM2.5 - air pollution",
+        "urban heat island - evapotranspiration - green roofs"
+      ],
+      "sentences": 10,
+      "verified": 10,
+      "concordance_sentences": 4,
+      "concordance_verified": 4,
+      "meaning": {
+        "supported": 3,
+        "not_addressed": 7,
+        "contradicted": 0
+      },
+      "concordance_contradicted": 0,
+      "notice": null,
+      "answer": [
+        {
+          "text": "Air quality may be a common thread suggested by the literature, a hypothesis rather than an established link, that connects urban heat island (26 works co-mention it with air quality), green roofs (21 works), air pollution (54 works) and energy consumption (4 works).",
+          "paths": [
+            "K1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "The strongest support is the first co-mentions, which date from 2013 for urban heat island and green roofs, 1955 for air pollution and 2011 for energy consumption.",
+          "paths": [
+            "K1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "Energy efficiency may be a related concept that the literature suggests the four literatures share, a hypothesis rather than an established link, connecting urban heat island (9 works co-mention it with energy efficiency), green roofs (32 works), air pollution (6 works) and energy consumption (33 works).",
+          "paths": [
+            "K2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "The first co-mentions date from 2006 for urban heat island and green roofs, 2013 for air pollution and 1988 for energy consumption, and a 2026 review of green building names energy efficiency among its fundamental principles.",
+          "paths": [
+            "K2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "Urban heat island and green roofs are already studied together in 136 works, and evapotranspiration, the water loss from vegetated surfaces, may explain or extend that link as a process that connects them.",
+          "paths": [
+            "L3"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "The edge from urban heat island to evapotranspiration has 31 works, first in 1997, and the edge from evapotranspiration to green roofs has 53 works, first in 2005, with one work titled \"Application of the 3T method to determine evapotranspiration rates from urban green infrastructure\".",
+          "paths": [
+            "L3"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "Urban heat island and air pollution are already co-mentioned in 22 works, and PM2.5 is a shared concept that may explain or extend that link, a hypothesis for the literature to test.",
+          "paths": [
+            "L2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "The urban heat island to PM2.5 edge rests on 16 works first seen in 2020, and the PM2.5 to air pollution edge on 104 works first seen in 1995, while a 2026 work reports that temperature and PM2.5 are positively correlated.",
+          "paths": [
+            "L2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "Urban heat island and energy consumption are already co-mentioned in 20 works, and thermal comfort, a related concept shared by both literatures, may act as a bridge that explains or extends that link.",
+          "paths": [
+            "L1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "The edge counts are 80 works first in 2007 for urban heat island and thermal comfort, and 13 works first in 2011 for thermal comfort and energy consumption, and a 2023 paper titled \"An Integrated Decision-Making Framework for Mitigating the Impact of Urban Heat Islands on Energy Consumption and Thermal Comfort of Residential Buildings\" ties all three concepts together.",
+          "paths": [
+            "L1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        }
+      ],
+      "success": true
+    },
+    {
+      "n": 9,
+      "question": "What connects machine learning, protein folding and drug discovery?",
+      "kind": "outside medicine, today",
+      "fields_named": 3,
+      "ok": true,
+      "error": null,
+      "seconds": 43.8,
+      "llm_cost_usd": 0.00546,
+      "openalex_calls": 28,
+      "year": 2026,
+      "term_source": "keywords",
+      "literatures": [
+        "machine learning",
+        "protein folding",
+        "drug discovery"
+      ],
+      "concepts": [
+        "machine learning",
+        "protein folding",
+        "drug discovery"
+      ],
+      "concordances_ranked": 17,
+      "concordances_passing": 5,
+      "top_concordances": [
+        "Alzheimer's disease (6, 8, 7)",
+        "protein structure prediction (4, 29, 7)",
+        "Parkinson's disease (4, 4, 6)",
+        "molecular dynamics (5, 7, 4)",
+        "deep learning (40, 3, 12)"
+      ],
+      "concordance_leads": [
+        "Alzheimer's disease: machine learning 6, protein folding 8, drug discovery 7",
+        "protein structure prediction: machine learning 4, protein folding 29, drug discovery 7"
+      ],
+      "pair_leads": [
+        "protein folding - protein-protein interaction - drug discovery",
+        "machine learning - molecular dynamics - protein folding",
+        "machine learning - deep learning - drug discovery"
+      ],
+      "sentences": 10,
+      "verified": 10,
+      "concordance_sentences": 4,
+      "concordance_verified": 4,
+      "meaning": {
+        "supported": 2,
+        "not_addressed": 8,
+        "contradicted": 0
+      },
+      "concordance_contradicted": 0,
+      "notice": null,
+      "answer": [
+        {
+          "text": "Alzheimer's disease is a related concept that machine learning, protein folding and drug discovery may share, a possible common thread suggested by the literature rather than an established link: it is co-mentioned with machine learning in 6 works, first in 2019, with protein folding in 8 works, first in 2003, and with drug discovery in 7 works, first in 2012.",
+          "paths": [
+            "K1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "The earliest of these co-mentions is protein folding with Alzheimer's disease in 2003, and a 2014 work titled \"Modulation of the Maladaptive Stress Response to Manage Diseases of Protein Folding\" describes diseases of protein folding in which an altered peptide fails to engage protein homeostasis components.",
+          "paths": [
+            "K1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "Protein structure prediction is a related concept that machine learning, protein folding and drug discovery may share, a possible common thread suggested by the literature rather than an established link: it is co-mentioned with machine learning in 4 works, first in 2017, with protein folding in 29 works, first in 1986, and with drug discovery in 7 works, first in 2011.",
+          "paths": [
+            "K2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "A 2026 work titled \"Understanding protein folding with machine learning models? The case of AlphaFold2\" and a 2026 work titled \"AI in Drug Discovery: Applications, Challenges and Future Prospects\", which gives particular attention to AlphaFold-based protein structure prediction, both suggest that AlphaFold-style structure prediction may link these fields.",
+          "paths": [
+            "K2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "Machine learning and protein folding are already co-mentioned in 3 works, and molecular dynamics, a simulation method that both literatures share, may explain or extend that link, as the TorchMD framework work suggests.",
+          "paths": [
+            "L2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "The strongest support is that molecular dynamics co-occurs with machine learning in 5 works, first in 2025, and with protein folding in 7 works, first in 1991, and the title \"Characterizing Machine Learning Force Fields as Emerging Molecular Dynamics Workloads on Graphics Processing Units\" links the first pair.",
+          "paths": [
+            "L2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "Machine learning and drug discovery are already co-mentioned in 29 works, and deep learning, a related concept that both literatures share, may explain or extend that link as a bridge suggested by the literature.",
+          "paths": [
+            "L3"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "Its strongest support is the edge from machine learning to deep learning, with 40 works first in 2018, and the edge from deep learning to drug discovery, with 12 works first in 2018, including the title 'Deep Learning-Based Feature Learning for Drug Discovery and Biomedical Knowledge Extraction'.",
+          "paths": [
+            "L3"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "Protein-protein interaction may be the bridge that explains or extends the link between protein folding and drug discovery, which are already co-mentioned in 4 works of the sample.",
+          "paths": [
+            "L1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "Protein folding and protein-protein interaction are co-mentioned in 17 works, first in 1996, and protein-protein interaction and drug discovery are co-mentioned in 14 works, first in 2004, while the review \"Application of Centrality Measures for Potential Drug Targets: Review\" states that Protein-Protein Interactions have an important role in drug binding.",
+          "paths": [
+            "L1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        }
+      ],
+      "success": true
+    },
+    {
+      "n": 10,
+      "question": "What do coral reefs, ocean acidification, fisheries and tourism have in common?",
+      "kind": "outside medicine, today",
+      "fields_named": 4,
+      "ok": true,
+      "error": null,
+      "seconds": 56.9,
+      "llm_cost_usd": 0.00737,
+      "openalex_calls": 34,
+      "year": 2026,
+      "term_source": "keywords",
+      "literatures": [
+        "coral reef",
+        "ocean acidification",
+        "fisheries",
+        "tourism"
+      ],
+      "concepts": [
+        "coral reefs",
+        "ocean acidification",
+        "fisheries management",
+        "tourism"
+      ],
+      "concordances_ranked": 30,
+      "concordances_passing": 10,
+      "top_concordances": [
+        "climate (23, 106, 16, 10)",
+        "climate change adaptation (11, 27, 6, 9)",
+        "environment (8, 15, 7, 14)",
+        "climate change (22, 109, 7, 6)",
+        "marine protected areas (39, 10, 13, 4)"
+      ],
+      "concordance_leads": [
+        "climate: coral reefs 23, ocean acidification 106, fisheries management 16, tourism 10",
+        "climate change adaptation: coral reefs 11, ocean acidification 27, fisheries management 6, tourism 9"
+      ],
+      "pair_leads": [
+        "ocean acidification - coral - fisheries management",
+        "coral reefs - coral bleaching - ocean acidification",
+        "coral reefs - conservation - tourism"
+      ],
+      "sentences": 10,
+      "verified": 10,
+      "concordance_sentences": 4,
+      "concordance_verified": 4,
+      "meaning": {
+        "supported": 4,
+        "not_addressed": 6,
+        "contradicted": 0
+      },
+      "concordance_contradicted": 0,
+      "notice": null,
+      "answer": [
+        {
+          "text": "Climate is a concept these literatures share: coral reefs (23 works with climate, first in 2002), ocean acidification (106 works with climate, first in 2002), fisheries management (16 works with climate, first in 1983) and tourism (10 works with climate, first in 2011) all co-mention it, which suggests, as a hypothesis only, that climate may be a common thread linking them.",
+          "paths": [
+            "K1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "The earliest co-mentions for fisheries management date to 1983, and the 2023 paper Oceans and Climate Change: Implications for UNCLOS and the UN Climate Regime ties climate to fisheries governance.",
+          "paths": [
+            "K1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "Climate change adaptation is a related concept that these literatures share: coral reefs (11 works with climate change adaptation, first in 2012), ocean acidification (27 works with climate change adaptation, first in 2009), fisheries management (6 works with climate change adaptation, first in 2011) and tourism (9 works with climate change adaptation, first in 2011) all co-mention it, which may be a common thread, though this is only a hypothesis.",
+          "paths": [
+            "K2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "Its strongest support is the 2025 paper Rebuilding Coral Reefs: How Tourism Can Be a Driver Behind Solutions in a Changing Ocean, which connects tourism with coral reef recovery, alongside the first co-mentions for ocean acidification in 2009.",
+          "paths": [
+            "K2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "Coral reefs and ocean acidification are already co-mentioned in 65 works, and coral bleaching may explain or extend that link as a process at work between them.",
+          "paths": [
+            "L2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "Coral reefs and coral bleaching are co-mentioned in 51 works, first in 1948, and coral bleaching and ocean acidification in 29 works, first in 2002, with a 2025 study on mesophotic reef-building corals treating coral bleaching and ocean acidification impacts together as responses to climate change.",
+          "paths": [
+            "L2"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "Coral reefs and tourism are already co-mentioned in 4 works, and conservation may bridge them as a related concept that both literatures share, which could extend this link.",
+          "paths": [
+            "L3"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "The coral reefs to conservation edge has 21 works, first in 1993, and the conservation to tourism edge has 11 works, first in 2000, with support from the title \"Coral Reef: Ecology and Conservation\" and the title \"Coupling coordination and driving mechanism between tourism development, ecological conservation and digital economy\".",
+          "paths": [
+            "L3"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        },
+        {
+          "text": "Ocean acidification and fisheries management are already co-mentioned in 15 works, and coral is a related concept that both literatures share, which suggests a hypothesis that coral reefs link the two fields.",
+          "paths": [
+            "L1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "not_addressed"
+        },
+        {
+          "text": "The edge from ocean acidification to coral has 103 works, first in 2008, and the edge from coral to fisheries management has 17 works, first in 2003, and the whitepaper The Role of Coral Reef Small-Scale Fisheries for Addressing Malnutrition and Avoiding Biodiversity Loss ties coral reef fisheries to coral reef communities.",
+          "paths": [
+            "L1"
+          ],
+          "status": "verified",
+          "reasons": [],
+          "meaning": "supported"
+        }
+      ],
+      "success": true
+    }
+  ]
+}

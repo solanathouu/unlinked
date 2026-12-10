@@ -24,6 +24,7 @@ const SOURCES = [
   "eval/results/agents-stress-v2d.json",
   "docs/specs/2026-12-09-agents-v2d-threshold-protocol.md",
   "eval/results/meaning-check.json",
+  "eval/results/multi-literature.json",
   "docs/specs/2026-12-10-meaning-check-protocol.md",
   "data/swanson-v2-summary.json",
   "data/snapshots/raynaud-fish-oil/replay.json",
