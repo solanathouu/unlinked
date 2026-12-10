@@ -70,6 +70,7 @@ Claude: the pairwise runs cost about 0.003 to 0.01 USD; with 3 or 4 literatures,
 
 - 2026-12-10, before the test: one development run on a question outside the test set ("What connects coffee, sleep and anxiety?") to check the code end to end (552dc51): it answered with 2 concordances across the 3 literatures and 3 pairwise leads, 10 of 10 sentences replayed, 59 s, 0.0078 USD. Nothing was changed after it.
 - 2026-12-10: the ten questions, run once each with `node scripts/multi-literature.ts` at 552dc51, complete in one pass (no void run, nothing run again).
+- 2026-12-10, after the owner's approval at S1 (he chose question 1): the site example recorded once, `node scripts/record-trace.ts fish-oil-raynaud-migraine-1985 "<question 1>"`, kept as it came: 2 concordances (Prostaglandins, Platelet Aggregation, each across the 3 literatures) and 3 pairwise leads (Blood Viscosity, Epoprostenol, Fatty Acids, Nonesterified), 10 of 10 sentences replayed, 42.7 s, 0.0057 USD.
 
 ## Results (2026-12-10, `eval/results/multi-literature.json`)
 
