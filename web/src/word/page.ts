@@ -351,7 +351,13 @@ function setMore(open: boolean) {
   $("sheet").hidden = !open;
   if (open && engine.state.answer) renderSheet();
 }
-morebtn.addEventListener("click", () => { setMore(!moreOpen); if (moreOpen && !capture) $("sheet").animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 700, easing: OUT }); });
+morebtn.addEventListener("click", () => {
+  setMore(!moreOpen);
+  if (!moreOpen || capture) return;
+  $("sheet").animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 700, easing: OUT });
+  // the detail opens under the fold: bring it into view, the click asked for it
+  requestAnimationFrame(() => $("sheet").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
+});
 $("again").addEventListener("click", () => { setPhase("ask"); q.focus(); q.select(); });
 
 const meaningOf = (m: { verdict: keyof typeof MEANING_LABEL; reason: string } | undefined) => m ? `<p class="mr"><span class="mn v-${m.verdict}">${esc(MEANING_LABEL[m.verdict])}</span> ${esc(m.reason)}</p>` : "";
