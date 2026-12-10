@@ -126,6 +126,7 @@ function subframes(sh, t) {
 function chip(c, s, x, y, a = 1, o = {}) {
   c.save(); c.globalAlpha = a; c.font = F.mono(o.size || 26, 500); c.letterSpacing = '0px'; c.textBaseline = 'middle';
   const w = c.measureText(s).width + 36, h = (o.size || 26) + 26;
+  if (o.right) x = W - x - w;
   c.fillStyle = o.bg || C.ink; c.fillRect(x, y, w, h);
   c.fillStyle = C.pink; c.fillRect(x, y + h, w, 5);
   c.fillStyle = o.fg || C.sheet; c.fillText(s, x + 18, y + h / 2 + 1); c.restore();
@@ -205,7 +206,14 @@ function term(c, x, y, w, h, lines, t, t0, o = {}) {
     const shown = txt.slice(0, Math.max(0, Math.floor(budget)));
     budget -= txt.length + 6;
     c.fillStyle = col || '#e9e4f5';
-    for (let k = 0; k < Math.max(1, shown.length); k += per) { c.fillText((k ? '    ' : '') + shown.slice(k, k + per - (k ? 4 : 0)), x + 24, yy); yy += lh; if (k) k -= 4; }
+    let rest = shown, first = true;
+    do {
+      const room = per - (first ? 0 : 4);
+      let cut = rest.length <= room ? rest.length : rest.lastIndexOf(' ', room);
+      if (cut <= room * .5) cut = Math.min(rest.length, room);
+      c.fillText((first ? '' : '    ') + rest.slice(0, cut), x + 24, yy); yy += lh;
+      rest = rest.slice(cut).replace(/^ +/, ''); first = false;
+    } while (rest.length);
   }
   c.restore();
 }
@@ -223,7 +231,7 @@ function build() {
   const liveTypeSpeed = (lEnter - .03 - lType + .4) / (bar(15) - bar(13));
   // the live run's clock: real seconds since Enter in the take, whatever the speed of the shot
   const liveClock = (c, t) => { const sh = shotAt(t), sec = clamp(sh.src(t) - lEnter, 0, lAns - lEnter);
-    chip(c, `Live run, real time ${sec.toFixed(1)} s`, 1390, 150, 1, { size: 26, bg: C.violet }); };
+    chip(c, `Live run, sped up: ${sec.toFixed(1)} s of real time`, 64, 990, 1, { size: 24, bg: C.violet, right: true }); };
   // recap: a cut per beat for 6 bars, then per half beat for 4: the film's own shots, faster and faster
   const recap = (a, b) => {
     const pool = [
@@ -248,7 +256,7 @@ function build() {
     // 2. Rewind to the question, x30 and braking, then hold while the tape stops
     { a: B(2), b: B(3), take: f, src: mono([[B(2), lead + 2.0], [B(2) + .25, lead - 4], [B(3) - .45, typed + .5], [B(3), typed + .45]]),
       cam: camPath([[B(2), 1000, 500, 700], [B(3) - .4, 560, 300, 1100, E.cInOut]]), punch: false,
-      fx: (c, t) => chip(c, `${runSec} seconds earlier`, 64, 940, seg(t, B(2) + .35, B(2) + .6)) },
+      fx: (c, t) => chip(c, `${runSec} seconds earlier`, 64, 960, seg(t, B(2) + .35, B(2) + .6), { right: true }) },
     // 3. Enter on the drop: the camera punches on the box, then springs onto the planner (1x)
     { a: B(3), b: B(4), take: f, src: mono([[B(3), enter - .02], [B(4), enter - .02 + BAR()]]),
       cam: camPath([[B(3), 560, 300, 1100], [B(3) + .3, 540, 190, 900, E.spring], [B(3) + .8, 200, 250, 620, E.spring], [B(4), 195, 255, 580, E.lin]]) },
@@ -297,7 +305,7 @@ function build() {
     // 17. The answer, read close
     { a: B(22), b: B(25), take: L, src: mono([[B(22), lAns + 1.0], [B(25), lStop - .2]]),
       cam: camPath([[B(22), 1690, 330, 760], [B(24), 1690, 520, 760, E.cInOut], [B(25), 1600, 600, 1000, E.cInOut]]),
-      fx: (c, t) => bigText(c, 'Your key, kept in your browser.', t, B(23), B(25) - .05, { size: 92, y: 990 }) },
+      fx: (c, t) => bigText(c, 'Your keys, kept in your browser.', t, B(23), B(25) - .05, { size: 92, y: 990 }) },
     // 18. Not only medicine: a recorded example from another field, about x2
     { a: B(25), b: B(29), take: 'dc', src: mono([[B(25), dcClick - .9], [B(26), dcClick + .6], [B(28), dcAns + .2], [B(29), dcAns + 2.6]]),
       cam: camPath([[B(25), 1125, 489, 1000], [B(26), 1000, 560, 1500, E.cInOut], [B(28), 980, 540, 1300, E.lin], [B(28) + .5, 1690, 360, 800, E.spring], [B(29), 1690, 420, 780, E.lin]]),
@@ -306,12 +314,12 @@ function build() {
     // 19. In the browser: the query log of the fish oil run (Relate compiled to WebAssembly, in the tab)
     { a: B(29), b: B(31), take: f, src: mono([[B(29), answer + .2], [B(31), answer + 3.8]]),
       cam: camPath([[B(29), 650, 990, 900], [B(31), 640, 1000, 760, E.lin]]),
-      fx: (c, t) => chip(c, '1  In the browser: Relate compiled to WebAssembly', 64, 64, seg(t, B(29) + .1, B(29) + .3), { size: 30 }) },
+      fx: (c, t) => chip(c, '1  In the browser: Relate compiled to WebAssembly', 64, 64, seg(t, B(29) + .1, B(29) + .3), { size: 30, right: true }) },
     // 20. In a terminal: one npx command, the same closed-discovery query (real output)
     { a: B(31), b: B(33), draw: (c, t) => {
         panel(c, 120, 120, 1680, 840, 'npx, one command', 'an excerpt of its real output, captured on 2026-12-09 (Node 22.18 or later)');
         term(c, 120, 240, 1680, 720, TERMLINES, t, B(31) + .2, { size: 18, cps: 650 });
-      }, fx: (c, t) => chip(c, '2  In a terminal: the same named Cypher', 64, 960, seg(t, B(31) + .1, B(31) + .3), { size: 30 }) },
+      }, fx: (c, t) => chip(c, '2  In a terminal: named Cypher on Relate', 64, 960, seg(t, B(31) + .1, B(31) + .3), { size: 30 }) },
     // 21. In Claude Code over MCP: read_cypher on the read-only server (real exchange)
     { a: B(33), b: B(35), draw: (c, t) => {
         panel(c, 120, 120, 1680, 840, 'Claude Code, over MCP, read-only', MCP.server);
@@ -327,7 +335,7 @@ function build() {
           else term(c, x + 20, 270, 560, 520, THREE[i], 99, 0, { size: 17 });
           c.restore();
         });
-      }, fx: (c, t) => bigText(c, 'Same Cypher. Three runtimes.', t, B(36) - .2, B(37) - .05, { size: 96, y: 1000 }) },
+      }, fx: (c, t) => bigText(c, 'Named Cypher. Three runtimes.', t, B(36) - .2, B(37) - .05, { size: 96, y: 1000 }) },
     // ---------- the break, then the proof (take "proof": the proof section of the same page) ----------
     { a: B(37), b: B(39), take: 'proof', src: mono([[B(37), .5], [B(37) + .6, 2.0], [B(38) + .8, 4.2], [B(39), 4.6]]),
       cam: camPath([[B(37), 960, 540, 1920], [B(39), 900, 420, 1500, E.cInOut]]),
@@ -335,15 +343,15 @@ function build() {
     { a: B(39), b: B(41), take: 'proof', src: mono([[B(39), 6], [B(41), 8]]),
       cam: camPath([[B(39), 600, 150, 1250], [B(40), 330, 400, 760, E.spring], [B(40) + BEAT() * 2, 330, 470, 760, E.spring], [B(41), 330, 450, 740, E.lin]]) },
     { a: B(41), b: B(45), take: 'proof', src: mono([[B(41), 8], [B(45), 12]]),
-      cam: camPath([[B(41), 390, 560, 820], [B(43), 390, 600, 800, E.lin], [B(43) + .4, 1500, 420, 950, E.spring], [B(45), 1520, 440, 860, E.lin]]) },
+      cam: camPath([[B(41), 390, 560, 820], [B(43), 390, 600, 800, E.lin], [B(43) + .4, 1290, 440, 1150, E.spring], [B(45), 1300, 450, 1100, E.lin]]) },
     { a: B(45), b: B(51), take: 'proof', src: mono([[B(45), 16], [B(51), 22]]),
-      cam: camPath([[B(45), 1290, 510, 1150], [B(47), 1280, 530, 1060, E.cInOut], [B(47) + .4, 390, 600, 820, E.spring], [B(49), 390, 640, 800, E.lin], [B(49) + .4, 1310, 570, 1150, E.spring], [B(51), 1300, 600, 1050, E.lin]]),
+      cam: camPath([[B(45), 1290, 510, 1150], [B(47), 1280, 530, 1060, E.cInOut], [B(47) + .4, 390, 500, 820, E.spring], [B(49), 390, 520, 780, E.lin], [B(49) + .4, 1310, 570, 1150, E.spring], [B(51), 1300, 600, 1050, E.lin]]),
       fx: (c, t) => bigText(c, 'Where it loses, it says so.', t, B(45) + .1, B(47) - .05, { size: 96, y: 1000 }) },
     // ---------- the recap: the film again, one cut per beat, then per half beat ----------
     ...recap(B(51), B(61)),
     // ---------- the last hit: the site's own footer ----------
-    { a: B(61), b: B(61) + 2.0, take: 'proof', src: mono([[B(61), 32], [B(61) + 2, 33]]), punch: false,
-      cam: camPath([[B(61), 520, 930, 1500], [B(61) + .5, 520, 900, 1050, E.spring], [B(61) + 2, 520, 900, 1000, E.lin]]),
+    { a: B(61), b: B(61) + 3.5, take: 'proof', src: mono([[B(61), 32], [B(61) + 3.5, 33]]), punch: false,
+      cam: camPath([[B(61), 520, 930, 1500], [B(61) + .5, 520, 900, 1050, E.spring], [B(61) + 3.5, 520, 900, 960, E.lin]]),
       fx: (c, t) => {
         const a = seg(t, B(61) + .3, B(61) + .6);
         c.save(); c.globalAlpha = a; c.fillStyle = C.paper; c.fillRect(0, 0, W, 300); c.fillStyle = C.pink; c.fillRect(0, 300, W * a, 6); c.restore();
@@ -422,10 +430,9 @@ window.ready = (async () => {
   window.MCP = await (await fetch('/docs/video/motion/mcp-capture.json')).json();
   // the same named query in the three runtimes (texts from the captures and the page)
   window.THREE = [
-    [['queries/closed-discovery.cypher', '#ff8ac4'], ['run by the analyst in the tab,'], ['on the store this run built'], ['(the first row of the log above)']],
-    [['$ ' + term1.cmd1, '#ff8ac4'], [term1.out1[18], '#c7b3ff'], [term1.out1[6]], [term1.out1[14]]],
-    [['read_cypher: queries/closed-discovery.cypher', '#ff8ac4'], [`${MCP.read_cypher.rows_returned} rows in ${MCP.read_cypher.elapsed_ms.toFixed(1)} ms`, '#c7b3ff'],
-     ['2. Blood Viscosity    n_ab 38  n_bc 2'], ['10. Platelet Aggregation  n_ab 8  n_bc 9']],
+    [['closed-discovery-v2d.cypher', '#ff8ac4'], ['the analyst, in the tab,'], ['on this run\'s sample:'], ['19 rows (log above)']],
+    [['$ npx ... swanson', '#ff8ac4'], ['    raynaud-fish-oil', '#ff8ac4'], ['closed-discovery.cypher:'], ['equal to TypeScript,'], ['30 rows', '#c7b3ff'], ['2. Blood Viscosity'], ['10. Platelet Aggregation']],
+    [['read_cypher', '#ff8ac4'], ['closed-discovery.cypher', '#ff8ac4'], [`${MCP.read_cypher.rows_returned} rows in ${MCP.read_cypher.elapsed_ms.toFixed(1)} ms`, '#c7b3ff'], ['2. Blood Viscosity'], ['10. Platelet Aggregation']],
   ];
   const r = MCP.read_cypher;
   window.MCPLINES = [['> unlinked: get_schema', '#ff8ac4'], [`:Work ${MCP.get_schema.Work.count.toLocaleString('en-US')}  (MENTIONS -> :Term)    :Term ${MCP.get_schema.Term.count.toLocaleString('en-US')}  (CO_OCCURS -> :Term)`],
