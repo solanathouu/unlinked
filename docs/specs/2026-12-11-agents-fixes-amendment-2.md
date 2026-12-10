@@ -30,7 +30,7 @@ Claude about 0.07 USD for runs 1 and 2 and about 0.02 USD for run 3. OpenAlex: `
 
 ## Run log
 
-(filled as the runs happen)
+- 2026-12-10, about 20:25 Paris: the code of this amendment (f5eeab0, committed locally before any run) reached `main` and the live site before its runs, pushed by accident with another session's commit (5b0eabd) from the shared working folder. Nothing in the code or in the criterion was changed after that; the runs below measure the same commit.
 
 ## Results
 
