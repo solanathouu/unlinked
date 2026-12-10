@@ -437,5 +437,5 @@ window.__proto = {
   run(match: string) { void engine.examples().then((l) => { const r = l.find((x) => x.question.toLowerCase().includes(match.toLowerCase())); if (r) run(r.question); }); },
   answered: () => phase === "answer" && answerShown,
   lead(i: number) { if (phase === "answer") select(i); },
-  more(open: boolean) { if (phase === "answer") setMore(open); },
+  more(open: boolean) { if (phase === "answer" && open !== moreOpen) morebtn.click(); },
 };
