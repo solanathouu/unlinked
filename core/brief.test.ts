@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildBriefInput, deterministicBrief, gatherPack, nameSpans, numbersIn, renderPack, briefSchema, verifyBrief, type BriefCase, type QueryRow } from "./brief.ts";
+import { buildBriefInput, deterministicBrief, gatherPack, nameForms, nameSpans, pickEvidence, numbersIn, renderPack, briefSchema, verifyBrief, type BriefCase, type QueryRow } from "./brief.ts";
 
 // A toy store answering the named queries the brief uses, as of 1985.
 const CASE: BriefCase = { id: "toy", title: "Toy case", a: { id: "mesh:A", name: "Raynaud Disease" }, c: { id: "mesh:C", name: "Fish Oils" } };
-const TERMS: Record<string, string> = { "mesh:F": "Affect", "mesh:A": "Raynaud Disease", "mesh:B1": "Blood Viscosity", "mesh:B2": "Platelet Aggregation", "mesh:C": "Fish Oils", "mesh:V": "Viscosity", "mesh:E": "Erythrocyte Deformability" };
-const EDGES: Record<string, { n: number; first: number }> = { "mesh:A|mesh:B1": { n: 38, first: 1965 }, "mesh:B1|mesh:C": { n: 2, first: 1984 }, "mesh:A|mesh:B2": { n: 12, first: 1970 }, "mesh:B2|mesh:C": { n: 5, first: 1979 } };
+const TERMS: Record<string, string> = { "mesh:F": "Affect", "mesh:A": "Raynaud Disease", "mesh:B1": "Blood Viscosity", "mesh:B2": "Platelet Aggregation", "mesh:C": "Fish Oils", "mesh:V": "Viscosity", "mesh:E": "Erythrocyte Deformability", "mesh:B3": "Fatty Acids, Nonesterified", "mesh:FA": "Fatty Acids" };
+const EDGES: Record<string, { n: number; first: number }> = { "mesh:A|mesh:B1": { n: 38, first: 1965 }, "mesh:B1|mesh:C": { n: 2, first: 1984 }, "mesh:A|mesh:B2": { n: 12, first: 1970 }, "mesh:B2|mesh:C": { n: 5, first: 1979 }, "mesh:A|mesh:B3": { n: 3, first: 1973 }, "mesh:B3|mesh:C": { n: 4, first: 1969 } };
 const WORKS: Record<string, QueryRow[]> = {
   "mesh:A|mesh:B1": [{ id: "W1", title: "Blood viscosity and Raynaud's disease", year: 1965, sentence: null },
     { id: "W6", title: "Blood viscosity and platelet aggregation in Raynaud's disease", year: 1975, sentence: null }],
@@ -128,4 +128,27 @@ test("digits inside a concept name are not read as numbers (Caspase 3)", async (
   ] }, pack, runQuery);
   assert.deepEqual(v.sentences.map((s) => s.status), ["verified", "struck"], JSON.stringify(v.sentences.map((s) => s.reasons)));
   assert.match(v.sentences[1].reasons.join(" "), /number 4 is not/);
+});
+
+test("an inverted MeSH name may be written in natural order, singular or plural; its words are not read as another concept", async () => {
+  assert.deepEqual(nameForms("Fatty Acids, Nonesterified"), ["Fatty Acids, Nonesterified", "Nonesterified Fatty Acids"]);
+  assert.deepEqual(nameForms("Diabetes Mellitus, Type 2"), ["Diabetes Mellitus, Type 2", "Type 2 Diabetes Mellitus"]);
+  assert.deepEqual(nameForms("Blood Viscosity"), ["Blood Viscosity"]);
+  const [r] = runQuery("path-replay", { a: "mesh:A", b: "mesh:B3", c: "mesh:C" });
+  const pack = buildBriefInput(CASE, 1985, [{ b: "mesh:B3", name: "Fatty Acids, Nonesterified", df_a: 1682, df_c: 167, n_ac: 0, n_ab: 3, n_bc: 4, first_year_ab: 1973, first_year_bc: 1969, works_ab: [], works_bc: [] }]);
+  assert.equal(r.n_ab, 3);
+  const v = await verifyBrief({ sentences: [
+    { text: "Nonesterified fatty acids may link Raynaud Disease and Fish Oils, co-mentioned with them in 3 and 4 works.", path_ids: ["P1"], work_ids: [] },
+    { text: "A nonesterified fatty acid could bridge them.", path_ids: ["P1"], work_ids: [] },
+    { text: "Fatty acids may link them.", path_ids: ["P1"], work_ids: [] },
+  ] }, pack, runQuery);
+  assert.deepEqual(v.sentences.map((x) => x.status), ["verified", "verified", "struck"]);
+  assert.match(v.sentences[2].reasons.join("; "), /names Fatty Acids, which is not in the cited paths or works/);
+  assert.match(renderPack({ ...pack, n_ac: 1 }), /co-mentioned in 1 work up to 1985/);
+});
+
+test("evidence works: English titles first, then those with a sentence, then the most recent", () => {
+  const w = (id: string, year: number, title: string, sentence: string | null = null) => ({ id, year, title, sentence });
+  const got = pickEvidence([w("P", 2026, "IMPACTO DA EXPOSIÇÃO A TELAS NA SECREÇÃO DE MELATONINA", "frase"), w("S", 2026, "Melatonina y glaucoma: conocimientos actuales"), w("E1", 2001, "Melatonin for the prevention of jet lag"), w("E2", 2010, "Light and melatonin in shift work", "One sentence.")]);
+  assert.deepEqual(got.map((x) => x.id), ["E2", "E1", "P"]);
 });

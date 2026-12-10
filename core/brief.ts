@@ -67,10 +67,13 @@ export const DEFAULT_PATHS = 5;
 
 const pct1 = (x: number) => Math.round(x * 1000) / 10;
 
-/** Up to WORKS_PER_EDGE works: those with an evidence sentence first, then the most recent. */
+/** A title that reads as English: it has one of the commonest English function words. */
+const englishTitle = (t: string) => /\b(the|of|and|in|for|with|on|from|by|to|is|are)\b/i.test(t);
+
+/** Up to WORKS_PER_EDGE works: English titles first (the answer is in English), then those with an evidence sentence, then the most recent. */
 export function pickEvidence(works: EvidenceWork[], k = WORKS_PER_EDGE): EvidenceWork[] {
   return [...works]
-    .sort((x, y) => Number(y.sentence !== null) - Number(x.sentence !== null) || y.year - x.year || (x.id < y.id ? -1 : 1))
+    .sort((x, y) => Number(englishTitle(y.title)) - Number(englishTitle(x.title)) || Number(y.sentence !== null) - Number(x.sentence !== null) || y.year - x.year || (x.id < y.id ? -1 : 1))
     .slice(0, k);
 }
 
@@ -101,7 +104,7 @@ Rules, all checked by a program that replays every path in the graph database an
 - Write at most ${MAX_SENTENCES} sentences, plain English, one claim per sentence.
 - Every sentence cites at least one path in path_ids. Cite in work_ids the works whose title or sentence the claim relies on; only works listed under the cited paths.
 - Use only facts in the pack. Copy every number exactly as written in the pack (counts, years, percentages); do not compute new numbers, round, or spell numbers as words.
-- Name concepts exactly as in the pack. Name only the concepts of the paths you cite, unless the word appears in the title or sentence of a work you cite.
+- Name concepts as in the pack. A name the pack writes inverted around a comma (MeSH style, for example "Fatty Acids, Omega-3") may be written in natural order instead ("omega-3 fatty acids"), singular or plural. Name only the concepts of the paths you cite, unless the word appears in the title or sentence of a work you cite.
 - Say nothing about anything after the cutoff year: no later studies, trials, or outcomes. Present a link from A to C through B as a hypothesis suggested by the literature, not as an established fact.
 - Do not put path ids or work ids inside the text; they go only in path_ids and work_ids.
 - No dashes as punctuation (no em dash or en dash).`;
@@ -140,7 +143,7 @@ export function renderPack(pack: BriefPack): string {
   const { a, c, year } = pack;
   const lines = [
     `Case: ${pack.title}. Cutoff: the literature up to the end of ${year}.`,
-    `A = ${a.name} (${pack.df_a} works up to ${year}). C = ${c.name} (${pack.df_c} works up to ${year}). ${a.name} and ${c.name} are co-mentioned in ${pack.n_ac} works up to ${year}.`,
+    `A = ${a.name} (${pack.df_a} works up to ${year}). C = ${c.name} (${pack.df_c} works up to ${year}). ${a.name} and ${c.name} are co-mentioned in ${pack.n_ac} work${pack.n_ac === 1 ? "" : "s"} up to ${year}.`,
     `Paths (share = fraction of the works of A, or of C, that also mention B; 95% Wilson interval):`,
   ];
   for (const p of pack.paths) {
@@ -167,6 +170,18 @@ export function parseBrief(text: string): { brief: Brief; dropped: number } {
 // ---------------------------------------------------------------- verification
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** A MeSH-style inverted name in natural order ("Fatty Acids, Omega-3" -> "Omega-3 Fatty Acids"); null when the name has not exactly one comma. */
+export function naturalName(name: string): string | null {
+  const m = name.match(/^([^,]+), ([^,]+)$/);
+  return m ? `${m[2]} ${m[1]}` : null;
+}
+
+/** The forms a sentence may use for a concept name: as written, and in natural order when it is inverted. */
+export function nameForms(name: string): string[] {
+  const n = naturalName(name);
+  return n ? [name, n] : [name];
+}
 
 /** Character spans [start, end) where a concept name occurs as whole words (case-insensitive, plural tolerant). */
 export function nameSpans(text: string, name: string, exactCase = false): [number, number][] {
@@ -290,7 +305,7 @@ export async function verifyBrief(brief: Brief, pack: BriefPack, runQuery: RunQu
     let numText = s.text;
     for (const t of [pack.a, pack.c, ...pack.paths.map((p) => p.b)]) {
       if (!/\d/.test(t.name)) continue;
-      for (const [b, e] of nameSpans(numText, t.name)) numText = numText.slice(0, b) + " ".repeat(e - b) + numText.slice(e);
+      for (const f of nameForms(t.name)) for (const [b, e] of nameSpans(numText, f)) numText = numText.slice(0, b) + " ".repeat(e - b) + numText.slice(e);
     }
     for (const x of numbersIn(numText)) {
       if (Number.isInteger(x) && x >= 1800 && x <= 2100 && x > year) reasons.push(`mentions ${x}, after the cutoff ${year}`);
@@ -303,7 +318,7 @@ export async function verifyBrief(brief: Brief, pack: BriefPack, runQuery: RunQu
     for (const p of paths) {
       for (const t of [pack.a, p.b, pack.c]) {
         pathTerms.add(t.id);
-        covered.push(...nameSpans(s.text, t.name));
+        for (const f of nameForms(t.name)) covered.push(...nameSpans(s.text, f));
       }
     }
     const citedText = works.map(workText).join(" ");
@@ -339,7 +354,7 @@ export function deterministicBrief(pack: BriefPack, maxPaths = MAX_SENTENCES - 1
   const { a, c, year } = pack;
   const first = pack.paths[0];
   const sentences: BriefSentence[] = [{
-    text: `As of ${year}, ${a.name} appears in ${pack.df_a} works and ${c.name} in ${pack.df_c}; ${pack.n_ac} work${pack.n_ac === 1 ? "" : "s"} co-mention both.`,
+    text: `As of ${year}, in this sample, ${a.name} appears in ${pack.df_a} works and ${c.name} in ${pack.df_c}; ${pack.n_ac} work${pack.n_ac === 1 ? "" : "s"} co-mention both.`,
     path_ids: [first.id], work_ids: [],
   }];
   for (const p of pack.paths.slice(0, maxPaths)) {

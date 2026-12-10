@@ -140,7 +140,8 @@ Rules, all checked by a program that replays every path in the graph database an
 - Plain English, one claim per sentence, at most ${MAX_SENTENCES} sentences in all.
 - Every sentence cites its path in path_ids. Cite in work_ids the works whose title or sentence the claim relies on; only works listed under the cited path.
 - Use only facts in the pack. Copy every number exactly as written in the pack; do not compute new numbers, round, or spell numbers as words.
-- Name concepts exactly as in the pack. Name only the concepts of the path you cite, unless the word appears in the title or sentence of a work you cite.
+- Name concepts as in the pack. A name the pack writes inverted around a comma (MeSH style, for example "Fatty Acids, Omega-3") may be written in natural order instead ("omega-3 fatty acids"), singular or plural. Name only the concepts of the path you cite, unless the word appears in the title or sentence of a work you cite.
+- Write "1 work", never "1 works".
 - Say nothing about anything after the cutoff year. Do not present the link as an established fact.
 - Do not put path ids or work ids inside the text. No dashes as punctuation (no em dash or en dash).`;
 
@@ -174,16 +175,23 @@ type Draft =
   | { kind: "pair"; pack: BriefPack; brief: Brief; ids: Record<string, string> }
   | { kind: "concordance"; pack: ConcordancePack; brief: Brief; ids: Record<string, string> };
 
-/** The plan without an LLM: two topics joined by "and" (or "vs", "with"), an optional "as of <year>". */
+/** Words that make a phrase a question or a clause rather than a topic (question words, auxiliaries, common verbs). */
+const KEYLESS_NOT_TOPIC = /\b(what|which|why|how|when|where|who|whether|could|can|does|do|did|is|are|was|were|will|would|should|may|might|must|help|helps|cause|causes|affect|affects|reduce|reduces|improve|improves|treat|treats|link|links|connect|connects|relate|relates|prevent|prevents|explain)\b/i;
+
+/** The plan without an LLM: two short topics joined by "and" (or "vs", "with"), an optional "as of <year>". */
 export function keylessPlan(question: string, currentYear: number): Plan {
   let q = question.trim().replace(/[?.!]+$/, "");
   let year: number | null = null;
   const y = q.match(/\b(?:as of|in|before)\s+(1[89]\d\d|20\d\d)\b,?/i);
   if (y && Number(y[1]) >= 1950 && Number(y[1]) < currentYear) { year = Number(y[1]); q = q.replace(y[0], " ").trim(); }
+  const guide = 'Without a key there is no planner: type two topics joined by "and" (for example "fish oil and Raynaud", or "as of 1985, fish oil and Raynaud"), replay an example, or add your key under Your key.';
   const m = q.match(/^(.+?)\s+(?:and|vs\.?|versus|with|&)\s+(.+)$/i);
-  if (!m) throw new Error('Without a key there is no planner: type two topics joined by "and" (for example "fish oil and Raynaud", or "as of 1985, fish oil and Raynaud"), replay an example, or add your key under Your key.');
-  const clean = (t: string) => t.replace(/[,;:]+/g, " ").replace(/\s+/g, " ").trim().split(" ").slice(0, 4).join(" ");
+  if (!m) throw new Error(guide);
+  const clean = (t: string) => t.replace(/[,;:]+/g, " ").replace(/\s+/g, " ").trim();
   const [a, c] = [clean(m[1]), clean(m[2])];
+  // Only short noun groups: a sentence ("Could curcumin help with Alzheimer's disease") is not two topics.
+  const sentence = (t: string) => t.split(" ").length > 4 || KEYLESS_NOT_TOPIC.test(t);
+  if (sentence(a) || sentence(c)) throw new Error(guide);
   if (!a || !c || a.toLowerCase() === c.toLowerCase()) throw new Error("Type two different topics, for example \"fish oil and Raynaud\".");
   return {
     literatures: [{ index: 0, topic: a, label: a, why: "typed by you" }, { index: 1, topic: c, label: c, why: "typed by you" }],
@@ -467,7 +475,7 @@ async function pickLeads(llm: Anthropic, model: string, question: string, year: 
     sel.input_schema.properties.leads.items.properties.kind = { type: "string", enum: ["concordance", "pair"] };
     sel.input_schema.properties.leads.items.required = ["kind", "pair", "bridge_id", "why"];
   }
-  const system = `You are the graph analyst of Unlinked. The question: "${question}". For each pair of literatures, the closed-discovery query returned the bridge concepts B ranked by score (B co-occurs with both literatures). Pick the bridges that best answer the question. The rank is the measured closed-discovery score: follow it, skipping only bridges that are generic words, measurements or settings (temperature, pressure, time, cooling) rather than specific mechanisms, methods or materials. Prefer pairs that include the first literature (the subject of the question). At most ${LEADS.perPair} leads per pair; 3 or 4 leads in all are best. You may read evidence titles with edge_evidence (at most 4 calls), then call select_leads once.${shownConcs.length ? ` The question names ${lits.length} literatures, and the concordance query found concepts shared by 3 or more of them (listed first): one concept that several literatures share answers such a question best. Select 1 or 2 concordances (kind "concordance"), following their rank with the same exceptions, then complete with pairwise bridges (kind "pair") other than the concordances you selected, ${LEADS.max} leads in all at most.` : ""}`;
+  const system = `You are the graph analyst of Unlinked. The question: "${question}". For each pair of literatures, the closed-discovery query returned the bridge concepts B ranked by score (B co-occurs with both literatures). Pick the bridges that best answer the question. The rank is the measured closed-discovery score: follow it, skipping only bridges that do not say how the two fields could be connected. Skip, by category: a research method, technique, instrument or data source used to study either field (an analysis or statistical method, an imaging, sensing or recording technique), unless the question asks how to study or monitor something; a statistical or study-design notion (a mediating variable, a risk factor or prevalence as such); general genetics with no named gene, protein or pathway (variants, zygosity, regulatory regions or inheritance in general); a category so broad that it would fit almost any two fields (the environment, metabolism, physiology or disease as a whole); a generic measurement or setting (temperature, pressure, time, cooling); a word that both literatures share only by coincidence, in different senses. Keep specific mechanisms, molecules, processes, materials, exposures and methods that act on the subject. Prefer pairs that include the first literature (the subject of the question). At most ${LEADS.perPair} leads per pair; 3 or 4 leads in all are best. You may read evidence titles with edge_evidence (at most 4 calls), then call select_leads once.${shownConcs.length ? ` The question names ${lits.length} literatures, and the concordance query found concepts shared by 3 or more of them (listed first): one concept that several literatures share answers such a question best. Select 1 or 2 concordances (kind "concordance"), following their rank with the same exceptions, then complete with pairwise bridges (kind "pair") other than the concordances you selected, ${LEADS.max} leads in all at most.` : ""}`;
   const messages: any[] = [{ role: "user", content: table }];
   let cost = 0;
   for (let turn = 0; turn < LEADS.maxTurns; turn++) {

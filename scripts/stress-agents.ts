@@ -25,6 +25,8 @@ export const QUESTIONS: { q: string; kind: string }[] = [
 
 // --v2d: the generic-bridge filter (docs/specs/2026-12-09-agents-v2d-threshold-protocol.md, Part A); output agents-stress-v2d.json
 const METHOD = process.argv.includes("--v2d") ? "v2d" : "v2c";
+// --tag <t>: a later measurement of the same method (docs/specs/2026-12-10-agents-fixes-amendment.md); output ...-<t>.json
+const TAG = process.argv.includes("--tag") ? `-${process.argv[process.argv.indexOf("--tag") + 1]}` : "";
 /** Part B of the same protocol: a pair is kept if one of its ranked bridges has >= 3 works on each side. */
 const MIN_EVIDENCE = 3;
 const only = process.argv.includes("--only") ? Number(process.argv[process.argv.indexOf("--only") + 1]) : null;
@@ -65,13 +67,13 @@ if (only === null) {
   const sum = (k: string) => ok.reduce((s, r: any) => s + r[k], 0);
   const out = {
     about: "Stress test of the five agents on 12 questions (8 regular, 4 edge cases). Each ran once, live, as of the current year. Failures are kept; a question the planner declines counts as declined, not answered.",
-    command: `node scripts/stress-agents.ts${METHOD === "v2d" ? " --v2d" : ""}`, method: METHOD, model: "claude-haiku-5-5", run_at: new Date().toISOString(),
+    command: `node scripts/stress-agents.ts${METHOD === "v2d" ? " --v2d" : ""}${TAG ? ` --tag ${TAG.slice(1)}` : ""}`, method: METHOD, model: "claude-haiku-5-5", run_at: new Date().toISOString(),
     answered: ok.length, declined: results.filter((r: any) => /^The planner declined/.test(r.error ?? "")).length, questions: results.length,
     sentences: sum("sentences"), verified: sum("verified"),
     llm_cost_usd: Math.round(ok.reduce((s, r: any) => s + (r.llm_cost_usd ?? 0), 0) * 1e5) / 1e5,
     results,
   };
-  writeFileSync(`${ROOT}eval/results/agents-stress${METHOD === "v2d" ? "-v2d" : ""}.json`, JSON.stringify(out, null, 2) + "\n");
+  writeFileSync(`${ROOT}eval/results/agents-stress${METHOD === "v2d" ? "-v2d" : ""}${TAG}.json`, JSON.stringify(out, null, 2) + "\n");
   console.log(`\n${out.answered}/${out.questions} answered, ${out.declined} declined; ${out.verified}/${out.sentences} sentences verified; LLM ${out.llm_cost_usd} USD`);
 }
 

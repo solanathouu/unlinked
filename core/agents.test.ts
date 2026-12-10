@@ -46,11 +46,15 @@ test("keylessPlan reads two topics and an optional past year", () => {
   const q = keylessPlan("data center vs district heating", 2026);
   assert.deepEqual(q.literatures.map((l) => l.topic), ["data center", "district heating"]); assert.equal(q.year, null); assert.equal(q.termSource, "keywords");
   assert.throws(() => keylessPlan("How can waste heat be reused?", 2026), /two topics joined by "and"/);
+  assert.throws(() => keylessPlan("Could curcumin help with Alzheimer's disease?", 2026), /two topics joined by "and"/);
+  assert.throws(() => keylessPlan("What links magnesium and migraine in women over fifty years?", 2026), /two topics joined by "and"/);
+  assert.deepEqual(keylessPlan("melatonin and jet lag", 2026).literatures.map((l) => l.topic), ["melatonin", "jet lag"]);
+  assert.deepEqual(keylessPlan("curcumin with Alzheimer's disease", 2026).literatures.map((l) => l.topic), ["curcumin", "Alzheimer's disease"]);
 });
 
 test("nearSame sets aside bridges that restate an end, keeps real bridges", () => {
-  for (const [b, end] of [["thermal runaway propagation", "thermal runaway"], ["transpiration", "evapotranspiration"], ["meaning in life", "meaning of life"], ["solid electrolytes", "solid electrolyte interphase"], ["Fatty Acids, Omega-3", "omega-3 fatty acid"]]) assert.ok(nearSame(b, end), `${b} / ${end}`);
-  for (const [b, end] of [["Platelet Aggregation", "Raynaud Disease"], ["Heat pumps", "data centers"], ["Thromboxanes", "Fish Oils"], ["soil moisture", "heat waves"], ["Blood Viscosity", "Fish Oils"]]) assert.ok(!nearSame(b, end), `${b} / ${end}`);
+  for (const [b, end] of [["thermal runaway propagation", "thermal runaway"], ["transpiration", "evapotranspiration"], ["meaning in life", "meaning of life"], ["solid electrolytes", "solid electrolyte interphase"], ["Fatty Acids, Omega-3", "omega-3 fatty acid"], ["Air Pollutants", "Air Pollution"], ["Air Pollution", "air pollutant"]]) assert.ok(nearSame(b, end), `${b} / ${end}`);
+  for (const [b, end] of [["Particulate Matter", "Air Pollution"], ["Oxidative Stress", "Obesity"], ["Prostaglandins", "Migraine Disorders"], ["Inflammation", "Inflammatory Bowel Diseases"], ["Platelet Aggregation", "Raynaud Disease"], ["Heat pumps", "data centers"], ["Thromboxanes", "Fish Oils"], ["soil moisture", "heat waves"], ["Blood Viscosity", "Fish Oils"]]) assert.ok(!nearSame(b, end), `${b} / ${end}`);
 });
 
 const slugs = existsSync(TRACES) ? readdirSync(TRACES) : [];

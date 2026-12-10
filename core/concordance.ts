@@ -3,7 +3,7 @@
 // the writer's pack, prompt and schema for them, the template sentences used without a key, the critic's
 // replay of every sentence (queries/concordance-replay.cypher and edge-evidence, through an injected
 // runQuery), and the meaning-check items. Pure: no I/O of its own.
-import { EVERYDAY_WORDS, MAX_SENTENCES, briefSchema, nameSpans, numbersIn, pickEvidence, type Brief, type BriefPack, type CheckedSentence, type EvidenceWork, type RunQuery, type TermRef, type VerifiedBrief } from "./brief.ts";
+import { EVERYDAY_WORDS, MAX_SENTENCES, briefSchema, nameForms, nameSpans, numbersIn, pickEvidence, type Brief, type BriefPack, type CheckedSentence, type EvidenceWork, type RunQuery, type TermRef, type VerifiedBrief } from "./brief.ts";
 import type { MeaningItem } from "./meaning.ts";
 
 /** One literature a concordance meets, with the replayed counts and its evidence works. */
@@ -43,7 +43,8 @@ Rules, all checked by a program that replays every concordance in the graph data
 - Plain English, one claim per sentence, at most ${MAX_SENTENCES} sentences in all.
 - Every sentence cites its concordance in path_ids. Cite in work_ids the works whose title or sentence the claim relies on; only works listed under the cited concordance.
 - Use only facts in the pack. Copy every number exactly as written in the pack; do not compute new numbers, add counts up, round, or spell numbers as words.
-- Name concepts exactly as in the pack. Name only B and the literatures, unless the word appears in the title or sentence of a work you cite.
+- Name concepts as in the pack. A name the pack writes inverted around a comma (MeSH style, for example "Fatty Acids, Omega-3") may be written in natural order instead ("omega-3 fatty acids"), singular or plural. Name only B and the literatures, unless the word appears in the title or sentence of a work you cite.
+- Write "1 work", never "1 works".
 - Say nothing about anything after the cutoff year. Do not present the link as an established fact.
 - Do not put concordance ids or work ids inside the text. No dashes as punctuation (no em dash or en dash).`;
 
@@ -158,7 +159,7 @@ export async function verifyConcordance(brief: Brief, pack: ConcordancePack, run
     let numText = s.text;
     for (const t of [...pack.lits, ...pack.stars.map((st) => st.b)]) {
       if (!/\d/.test(t.name)) continue;
-      for (const [b, e] of nameSpans(numText, t.name)) numText = numText.slice(0, b) + " ".repeat(e - b) + numText.slice(e);
+      for (const f of nameForms(t.name)) for (const [b, e] of nameSpans(numText, f)) numText = numText.slice(0, b) + " ".repeat(e - b) + numText.slice(e);
     }
     for (const x of numbersIn(numText)) {
       if (Number.isInteger(x) && x >= 1800 && x <= 2100 && x > year) reasons.push(`mentions ${x}, after the cutoff ${year}`);
@@ -168,7 +169,7 @@ export async function verifyConcordance(brief: Brief, pack: ConcordancePack, run
     // 6. concepts named
     const own = new Set<string>([...pack.lits.map((l) => l.id), ...stars.map((st) => st.b.id)]);
     const covered: [number, number][] = [];
-    for (const t of [...pack.lits, ...stars.map((st) => st.b)]) covered.push(...nameSpans(s.text, t.name));
+    for (const t of [...pack.lits, ...stars.map((st) => st.b)]) for (const f of nameForms(t.name)) covered.push(...nameSpans(s.text, f));
     const citedText = works.map(workText).join(" ");
     const statesCounts = numbersIn(s.text).some((x) => counts.some((v) => Math.abs(v - x) < 1e-9));
     const quoted = [...s.text.matchAll(/"([^"]+)"/g)].filter((m) => citedText.includes(m[1])).map((m): [number, number] => [m.index!, m.index! + m[0].length]);

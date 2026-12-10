@@ -20,6 +20,8 @@ const QUESTIONS: Record<string, string> = {
 const RUNS = process.argv.includes("--runs") ? Number(process.argv[process.argv.indexOf("--runs") + 1]) : 3;
 // --v2d: the generic-bridge filter (docs/specs/2026-12-09-agents-v2d-threshold-protocol.md, Part A); output agents-swanson-v2d.json
 const METHOD = process.argv.includes("--v2d") ? "v2d" : "v2c";
+// --tag <t>: a later measurement of the same method (docs/specs/2026-12-10-agents-fixes-amendment.md); output ...-<t>.json
+const TAG = process.argv.includes("--tag") ? `-${process.argv[process.argv.indexOf("--tag") + 1]}` : "";
 /** Part B of the same protocol: a pair is kept if one of its ranked bridges has >= 3 works on each side. */
 const MIN_EVIDENCE = 3;
 
@@ -76,7 +78,7 @@ for (const c of CASES) {
 const ok = results.filter((r: any) => r.ok) as any[];
 const out = {
   about: "Do the agents pick Swanson's published bridges? Each case's question, as of its cutoff, run live several times; the baseline is the deterministic analyst (top-ranked bridges) on the same run's rows. Protocol written before the runs: docs/specs/2026-12-09-agents-swanson-protocol.md. Counts only, no pass or fail bar.",
-  command: `node eval/agents-swanson.ts${METHOD === "v2d" ? " --v2d" : ""}`, method: METHOD, model: "claude-haiku-5-5", run_at: new Date().toISOString(),
+  command: `node eval/agents-swanson.ts${METHOD === "v2d" ? " --v2d" : ""}${TAG ? ` --tag ${TAG.slice(1)}` : ""}`, method: METHOD, model: "claude-haiku-5-5", run_at: new Date().toISOString(),
   runs: results.length, answered: ok.length,
   runs_with_a_bridge: { agents: ok.filter((r) => r.agents_bridges.length).length, baseline: ok.filter((r) => r.baseline_bridges.length).length },
   bridge_leads: { agents: ok.reduce((s, r) => s + r.agents_bridges.length, 0), baseline: ok.reduce((s, r) => s + r.baseline_bridges.length, 0) },
@@ -87,5 +89,5 @@ const out = {
   kept_by_min_evidence: ok.filter((r) => r.kept_by_min_evidence).length,
   results,
 };
-writeFileSync(`${ROOT}eval/results/agents-swanson${METHOD === "v2d" ? "-v2d" : ""}.json`, JSON.stringify(out, null, 2) + "\n");
+writeFileSync(`${ROOT}eval/results/agents-swanson${METHOD === "v2d" ? "-v2d" : ""}${TAG}.json`, JSON.stringify(out, null, 2) + "\n");
 console.log(`\n${out.answered}/${out.runs} answered; runs with a published bridge among the leads: agents ${out.runs_with_a_bridge.agents}, baseline ${out.runs_with_a_bridge.baseline}; bridge leads ${out.bridge_leads.agents} vs ${out.bridge_leads.baseline}; LLM ${out.llm_cost_usd} USD`);
