@@ -128,7 +128,8 @@ function place(glide = false) {
   stage.classList.toggle("off", !slot);
   if (!slot) return;
   const r = slot.getBoundingClientRect(), m = main.getBoundingClientRect();
-  if (glide && !capture) {
+  // on a phone the figure is below the text: a glide would carry the graph's labels across the answer, so it moves at once
+  if (glide && !capture && innerWidth > 760) {
     stage.classList.add("glide");
     clearTimeout(glideTimer);
     glideTimer = window.setTimeout(() => stage.classList.remove("glide"), 1100);
@@ -147,6 +148,8 @@ let emptyH = 0;
 /** The title field grows with the question, never below the example's height (no jump at the first keystroke). */
 function grow() { q.style.height = "auto"; if (!q.value) emptyH = q.scrollHeight; q.style.height = `${Math.max(q.scrollHeight, emptyH)}px`; }
 q.addEventListener("input", grow);
+// the placeholder wraps differently at another width: measure the empty field again, then fit the question
+addEventListener("resize", () => { const v = q.value; q.value = ""; q.style.height = "auto"; emptyH = q.scrollHeight; q.value = v; grow(); });
 q.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); $<HTMLFormElement>("form").requestSubmit(); } });
 $<HTMLFormElement>("form").addEventListener("submit", (ev) => { ev.preventDefault(); const v = q.value.trim(); if (v) run(v); else askFirst(); });
 /** Ask with an empty field: the caret goes to the title and the hint says, in the link blue, what to do. */
@@ -297,6 +300,7 @@ function select(i: number, first = false) {
   word.classList.toggle("struck", L.status === "struck");
   fitWord();
   if (!capture) $("wordbox").animate([{ clipPath: "inset(-10% 100% -20% 0)" }, { clipPath: "inset(-10% 0 -20% 0)" }], { duration: 900, easing: OUT });
+  renderPublished(L);
   renderLine(L);
   renderProof(L);
   renderOthers();
@@ -316,6 +320,7 @@ function renderEmpty() {
   fitWord();
   $("line").textContent = s.answer?.notice ?? s.message?.text ?? "The agents found no concept that both literatures meet.";
   $("proof").innerHTML = "";
+  $("pub").hidden = true;
   $("others").innerHTML = "";
   $("counts").textContent = "";
 }
@@ -340,6 +345,16 @@ function fitWord() {
   w.style.fontSize = `${Math.max(one, two)}px`;
 }
 
+/** Under the word: when the bridge is one Swanson published for these two literatures, say so (swanson-bridges.json,
+ *  the same list as "Swanson published it" in Show more). For a concordance, the pair is named. */
+function renderPublished(L: Lead) {
+  const el = $("pub"), p = L.paths[0];
+  el.hidden = !L.swanson || !p;
+  if (el.hidden || !p) { el.textContent = ""; return; }
+  const pair = L.concordance ? ` for ${esc(engine.litName(p.from))} and ${esc(engine.litName(p.to))}` : "";
+  el.innerHTML = `<span>Swanson published this bridge${pair}</span> Unlinked found it again from the literature alone.`;
+}
+
 /** The answer in one line or two, from the graph's counts. */
 function renderLine(L: Lead) {
   const s = engine.state, p = L.paths[0];
@@ -349,7 +364,7 @@ function renderLine(L: Lead) {
   // the strong verb only when a source supports the bridge; a candidate otherwise; no claim when sources were not read
   const read = L.sentences.some((x) => x.meaning), backed = supported(L) > 0;
   const b = `<span class="b">${esc(cap(L.bridge))}</span>`;
-  const verdict = backed ? "" : read ? ", a candidate not confirmed by its sources" : " in the graph; their sources were not read";
+  const verdict = backed ? "" : read ? ", a hypothesis no single source states" : " in the graph; their sources were not read";
   if (L.concordance && p.spokes) {
     const k = p.spokes.length;
     $("line").innerHTML = `All ${NUM[k] ?? k} literatures meet ${b}${year}${verdict}.`;
@@ -376,13 +391,15 @@ function renderCounts(L: Lead) {
 /** The writer's sentences for this bridge, each with the critic's two readings: replayed in the graph or struck
  *  (with its reasons), and the meaning verdict. These never fold. */
 function renderProof(L: Lead) {
+  // a lead is a hypothesis no single source states: say what "not addressed" means before the reader takes it for a failure
+  const unstated = L.sentences.some((sn) => sn.meaning?.verdict === "not_addressed");
   $("proof").innerHTML = L.sentences.map((sn) => {
     const mark = sn.status === "verified"
       ? `<span class="rp">Replayed in the graph</span>`
       : `<span class="rp no">Struck: ${esc(reasons(sn.reasons) || "it does not hold in the graph.")}</span>`;
     const mean = sn.meaning ? `<span class="mn v-${sn.meaning.verdict}">${esc(MEANING_LABEL[sn.meaning.verdict])}</span>` : "";
     return `<li class="${sn.status}"><p class="st">${esc(sn.text)}</p><p class="vd">${mark}${mean}</p></li>`;
-  }).join("");
+  }).join("") + (unstated ? `<li class="why">"Sources do not address it" is expected for a bridge: it links two literatures that no single source joins, so its own sources rarely speak to the link. The check is there to catch a source that says the opposite.</li>` : "");
 }
 
 function renderOthers() {
@@ -391,7 +408,7 @@ function renderOthers() {
   $("others").innerHTML = `<button type="button" class="nav" data-step="-1" aria-label="Previous bridge">←</button>`
     + `<span class="count">${sel + 1} of ${ls.length}</span>`
     + `<button type="button" class="nav" data-step="1" aria-label="Next bridge">→</button>`
-    + `<ul>${ls.map((l, i) => `<li><button type="button" data-i="${i}" class="${i === sel ? "on" : ""} ${l.status}" ${i === sel ? `aria-current="true"` : ""}>${esc(l.bridge)}${l.concordance ? `<small>${l.paths[0]?.spokes?.length ?? 3} literatures</small>` : ""}</button></li>`).join("")}</ul>`;
+    + `<ul>${ls.map((l, i) => `<li><button type="button" data-i="${i}" class="${i === sel ? "on" : ""} ${l.status}" ${i === sel ? `aria-current="true"` : ""}>${esc(l.bridge)}${l.concordance ? `<small>${l.paths[0]?.spokes?.length ?? 3} literatures</small>` : ""}${l.swanson ? `<small class="sw">Swanson published it</small>` : ""}</button></li>`).join("")}</ul>`;
 }
 $("others").addEventListener("click", (ev) => {
   const b = (ev.target as HTMLElement).closest<HTMLButtonElement>("button");

@@ -38,7 +38,7 @@ main { position: relative; }
 .screen { padding: 0 var(--pad); }
 
 /* ---------- ask: the field is the title ---------- */
-#ask { padding-top: 13vh; padding-bottom: 64px; }
+#ask { padding-top: 9vh; padding-bottom: 64px; }
 #ask textarea {
   display: block; width: 100%; max-width: 14.5em; resize: none; overflow: hidden; border: 0; padding: 0; margin: 0;
   background: transparent; color: var(--ink); caret-color: var(--signal);
@@ -49,6 +49,10 @@ main { position: relative; }
 #ask textarea { border-bottom: 2px solid var(--ink-4); padding-bottom: 14px; transition: border-color .4s; }
 #ask textarea:hover, #ask textarea:focus { border-color: var(--signal); }
 #ask textarea:focus::placeholder { color: var(--ink-4); }
+/* one quiet line on what Unlinked is, above the field that stays the title */
+.intro { margin: 0 0 4vh; max-width: 46em; font-size: 17px; font-weight: 400; line-height: 1.45; letter-spacing: 0; color: var(--ink-3); }
+.intro a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--ink-4); text-underline-offset: 3px; white-space: nowrap; transition: text-decoration-color .3s; }
+.intro a:hover { text-decoration-color: var(--signal); }
 .go { display: flex; align-items: center; gap: 18px; margin-top: 28px; }
 .hint { color: var(--ink-3); font-size: 14px; }
 .msg { margin: 28px 0 0; max-width: 60ch; color: var(--ink-2); font-size: 15px; }
@@ -126,6 +130,11 @@ main { position: relative; }
 .spread { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 40%); grid-template-areas: "line fig" "proof fig" "others fig" "acts fig"; grid-template-rows: auto auto auto 1fr; column-gap: 64px; margin-top: 30px; }
 .line { grid-area: line; margin: 0; font-size: 26px; font-weight: 500; letter-spacing: -.015em; line-height: 1.26; max-width: 30em; }
 .line .b { color: var(--signal); }
+/* under the word: the bridge is one Swanson published for these literatures */
+.pub { margin: 10px 0 0; font-size: 14px; color: var(--ink-3); }
+.pub span { display: inline-block; margin-right: 8px; padding: 3px 10px 4px; border-radius: 999px; background: var(--signal-soft); color: var(--signal); font-weight: 500; }
+ol.proof li.why { font-size: 12.5px; line-height: 1.5; color: var(--ink-3); }
+.others ul small.sw { color: var(--signal); }
 ol.proof { grid-area: proof; list-style: none; margin: 22px 0 0; padding: 0; max-width: 64ch; }
 ol.proof li { padding: 12px 0 12px; border-top: 1px solid var(--rule); }
 .st { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--ink-2); }
@@ -220,7 +229,8 @@ ol.proof li.struck .st { text-decoration: line-through; text-decoration-color: o
 @media (max-width: 760px) {
   :root { --pad: 20px; }
   .bar { padding-top: 16px; }
-  #ask { padding-top: 9vh; }
+  #ask { padding-top: 6vh; }
+  .intro { font-size: 15px; margin-bottom: 3vh; }
   #ask textarea { font-size: 44px; line-height: 1; letter-spacing: -.035em; }
   .examples { grid-template-columns: 1fr; margin-top: 7vh; }
   .eq { font-size: 16px; }

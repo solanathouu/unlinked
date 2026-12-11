@@ -49,6 +49,8 @@ export type Lead = {
   status: "verified" | "struck" | "partly";
   struck: number;
   meaning: string;
+  /** True when the bridge is one Swanson published for this pair of literatures (swanson-bridges.json). */
+  swanson: boolean;
 };
 export type Query = { id: string; agent: AgentName; name: string; params: Record<string, unknown>; cypher: string; rows?: number; ms?: number };
 export type Ranked = { name: string; rows: { name: string; picked: boolean; swanson: boolean }[]; anyPicked: boolean; known: boolean };
@@ -156,6 +158,13 @@ export function createEngine(o: { canvas: HTMLCanvasElement; overlay: HTMLElemen
     }).filter((r) => r.rows.length);
   }
 
+  /** Is this path's bridge one of the bridges Swanson published for its two literatures (either order)? */
+  const published = (p: LeadPath | undefined) => {
+    if (!p) return false;
+    const known = swanson.find((k) => (k.a === p.a.id && k.c === p.c.id) || (k.a === p.c.id && k.c === p.a.id));
+    return !!known?.bridges.some((bc) => bc.mesh.includes(p.bridge.name.toLowerCase()));
+  };
+
   function answer(e: Extract<AgentEvent, { type: "answer" }>) {
     for (const p of e.paths) if (!paths.has(p.pathId)) { paths.set(p.pathId, p); view.addPath(shown(p, litName)); view.setPathState(p.pathId, pathState(p.pathId)); }
     const sentences: Sentence[] = e.sentences.map((sn, i) => ({ index: i, text: sn.text, pathIds: sn.pathIds, status: sn.status, reasons: sn.reasons, meaning: (sn as { meaning?: Meaning }).meaning ?? meanings.get(i) }));
@@ -171,7 +180,7 @@ export function createEngine(o: { canvas: HTMLCanvasElement; overlay: HTMLElemen
       const bad = g.ss.filter((sn) => sn.status === "struck").length;
       return {
         n, pathId: ps[0]?.pathId ?? "", bridge: ps[0] ? natural(ps[0].bridge.name, ps[0].bridge.id) : ids.join(", "), concordance: ps[0]?.kind === "concordance", paths: ps, sentences: g.ss,
-        status: bad === 0 ? "verified" : bad === g.ss.length ? "struck" : "partly", struck: bad, meaning: meaningSummary(g.ss.map((x) => x.meaning)),
+        status: bad === 0 ? "verified" : bad === g.ss.length ? "struck" : "partly", struck: bad, meaning: meaningSummary(g.ss.map((x) => x.meaning)), swanson: published(ps[0]),
       };
     });
     s.answer = { leads, total: sentences.length, ok: sentences.filter((x) => x.status === "verified").length, meaning: meaningSummary(sentences.map((x) => x.meaning)), notice: e.notice, costUsd: e.costUsd, ranked: ranked(e.paths) };

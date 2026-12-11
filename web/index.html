@@ -33,6 +33,7 @@
 
 <main id="main">
   <section id="ask" class="screen">
+    <h1 class="intro">Unlinked answers a question across the scientific literature with one word: the concept that bridges two fields. Five agents fetch the papers from OpenAlex, build a Relate graph in this tab and replay every sentence in it. <a href="story/">Swanson's 1986 discovery, replayed</a></h1>
     <form id="form" autocomplete="off">
       <label class="sr" for="q">Your question</label>
       <textarea id="q" rows="1" spellcheck="false" placeholder="What have two literatures never said together?"></textarea>
@@ -61,6 +62,7 @@
       <button type="button" class="again" id="again">Ask another question</button>
     </div>
     <div class="wordbox" id="wordbox"><h1 class="word" id="word"></h1></div>
+    <p class="pub" id="pub" hidden></p>
     <div class="spread">
       <p class="line" id="line"></p>
       <p class="counts" id="counts"></p>
