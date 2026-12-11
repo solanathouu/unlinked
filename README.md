@@ -130,6 +130,8 @@ The 3D view draws one dot per fetched work, grouped by literature, lights each p
 
 ## How Relate is used
 
+**Relate mode: in memory, with single-file stores for the CLI and MCP.** On the site, each question builds its own Relate store in memory, in the tab (`@relate/relate-wasm` in a Web Worker): nothing to install and nothing left behind. What persists is in the repo: [`data/snapshots/`](data/snapshots) (the graph rows of each Swanson case) and [`data/traces/`](data/traces) (the recorded runs the four examples replay, rebuilding their store row for row). For the CLI and for Claude Code over MCP, the same snapshots become a single-file store, `data/<case>.rl` (built by the `swanson` and `mcp` commands, not committed), served with `relate serve --mcp --read-only`.
+
 **What TypeScript does and what Relate does.** TypeScript fetches the works from OpenAlex, extracts their concepts, counts co-occurrences and chooses what goes into the store: every edge the bridge ranking needs (lossless for it) and the evidence works behind the top bridges. Relate then does the reasoning the answer rests on: the agents rank bridges and concordances, read evidence and replay every sentence with named Cypher only, on the store in the tab (25 queries for the 1985 example, 47 for the three-literature one). The Swanson cases and the benchmark use the same queries on Relate in Node, the CLI and MCP.
 
 | Relate feature | Where | Checked by |
