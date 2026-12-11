@@ -21,7 +21,7 @@ and answer with leads (concepts that bridge two fields) whose every sentence is 
   <b><a href="https://solanathouu.github.io/unlinked/">Live demo</a></b> (no install, no key) ·
   <a href="https://youtu.be/oVtq9m6tWx4">Video</a> (1:58) ·
   <a href="#run-it">One command</a> ·
-  <a href="#how-relate-is-used">How Relate is used</a> ·
+  <a href="#how-it-uses-relate">How it uses Relate</a> ·
   <a href="#evaluation">Evaluation</a> ·
   <a href="#for-reviewers-where-the-evidence-is">For reviewers</a>
 </p>
@@ -128,9 +128,9 @@ The 3D view draws one dot per fetched work, grouped by literature, lights each p
 - **The critic's meaning check** ([protocol](docs/specs/2026-12-10-meaning-check-protocol.md), [results](eval/results/meaning-check.json)): two independent passes agree on 0.796 of the verdicts, under the 0.80 required before a verdict may strike, so verdicts are shown and strike nothing.
 - The four examples on the site were recorded once each and kept as they came; [`core/agents.test.ts`](core/agents.test.ts) replays all four in CI.
 
-## How Relate is used
+## How it uses Relate
 
-**Relate mode: in memory, with single-file stores for the CLI and MCP.** On the site, each question builds its own Relate store in memory, in the tab (`@relate/relate-wasm` in a Web Worker): nothing to install and nothing left behind. What persists is in the repo: [`data/snapshots/`](data/snapshots) (the graph rows of each Swanson case) and [`data/traces/`](data/traces) (the recorded runs the four examples replay, rebuilding their store row for row). For the CLI and for Claude Code over MCP, the same snapshots become a single-file store, `data/<case>.rl` (built by the `swanson` and `mcp` commands, not committed), served with `relate serve --mcp --read-only`.
+**Relate mode: in memory, with single-file stores for the CLI and MCP.** On the site, each question builds its own Relate store in memory, in the tab (`@relate/relate-wasm` in a Web Worker): nothing to install and nothing left behind. What persists is in the repo: [`data/snapshots/`](data/snapshots) (the graph rows of each Swanson case) and [`data/traces/`](data/traces) (the recorded runs the four examples replay, rebuilding their store row for row). For the CLI and for Claude Code over MCP, the same snapshots become a single-file store, `data/<case>.rl`, built by the `swanson` and `mcp` commands, served with `relate serve --mcp --read-only`. The store of Swanson's case is committed so you can open it as it is: [`data/raynaud-fish-oil.rl`](data/raynaud-fish-oil.rl) (single file, Relate 1.6.0; `relate --database data/raynaud-fish-oil.rl "MATCH (n) RETURN count(n)"` with the Relate CLI, or `node pipeline/cli.ts swanson raynaud-fish-oil`).
 
 **What TypeScript does and what Relate does.** TypeScript fetches the works from OpenAlex, extracts their concepts, counts co-occurrences and chooses what goes into the store: every edge the bridge ranking needs (lossless for it) and the evidence works behind the top bridges. Relate then does the reasoning the answer rests on: the agents rank bridges and concordances, read evidence and replay every sentence with named Cypher only, on the store in the tab (25 queries for the 1985 example, 47 for the three-literature one). The Swanson cases and the benchmark use the same queries on Relate in Node, the CLI and MCP.
 
@@ -232,7 +232,7 @@ scripts/    record-trace.ts, stress-agents.ts, check-numbers.ts
 
 | Criterion | Where to look |
 |---|---|
-| Relate and connected context | [How Relate is used](#how-relate-is-used), [`queries/`](queries/), [`web/src/graph.worker.ts`](web/src/graph.worker.ts), [`mcp/smoke.ts`](mcp/smoke.ts), [docs/relate.md](docs/relate.md) |
+| Relate and connected context | [How it uses Relate](#how-it-uses-relate), [`queries/`](queries/), [`web/src/graph.worker.ts`](web/src/graph.worker.ts), [`mcp/smoke.ts`](mcp/smoke.ts), [docs/relate.md](docs/relate.md) |
 | Ease of running | the [live demo](https://solanathouu.github.io/unlinked/) with no key, the [one-line `npx`](#run-it), [docs/run.md](docs/run.md) with measured times ([docs/run-times.md](docs/run-times.md)) |
 | Functionality | [`core/agents.ts`](core/agents.ts), [`core/brief.ts`](core/brief.ts), [`core/agents.test.ts`](core/agents.test.ts), the [CI runs](https://github.com/solanathouu/unlinked/actions/workflows/ci.yml) |
 | Usefulness | [Why](#why), the Swanson replays and the benchmark in [Evaluation](#evaluation), [docs/agents.md](docs/agents.md) |

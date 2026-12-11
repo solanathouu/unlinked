@@ -3,3 +3,4 @@
 docs/video/*.mp4 export-ignore
 docs/video/*.jpg export-ignore
 docs/design/** export-ignore
+data/*.rl export-ignore

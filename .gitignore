@@ -10,6 +10,7 @@ data/raw/
 .playwright-mcp/
 # compact stores are rebuilt from data/snapshots/ (node pipeline/cli.ts store)
 data/*.rl
+!data/raynaud-fish-oil.rl
 docs/design/images/*.png
 
 # review clips (checkpoints A2, A3), not shipped
