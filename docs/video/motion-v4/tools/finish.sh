@@ -4,14 +4,14 @@
 set -e
 cd "$(dirname "$0")/.."
 dest=${1:?destination}
-printf "file 'video-0-56.4.mp4'\nfile 'video-56.4-112.25.mp4'\n" > out/parts.txt
-ffmpeg -v error -y -f concat -safe 0 -i out/parts.txt -c copy -t 112.24 -fs 3000M out/video-full.mp4
+printf "file 'video-0-56.4.mp4'\nfile 'video-56.4-117.692.mp4'\n" > out/parts.txt
+ffmpeg -v error -y -f concat -safe 0 -i out/parts.txt -c copy -t 117.68 -fs 3000M out/video-full.mp4
 A=../one-take/out/audio.wav
 m=$(ffmpeg -nostats -i $A -af loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json -f null - 2>&1 | sed -n '/^{/,/^}/p')
 get() { echo $m | python3 -c "import json,sys; print(json.load(sys.stdin)['$1'])"; }
 ffmpeg -v error -y -i out/video-full.mp4 -i $A -map 0:v -map 1:a -c:v libx264 -crf 18 -preset slow -pix_fmt yuv420p \
   -af "loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=$(get input_i):measured_TP=$(get input_tp):measured_LRA=$(get input_lra):measured_thresh=$(get input_thresh):linear=true,aresample=48000" \
-  -c:a aac -b:a 192k -t 112.24 -fs 1500M -movflags +faststart "$dest"
+  -c:a aac -b:a 192k -t 117.68 -fs 1500M -movflags +faststart "$dest"
 echo "file: $dest ($(du -h "$dest" | cut -f1))"
 echo "duration: $(ffprobe -v error -show_entries format=duration -of csv=p=0 "$dest") s"
 ffmpeg -nostats -i "$dest" -af ebur128=peak=true -f null - 2>&1 | grep -E "^\s+(I|Peak):" | tail -2

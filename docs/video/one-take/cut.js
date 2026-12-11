@@ -204,7 +204,7 @@ function build() {
   const REP = 4;                              // bars 33-36 of the track played twice (room for the live run)
   const BREAK = fb(37) + REP * BAR();         // "A good answer is not a proof": the track's break
   const RET = BREAK + 2 * BAR();              // the return
-  const HIT = RET + 12 * BAR();               // the last hit, on the name
+  const HIT = RET + 15 * BAR();               // the last hit, on the name (3 bars more than v4.3: room for the proof)
   const END = HIT + 2.9;
   const WORD = 28.6;                          // the word lands (fish)
   const MORE = 36.6;                          // Show more clicked
@@ -213,9 +213,9 @@ function build() {
   const LIVE = 67.3;                          // the live part starts
 
   // voice lines on film time
-  const at = { l01: .25, l02: 9.45, l03: 15.95, l04: 29.0, l05: 37.3, l06: 47.9, l07: 53.6, l08: 67.4, l09: 0, l11: BREAK + .3, l12: 0 };
+  const at = { l01: .25, l02: 9.3, l03: 15.55, l04: 28.65, l05: 37.5, l06: 47.9, l07: 53.6, l08: 67.4, l09: 0, l11: BREAK + .3, l12: 0 };
   const vo = Object.fromEntries(window.VOJSON.map((v) => [v.id, v]));
-  at.l12 = at.l11 + vo.l11.dur + .25;
+  at.l12 = at.l11 + vo.l11.dur + .1;
   VO = window.VOJSON.filter((v) => at[v.id] !== undefined).map((v) => ({ ...v, t: at[v.id] }));
 
   // live take (a real run with the author's own key): Enter after l08; the run sped up to land its word before the break

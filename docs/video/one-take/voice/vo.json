@@ -1,91 +1,107 @@
 [
  {
   "id": "l01",
-  "file": "voice/takes/l01-a.mp3",
-  "dur": 9.36,
-  "speech": 9.196,
+  "file": "voice/takes/l01-v5.wav",
+  "dur": 8.984,
+  "speech": 8.869,
   "pauses": [
    [
-    1.378,
-    1.5
+    4.665,
+    4.887
    ],
    [
-    2.621,
-    2.726
+    5.01,
+    5.139
+   ],
+   [
+    7.167,
+    7.372
    ]
   ],
-  "show": "In 1986, Don Swanson read two medical literatures that never cited each other, and proposed that fish oil might help Raynaud's syndrome."
+  "show": "In 1986, Don Swanson linked two literatures that never met: Raynaud's patients have thick blood, and fish oil thins it."
  },
  {
   "id": "l02",
-  "file": "voice/takes/l02-c.wav",
-  "dur": 6.757,
-  "speech": 6.328,
+  "file": "voice/takes/l02-v5.wav",
+  "dur": 6.678,
+  "speech": 6.103,
   "pauses": [
    [
-    2.341,
-    2.632
+    1.657,
+    1.896
    ],
    [
-    4.163,
-    4.307
+    3.659,
+    3.874
    ]
   ],
-  "show": "No single paper held that link. Ask Unlinked a question, and five agents hunt for it."
+  "show": "No single paper said it, yet a clinical trial backed him. Unlinked hunts for links like that."
  },
  {
   "id": "l03",
-  "file": "voice/takes/l03-c.wav",
-  "dur": 13.269,
-  "speech": 12.848,
+  "file": "voice/takes/l03-v5.wav",
+  "dur": 13.44,
+  "speech": 12.948,
   "pauses": [
    [
-    3.75,
-    3.957
+    0.938,
+    1.175
    ],
    [
-    6.437,
-    6.631
+    3.834,
+    4.051
    ],
    [
-    8.327,
-    8.563
+    5.459,
+    5.658
    ],
    [
-    9.366,
-    9.649
+    8.141,
+    8.299
    ],
    [
-    11.471,
-    11.65
+    9.24,
+    9.419
+   ],
+   [
+    10.137,
+    10.374
    ]
   ],
-  "show": "They fetch the papers from OpenAlex and build a graph in Relate, Neo4j's embedded graph database, right here in your browser tab: no server. Then they query it in Cypher, write, and check."
+  "show": "Ask a question: five agents fetch papers from OpenAlex, build a graph in Relate, Neo4j's embedded graph database, in your browser tab, no server, then query it in Cypher for the missing link."
  },
  {
   "id": "l04",
-  "file": "voice/takes/l04-c.wav",
-  "dur": 8.727,
-  "speech": 8.212,
+  "file": "voice/takes/l04-v5.wav",
+  "dur": 9.151,
+  "speech": 8.666,
   "pauses": [
    [
-    2.524,
-    2.729
+    2.666,
+    2.824
    ],
    [
-    4.411,
-    4.561
+    4.06,
+    4.288
    ],
    [
-    6.099,
-    6.374
+    5.202,
+    5.429
    ],
    [
-    7.268,
-    7.4
+    6.149,
+    6.399
+   ],
+   [
+    6.526,
+    6.676
+   ],
+   [
+    7.739,
+    7.87
    ]
   ],
-  "show": "From papers up to 1985 only, it finds blood viscosity, a bridge Swanson published. A hypothesis, not a fact."
+  "show": "Given only papers up to 1985, it finds the bridge: blood viscosity, thick blood. A lead to test, not a fact."
  },
  {
   "id": "l05",
@@ -135,40 +151,44 @@
  },
  {
   "id": "l07",
-  "file": "voice/takes/l07-a.mp3",
-  "dur": 13.36,
-  "speech": 12.819,
+  "file": "voice/takes/l07-v5.wav",
+  "dur": 12.461,
+  "speech": 12.065,
   "pauses": [
    [
-    1.437,
-    1.541
+    3.072,
+    3.315
    ],
    [
-    3.164,
-    3.365
+    5.286,
+    5.586
    ],
    [
-    5.628,
-    6.108
+    5.971,
+    6.208
    ],
    [
-    6.463,
-    6.777
+    6.982,
+    7.282
    ],
    [
-    7.586,
-    8.052
+    7.633,
+    7.891
    ],
    [
-    8.385,
-    8.735
+    8.824,
+    9.121
    ],
    [
-    9.654,
-    10.133
+    9.314,
+    9.469
+   ],
+   [
+    11.158,
+    11.27
    ]
   ],
-  "show": "Then the critic replays every sentence in the graph, and reads it against its own sources. Here: supported. Here: not addressed. A sentence that fails the graph is struck."
+  "show": "Then the critic checks every sentence against the graph, then against its own sources. Here: supported. Here: not addressed. A sentence that fails the graph is struck."
  },
  {
   "id": "l08",
@@ -210,49 +230,61 @@
  },
  {
   "id": "l11",
-  "file": "voice/takes/l11-a.mp3",
-  "dur": 10.08,
-  "speech": 9.633,
+  "file": "voice/takes/l11-v5.wav",
+  "dur": 11.909,
+  "speech": 11.444,
   "pauses": [
    [
-    2.068,
-    2.619
+    2.097,
+    2.647
    ],
    [
-    5.046,
-    5.268
+    4.485,
+    4.81
+   ],
+   [
+    6.976,
+    7.451
    ]
   ],
-  "show": "A good answer is not a proof. Frozen at the end of 1985, Unlinked ranks two of Swanson's three bridges 2nd and 10th."
+  "show": "A good answer is not a proof. Swanson named three bridges; frozen at the end of 1985, Unlinked ranks two of them 2nd and 10th of 32."
  },
  {
   "id": "l12",
-  "file": "voice/takes/l12-c.wav",
-  "dur": 11.46,
-  "speech": 11.149,
+  "file": "voice/takes/l12-v5.wav",
+  "dur": 16.023,
+  "speech": 15.616,
   "pauses": [
    [
-    2.471,
-    2.653
+    5.385,
+    5.654
    ],
    [
-    3.923,
-    4.06
+    6.66,
+    6.891
    ],
    [
-    5.395,
-    5.794
+    8.729,
+    8.886
    ],
    [
-    8.896,
-    9.301
+    9.831,
+    10.053
    ],
    [
-    10.21,
-    10.347
+    10.115,
+    10.252
+   ],
+   [
+    13.148,
+    13.419
+   ],
+   [
+    14.655,
+    14.916
    ]
   ],
-  "show": "On a field frozen in 2014, it predicts new links better than popularity: 0.946 against 0.886. Where it loses, it says so."
+  "show": "A blind test on 70,285 papers frozen in 2014. Two topic pairs, one that met by 2019, one that did not: it picks right 95 times in 100. Popularity alone: 89."
  },
  {
   "id": "l13",

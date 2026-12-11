@@ -342,17 +342,17 @@ function addLine(t0: number, speech: number, text: string) {
   const total = chunks.reduce((n, c) => n + c.length, 0); let acc = 0;
   for (const c of chunks) { const a = t0 + speech * acc / total; acc += c.length; CAPS.push({ a, b: t0 + speech * acc / total + 0.15, s: c }); }
 }
-addLine(0.25, 9.196, "In 1986, Don Swanson read two medical literatures that never cited each other, and proposed that fish oil might help Raynaud's syndrome.");
-addLine(9.45, 6.328, "No single paper held that link. Ask Unlinked a question, and five agents hunt for it.");
-addLine(15.95, 12.848, "They fetch the papers from OpenAlex and build a graph in Relate, Neo4j's embedded graph database, right here in your browser tab: no server. Then they query it in Cypher, write, and check.");
-addLine(29.0, 8.212, "From papers up to 1985 only, it finds blood viscosity, a bridge Swanson published. A hypothesis, not a fact.");
-addLine(37.3, 10.08, "Nothing is hidden: every query, the rows it returned, its timing. 25 Cypher queries for this answer, about a third of a cent.");
+addLine(0.25, 8.869, "In 1986, Don Swanson linked two literatures that never met: Raynaud's patients have thick blood, and fish oil thins it.");
+addLine(9.3, 6.103, "No single paper said it, yet a clinical trial backed him. Unlinked hunts for links like that.");
+addLine(15.55, 12.948, "Ask a question: five agents fetch papers from OpenAlex, build a graph in Relate, Neo4j's embedded graph database, in your browser tab, no server, then query it in Cypher for the missing link.");
+addLine(28.65, 8.666, "Given only papers up to 1985, it finds the bridge: blood viscosity, thick blood. A lead to test, not a fact.");
+addLine(37.5, 10.08, "Nothing is hidden: every query, the rows it returned, its timing. 25 Cypher queries for this answer, about a third of a cent.");
 addLine(47.9, 3.507, "Ask about three fields, and it looks for what all of them share.");
-addLine(53.6, 12.819, "Then the critic replays every sentence in the graph, and reads it against its own sources. Here: supported. Here: not addressed. A sentence that fails the graph is struck.");
+addLine(53.6, 12.065, "Then the critic checks every sentence against the graph, then against its own sources. Here: supported. Here: not addressed. A sentence that fails the graph is struck.");
 addLine(67.4, 9.412, "No key for the examples: every query runs again in your tab. For any other question, add your Anthropic key. It stays in your browser.");
 addLine(77.75, 2.607, "This one is live, and far from medicine.");
-addLine(84.19, 9.633, "A good answer is not a proof. Frozen at the end of 1985, Unlinked ranks two of Swanson's three bridges 2nd and 10th.");
-addLine(94.52, 11.149, "On a field frozen in 2014, it predicts new links better than popularity: 0.946 against 0.886. Where it loses, it says so.");
+addLine(84.19, 11.444, "A good answer is not a proof. Swanson named three bridges; frozen at the end of 1985, Unlinked ranks two of them 2nd and 10th of 32.");
+addLine(96.2, 15.616, "A blind test on 70,285 papers frozen in 2014. Two topic pairs, one that met by 2019, one that did not: it picks right 95 times in 100. Popularity alone: 89.");
 function captionAt(t: number) { const c = CAPS.find((x) => t >= x.a && t < x.b); if (c) caption(c.s); }
 
 function poseAt(t: number): Pose {
@@ -567,8 +567,8 @@ async function segVerdict(t: number) {
   const at = await shot("answer-3lit", cx, cy, w);
   const mark1 = (x0: number, x1: number, y: number, k: number, col: string) => { if (k <= 0) return; const [a, b] = at(x0 - 8, y - 14), [c, d] = at(x1 + 8, y + 14);
     o2.save(); o2.globalAlpha = k; o2.strokeStyle = col; o2.lineWidth = 3; o2.beginPath(); o2.roundRect(a, b, (c - a) * E.cOut(k), d - b, 8); o2.stroke(); o2.restore(); };
-  mark1(219, 321, 828, seg(t, 60.3, 60.8), SIGNAL);       // "Sources support it", on "Here: supported"
-  mark1(219, 362, 714, seg(t, 62.2, 62.7), INK);          // "Sources do not address it", on "Here: not addressed"
+  mark1(219, 321, 828, seg(t, 59.9, 60.4), SIGNAL);       // "Sources support it", on "Here: supported"
+  mark1(219, 362, 714, seg(t, 61.5, 62.0), INK);          // "Sources do not address it", on "Here: not addressed"
   if (t > 65.9) await screen(t, seg(t, 65.9, 66.4));
 }
 // ---- 0:00 to 0:13.4: two literatures that never cite each other, then the question
@@ -722,7 +722,13 @@ async function seg4(t: number) {
 }
 
 // ---- 1:23.9 to 1:52.2: not a proof yet; the ranking of 1985; the frozen benchmark; the graph becomes the mark
-const BREAK = 83.8855, HIT = 109.338, END = 112.238;
+const BREAK = 83.8855, HIT = 109.338, END = 112.238; // v4.3 timeline, used inside seg6 and segLogo
+// v4.4: the end is 3 bars longer (cut.js: HIT = RET + 15 bars) for the rewritten l11 and l12; film time after the break is mapped
+// onto the v4.3 timeline at the words the voice says (new film time, v4.3 time)
+const END_FILM = 117.692;
+const PMAP: [number, number][] = [[BREAK, BREAK], [89.0, 86.8], [94.0, 90.3], [94.7, 91.4], [95.4, 92.5], [96.6, 94.3], [97.0, 94.6],
+  [106.5, 100.3], [109.6, 101.9], [111.2, 105.3], [111.6, 105.8], [114.792, HIT], [END_FILM, END]];
+function pmap(t: number) { for (let i = 1; i < PMAP.length; i++) { const [a, u] = PMAP[i - 1], [b, v] = PMAP[i]; if (t <= b) return u + (v - u) * (t - a) / (b - a); } return END; }
 const P_far: Pose = { pos: C0.clone().addScaledVector(side, 40).add(new THREE.Vector3(0, 9, 0)), look: C0.clone(), fov: 34, focus: 40, ap: 0.03 };
 function mark(x: number, y: number, k: number, a: number, blue = SIGNAL) {
   o2.save(); o2.globalAlpha = a; o2.lineWidth = 3.5 * k; o2.strokeStyle = INK; o2.beginPath(); o2.roundRect(x + 6 * k, y + 4 * k, 14 * k, 24 * k, 7 * k); o2.stroke();
@@ -783,8 +789,8 @@ async function seg6(t: number) {
   if (bk > 0) {
     zoom(94.6);
     words(160, 200, "A whole field frozen in 2014: 70,285 papers", 44, INK, { alpha: bk, ls: -0.01 });
-    words(160, 250, "ROC AUC on the links that appeared from 2015 to 2019", 30, INK2, { alpha: bk * seg(t, 95.6, 96.0) });
-    const swap = seg(t, 103.9, 104.3);
+    words(160, 250, "ROC AUC: given one topic pair that met in 2015 to 2019 and one that did not, how often it picks right", 30, INK2, { alpha: bk * seg(t, 95.6, 96.0) });
+    const swap = 0; // v4.4: no swap, the hard set is one line under the axis
     const ax = (v: number) => 160 + (v - 0.5) / 0.5 * 1600;
     const ay = 800, axA = bk * seg(t, 96.4, 97.4, E.cOut);
     o2.save(); o2.globalAlpha = axA; o2.strokeStyle = "rgba(34,37,46,0.3)"; o2.lineWidth = 2; o2.beginPath(); o2.moveTo(ax(0.5), ay); o2.lineTo(lerp(ax(0.5), ax(1), axA), ay); o2.stroke(); o2.restore();
@@ -799,6 +805,7 @@ async function seg6(t: number) {
       words(1000, 600 - 30 * (1 - ko), o.toFixed(3), 230, phase ? INK : INK2, { alpha: A * ko, ls: -0.04 }); words(1010, 660, oName, 36, INK, { alpha: A * ko });
       for (const [v, k, c] of [[u, ku, SIGNAL], [o, ko, INK]] as const) { if (k <= 0) continue; o2.save(); o2.globalAlpha = A * k; o2.fillStyle = c; o2.beginPath(); o2.arc(lerp(ax(0.5), ax(v), k), ay, 13, 0, 7); o2.fill(); o2.restore(); }
     }
+    words(160, 892, `Popularity-matched hard set: Unlinked ${SB.hard.toFixed(3)}, vector similarity wins with ${SB.cos.toFixed(3)}.`, 30, INK2, { alpha: bk * seg(t, 102.6, 103.0) });
     o2.restore();
   }
 
@@ -956,12 +963,11 @@ async function render(t: number) {
   else if (t < 56.4) await seg4(t);
   else if (t < 66.4) await segVerdict(t);
   else if (t < BREAK) await screen(t);
-  else if (t < 105.8) await seg6(t);
-  else await segLogo(t);
+  else { const u = pmap(t); if (u < 105.8) await seg6(u); else await segLogo(u); }
   captionAt(t);
 }
 (window as any).render = render;
-(window as any).DUR = END;
+(window as any).DUR = END_FILM;
 (window as any).still = async (name: string) => { await STILLS[name](); return true; };
 (window as any).W = W; (window as any).H = H;
 (window as any).ready = Promise.resolve(true);
