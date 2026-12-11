@@ -19,7 +19,7 @@ and answer with leads (concepts that bridge two fields) whose every sentence is 
 
 <p align="center">
   <b><a href="https://solanathouu.github.io/unlinked/">Live demo</a></b> (no install, no key) ·
-  <a href="https://solanathouu.github.io/unlinked/video/unlinked.mp4">Video</a> ·
+  <a href="https://youtu.be/oVtq9m6tWx4">Video</a> (1:58) ·
   <a href="#run-it">One command</a> ·
   <a href="#how-relate-is-used">How Relate is used</a> ·
   <a href="#evaluation">Evaluation</a> ·
@@ -28,14 +28,14 @@ and answer with leads (concepts that bridge two fields) whose every sentence is 
 
 ## At a glance
 
-**Words used.** A *lead* is a path A, B, C: two literatures that rarely meet (A, C) and a concept that links them (the *bridge*, B). *Named Cypher* is a query kept as a file in [`queries/`](queries/) and called by name. A *concordance* is a concept that 3 or 4 literatures all share. *Replayed* means a sentence's paths, counts, years and cited works were queried again in Relate and found. *v2c* is the bridge ranking frozen before the evaluation; *v2d* adds a filter on generic bridges (the most frequent 1% of the vocabulary), a post hoc amendment the agents adopted by a rule committed before their runs.
-
 | Proof | What we measured |
 |---|---|
 | **Swanson, replayed as of 1985** | Fish oil and Raynaud's disease, the literature frozen at the end of 1985 (Swanson published the link in 1986, the trial followed in 1989). On that snapshot his bridge Blood Viscosity ranks 2nd of all candidates (v2c). In the recorded example on the site, the analyst's first lead is Blood Viscosity. |
-| **Frozen 2015 benchmark** | 70,285 headache and pain papers frozen at the end of 2014: which never-linked pairs of concepts are first printed together in 2015 to 2019? ROC AUC 0.946, against 0.886 for preferential attachment; with 0.04% positives, PR AUC 0.0164 against 0.0073. |
+| **Frozen 2015 benchmark** | 70,285 headache and pain papers from 1995 to 2019; the graph is frozen at the end of 2014 and scored on the never-linked pairs of concepts first printed together in 2015 to 2019. ROC AUC 0.946, against 0.886 for preferential attachment; with 0.04% positives, PR AUC 0.0164 against 0.0073. |
 | **Across 3 and 4 literatures** | Ten questions fixed before the runs, each run once, live: all 10 answered with a concordance across 3 or 4 literatures, 9 of 10 met the success rule (the bar set beforehand: 6), 39 of 40 concordance sentences replayed in the graph, none judged contradicted. The failure: our critic struck a sentence over a word ("running through" read as the concept Running). |
 | **Where it fails** | Three held-out Swanson cases: median recall at 10 of 0.182, above raw counts (0.091), below the 0.25 bar we set before the test. Said here, in the [report](eval/results/REPORT.md) and in [docs/evaluation.md](docs/evaluation.md). |
+
+**Words used.** A *lead* is a path A, B, C: two literatures that rarely meet (A, C) and a concept that links them (the *bridge*, B). *Named Cypher* is a query kept as a file in [`queries/`](queries/) and called by name. A *concordance* is a concept that 3 or 4 literatures all share. *Replayed* means a sentence's paths, counts, years and cited works were queried again in Relate and found. *v2c* is the bridge ranking frozen before the evaluation; *v2d* adds a filter on generic bridges (the most frequent 1% of the vocabulary), a post hoc amendment the agents adopted by a rule committed before their runs.
 
 Every decimal figure in this README appears in a committed result or measurement file, and CI fails if one does not ([`scripts/check-numbers.ts`](scripts/check-numbers.ts) lists the files; integer counts are checked by hand).
 
@@ -50,7 +50,7 @@ in 1984, such as "Beneficial effect of fish oil on blood viscosity in peripheral
 plus 9 works for Blood Viscosity and Raynaud Disease, first in 1965.
 ```
 
-Counts in an answer are counted in the sample the agents fetched for the question (1,000 works per literature without an OpenAlex key); the counts in [Evaluation](#evaluation) are on each case's full committed snapshot, which is why Blood Viscosity has 9 works with Raynaud here and 38 there. Both sentences are "not addressed" by the critic's meaning check: a lead is a hypothesis no single source states, so its own sources rarely address it; the check exists to catch a sentence its sources contradict.
+Counts in an answer are counted in the sample the agents fetched for the question (1,000 works per literature without an OpenAlex key); the counts in [Evaluation](#evaluation) are on each case's full committed snapshot, which is why Blood Viscosity has 9 works with Raynaud here and 38 there. Each run fetches its own sample, so the same pair can differ slightly between examples: Epoprostenol has 7 works with Raynaud Disease in the 1985 example and 8 in the three-literature one. Both sentences are "not addressed" by the critic's meaning check: a lead is a hypothesis no single source states, so its own sources rarely address it; the check exists to catch a sentence its sources contradict.
 
 ## Why
 
@@ -121,15 +121,16 @@ The 3D view draws one dot per fetched work, grouped by literature, lights each p
 
 **Recorded runs are replays, not videos.** On the site the store is rebuilt from the recorded rows, each recorded query runs again in your tab and the critic replays every sentence in the graph again (its meaning verdicts, which need an LLM, are the recorded ones); [`core/agents.test.ts`](core/agents.test.ts) checks in CI that the replay equals the recording.
 
-**What we measured on the agents** (protocols and every run: [docs/agents.md](docs/agents.md)):
-- On Swanson's four cases, as of each cutoff, 3 live runs each (12 runs), with the code as shipped (measured 2026-12-11, [results](eval/results/agents-swanson-v2d-wording.json)): a published bridge is among the leads in 8 of 12 runs with the LLM analyst (the bar fixed beforehand: 7) and in 6 of 12 when the leads are simply the top-ranked bridges; 71 of 72 sentences replayed. They win on different cases: for fish oil the ranking puts Blood Viscosity first in all 3 runs and the analyst keeps it in 2; for magnesium the analyst keeps Seizures (Swanson's epilepsy, ranked 4th) in all 3, while the ranking's top 3 have no published bridge. Earlier figures do not compare run for run: the OpenAlex data moved during 2026-12-10 (the same measure gave 8 and 9 of 12 that morning, 7 and 6 that evening on the code shipped then). An instruction telling the analyst which kinds of bridge to skip gave 4 of 12 and was withdrawn, by the rule written before the runs ([amendment](docs/specs/2026-12-10-agents-fixes-amendment.md)). A second amendment, also committed before its runs ([amendment 2](docs/specs/2026-12-11-agents-fixes-amendment-2.md)), changed wording and the meaning check only: the planner says the graph counts co-mentions, not citations, and promises no answer; the writer varies its sentence frames, says "earliest in this sample" and names no concept outside its pack; the meaning check reads only sentences that cite works and is told that an off-topic source does not support a sentence. The page shows what the ranking put first next to the analyst's picks (under **Show more**).
-- 12 stress questions (medicine, engineering, environment, computing, a bare topic, French, not science, two unrelated fields), shipped code (measured 2026-12-11, [results](eval/results/agents-stress-v2d-wording.json)): 9 answered, 1 declined ("What is the meaning of life?"), 2 stopped because the planner named a single literature ("What could make lithium-ion batteries safer?" and the bare topic "fish oil"), 53 of 54 sentences replayed (the struck one, for the French question on cement, cites a work the replay does not find as evidence of its path). These are the questions we debugged on, not held out.
-- A pair needs a bridge with at least 3 works on each side, or the run says the fields share too little; it declined none of these questions, so pairs that share only a word (blockchain and quantum gravity) still get leads.
-- Across 3 and 4 literatures ([protocol](docs/specs/2026-12-10-multi-literature-protocol.md), committed before the runs; [results](eval/results/multi-literature.json), `node scripts/multi-literature.ts`): ten questions run once each, 9 of 10 succeed under the rule fixed beforehand (at least 6), 99 of 101 sentences replayed, 39 of 40 concordance sentences. A concordance is ranked by the named query `concordance` (each literature must share the concept, not only the strongest two) and every concordance sentence is replayed by `concordance-replay`.
-- The critic's meaning check ([protocol](docs/specs/2026-12-10-meaning-check-protocol.md), [results](eval/results/meaning-check.json)): on the 12 stress questions (the morning run of 2026-12-10, when it still read every sentence), 28 of 54 sentences supported, 26 not addressed, 0 contradicted. Two independent passes agree on 0.796 of the verdicts, under the 0.80 we required before letting a verdict strike a sentence, so the verdicts are shown and strike nothing.
-- The four examples on the site were recorded once each with v2d and the meaning check (2026-12-10) and kept as they came; [`core/agents.test.ts`](core/agents.test.ts) replays all four in CI.
+**What we measured on the agents** (every protocol, run and amendment: [docs/agents.md](docs/agents.md)):
+- **Swanson's four cases**, as of each cutoff, 3 live runs each (12 runs), code as shipped (2026-12-11, [results](eval/results/agents-swanson-v2d-wording.json)): a published bridge is among the leads in 8 of 12 runs with the LLM analyst (bar fixed beforehand: 7) and in 6 of 12 with the plain top-ranked bridges; 71 of 72 sentences replayed. The OpenAlex data moved during 2026-12-10, so earlier figures do not compare run for run.
+- **12 stress questions** (medicine, engineering, environment, computing, a bare topic, French, not science, two unrelated fields; the questions we debugged on, not held out; [results](eval/results/agents-stress-v2d-wording.json)): 9 answered, 1 declined, 2 stopped because the planner named a single literature, 53 of 54 sentences replayed.
+- **Across 3 and 4 literatures** ([protocol](docs/specs/2026-12-10-multi-literature-protocol.md), committed before the runs; [results](eval/results/multi-literature.json)): 9 of 10 questions succeed (bar: 6), 99 of 101 sentences replayed, 39 of 40 concordance sentences.
+- **The critic's meaning check** ([protocol](docs/specs/2026-12-10-meaning-check-protocol.md), [results](eval/results/meaning-check.json)): two independent passes agree on 0.796 of the verdicts, under the 0.80 required before a verdict may strike, so verdicts are shown and strike nothing.
+- The four examples on the site were recorded once each and kept as they came; [`core/agents.test.ts`](core/agents.test.ts) replays all four in CI.
 
 ## How Relate is used
+
+**What TypeScript does and what Relate does.** TypeScript fetches the works from OpenAlex, extracts their concepts, counts co-occurrences and chooses what goes into the store: every edge the bridge ranking needs (lossless for it) and the evidence works behind the top bridges. Relate then does the reasoning the answer rests on: the agents rank bridges and concordances, read evidence and replay every sentence with named Cypher only, on the store in the tab (25 queries for the 1985 example, 47 for the three-literature one). The Swanson cases and the benchmark use the same queries on Relate in Node, the CLI and MCP.
 
 | Relate feature | Where | Checked by |
 |---|---|---|
@@ -176,7 +177,7 @@ All queries, their outputs and the measured times: [docs/relate.md](docs/relate.
 
 All figures: [`eval/results/scoreboard.json`](eval/results/scoreboard.json), [`data/swanson-v2-summary.json`](data/swanson-v2-summary.json), and [`eval/results/REPORT.md`](eval/results/REPORT.md) for every table, interval and failure. 95% bootstrap intervals, 1000 resamples, seed 20261208. Every protocol was committed before its results ([`docs/specs/`](docs/specs/)).
 
-**Temporal benchmark** (design of AGATHA and Science4Cast): the MeSH co-occurrence graph of 70,285 headache and pain papers frozen at the end of 2014; which never-linked pairs get co-mentioned in 2015 to 2019? 4,980 do, out of 11,492,207 candidates (0.04%). Logistic regression on path features, Platt calibration, every baseline on the same pairs. Reproduce: `npm run eval`, or keyless from the frozen test inputs: `npm run eval -- verify` (in CI).
+**Temporal benchmark** (design of AGATHA and Science4Cast): 70,285 headache and pain papers from 1995 to 2019, their MeSH co-occurrence graph frozen at the end of 2014; which never-linked pairs get co-mentioned in 2015 to 2019? 4,980 do, out of 11,492,207 candidates (0.04%). Logistic regression on path features, Platt calibration, every baseline on the same pairs. Reproduce: `npm run eval`, or keyless from the frozen test inputs: `npm run eval -- verify` (in CI).
 
 | Test, cutoff 2015 | ROC AUC | Hard set ROC AUC | Hit@10 (open discovery) |
 |---|---|---|---|

@@ -211,9 +211,6 @@ function unlinkedData(): Plugin {
       });
     },
     writeBundle() {
-      // The demo video, served by Pages so it plays in the browser (GitHub does not preview a 27 MB file).
-      const video = join(repo, "docs", "video", "unlinked.mp4");
-      if (existsSync(video)) { mkdirSync(join(outDir, "video"), { recursive: true }); cpSync(video, join(outDir, "video", "unlinked.mp4")); }
       for (const dir of caseDirs()) {
         mkdirSync(join(outDir, "snapshots", dir), { recursive: true });
         for (const f of SNAPSHOT_FILES) {

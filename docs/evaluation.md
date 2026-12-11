@@ -22,7 +22,7 @@ Failures, said plainly:
 
 All figures: [`eval/results/scoreboard.json`](../eval/results/scoreboard.json), [`data/swanson-v2-summary.json`](../data/swanson-v2-summary.json), and [`eval/results/REPORT.md`](../eval/results/REPORT.md) for every table, interval and failure. 95% bootstrap intervals, 1000 resamples, seed 20261208.
 
-**Temporal benchmark** (design of AGATHA and Science4Cast): the MeSH co-occurrence graph of 70,285 headache and pain papers frozen at the end of 2014; which never-linked pairs get co-mentioned in 2015 to 2019? 4,980 do, out of 11,492,207 candidates (0.04%). Logistic regression on path features, Platt calibration, every baseline on the same pairs. Reproduce: `npm run eval`, or keyless from the frozen test inputs: `npm run eval -- verify` (in CI).
+**Temporal benchmark** (design of AGATHA and Science4Cast): 70,285 headache and pain papers from 1995 to 2019, their MeSH co-occurrence graph frozen at the end of 2014; which never-linked pairs get co-mentioned in 2015 to 2019? 4,980 do, out of 11,492,207 candidates (0.04%). Logistic regression on path features, Platt calibration, every baseline on the same pairs. Reproduce: `npm run eval`, or keyless from the frozen test inputs: `npm run eval -- verify` (in CI).
 
 | Test, cutoff 2015 | ROC AUC | Hard set ROC AUC | Hit@10 (open discovery) |
 |---|---|---|---|
