@@ -779,7 +779,7 @@ async function seg6(t: number) {
     o2.restore();
   }
   // the frozen benchmark: the numbers themselves, then their place between chance and perfect
-  const bk = seg(t, 94.6, 95.1) * (1 - seg(t, 105.6, 106.0));
+  const bk = seg(t, 94.6, 95.1) * (1 - seg(t, 105.3, 105.8));
   if (bk > 0) {
     zoom(94.6);
     words(160, 200, "A whole field frozen in 2014: 70,285 papers", 44, INK, { alpha: bk, ls: -0.01 });
@@ -801,36 +801,7 @@ async function seg6(t: number) {
     }
     o2.restore();
   }
-  // the end: every work of the 1985 graph flies onto the mark's outline; the name lands on the last hit
-  if (t >= 105.8) {
-    if (!endDots) {
-      setCam(pose); endDots = [];
-      const r1 = { x: MK.x + 6 * MK.k, y: MK.y + 4 * MK.k, w: 14 * MK.k, h: 24 * MK.k, r: 7 * MK.k }, r2 = { x: MK.x + 14 * MK.k, y: MK.y + 11 * MK.k, w: 14 * MK.k, h: 9 * MK.k, r: 4.5 * MK.k };
-      const ws = [...model.works.values()]; let i0 = 0, i1 = 0; const n0 = ws.filter((w) => w.lits[0] === 1).length, n1 = ws.length - n0;
-      for (const w of ws) { const s = toScreen(v3(w.pos)); if (!s) continue; const lit = w.lits[0] === 1 ? 1 : 0;
-        const e = lit === 1 ? onRect(r1.x, r1.y, r1.w, r1.h, r1.r, (i0++) / n0) : onRect(r2.x, r2.y, r2.w, r2.h, r2.r, (i1++) / n1); endDots.push({ s, e, lit }); }
-      setCam(pose);
-    }
-    const k = seg(t, 106.0, 108.7);
-    for (const [i, d] of endDots.entries()) {
-      const kk = E.cInOut(cl((k * 1.15) - (i % 97) / 97 * 0.15));
-      const x = lerp(d.s[0], d.e[0], kk), y = lerp(d.s[1], d.e[1], kk);
-      o2.fillStyle = d.lit === 1 ? INK : (kk > 0.7 ? SIGNAL : INK); o2.globalAlpha = 1 - seg(t, HIT, HIT + 0.3);
-      o2.beginPath(); o2.arc(x, y, 2.2, 0, 7); o2.fill();
-    }
-    o2.globalAlpha = 1;
-    const a = seg(t, HIT - 0.25, HIT + 0.1, E.cOut);
-    mark(MK.x, MK.y, MK.k, a);
-    o2.save(); o2.globalAlpha = a; o2.textBaseline = "alphabetic";
-    words(600, 470, "Unlinked", 150, INK, { w: 600, ls: -0.027, alpha: a });
-    words(606, 566, "solanathouu.github.io/unlinked", 60, SIGNAL, { alpha: a });
-    words(606, 640, "No install. No key for the examples.", 36, INK, { alpha: seg(t, HIT + 0.3, HIT + 0.6) });
-    words(606, 696, "The same named Cypher queries in the browser, in a terminal (Node CLI) and over a read-only MCP server.", 28, INK2, { alpha: seg(t, HIT + 0.6, HIT + 0.9) });
-    words(606, 740, "For R&D scouting, grant writing and systematic reviews.", 28, INK2, { alpha: seg(t, HIT + 0.8, HIT + 1.1) });
-    words(160, 900, "Graph: Relate by Neo4j, in the browser tab. Works: OpenAlex.", 26, INK3, { w: 400, alpha: seg(t, HIT + 0.5, HIT + 0.8) });
-    words(160, 940, "Music: Eleven Music (ElevenLabs). Voice: ElevenLabs.", 26, INK3, { w: 400, alpha: seg(t, HIT + 0.5, HIT + 0.8) });
-    o2.restore();
-  }
+
 }
 
 
@@ -875,11 +846,14 @@ const buildGeo = new THREE.BufferGeometry();
   for (const w of buildWorks) { size.push(dotSize(w.id) * (evidence.has(w.id) ? 0.085 : 0.05)); col.push(...(w.lits.length > 1 ? inkOf(0) : inkOf(w.lits[0]))); }
   buildGeo.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(buildWorks.length * 3), 3));
   buildGeo.setAttribute("aSize", new THREE.Float32BufferAttribute(size, 1)); buildGeo.setAttribute("aCol", new THREE.Float32BufferAttribute(col, 3)); }
+const buildSize0 = Float32Array.from((buildGeo.getAttribute("aSize") as THREE.BufferAttribute).array as Float32Array);
+const sizeBuild = (m: number) => { const a = buildGeo.getAttribute("aSize") as THREE.BufferAttribute; for (let i = 0; i < buildSize0.length; i++) a.setX(i, buildSize0[i] * m); a.needsUpdate = true; };
 const buildPts = new THREE.Points(buildGeo, new THREE.ShaderMaterial({ uniforms: uDot, vertexShader: DOT_V, fragmentShader: DOT_F, transparent: true, depthWrite: false }));
 buildPts.visible = false; scene.add(buildPts);
 const statusAt = (t: number) => t < 19.7 ? ["Researcher", "Fetching 2 literatures from OpenAlex, a random sample of up to 1,000 works each"] : ["Researcher", "Building the graph with the pipeline's rules (terms, co-occurrences, bridges)"];
 async function segBuild(t: number) {
-  g85.visible = false; g3.visible = false; buildPts.visible = true;
+  g85.visible = false; g3.visible = false; buildPts.visible = true; sizeBuild(1);
+  { const c2 = buildGeo.getAttribute("aCol") as THREE.BufferAttribute; buildWorks.forEach((w, i) => { const c = w.lits.length > 1 ? inkOf(0) : inkOf(w.lits[0]); c2.setXYZ(i, c[0], c[1], c[2]); }); c2.needsUpdate = true; }
   const P: Pose = { pos: C0.clone().addScaledVector(side, 15.5).add(new THREE.Vector3(0, 4, 0)), look: C0.clone().add(new THREE.Vector3(0, 0.2, 0)), fov: 46, focus: 15.5, ap: 0.05 };
   const rel = P.pos.clone().sub(C0).applyAxisAngle(new THREE.Vector3(0, 1, 0), (t - 16.4) * 0.05);
   const pose = { ...P, pos: C0.clone().add(rel).lerp(C0, (t - 16.4) * 0.03) };
@@ -913,6 +887,62 @@ const rungAt = (r: number) => C0.clone().add(new THREE.Vector3(0, 5.6 - (r - 1) 
 for (let r = 1; r <= (landing.candidates as number); r++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), new THREE.MeshBasicMaterial({ color: 0x9a9da6, transparent: true })); m.position.copy(rungAt(r)); ladder.add(m); ladderNodes.push(m); }
 const ladderLinks = swanson.filter((b) => b.rank).map((b) => { const top = rungAt(b.rank!); return [rayMid, fishMid].map((end) => { const mid = top.clone().lerp(end, 0.5).add(new THREE.Vector3(0, 1.2, 0)); const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([top, mid, end]), 100, 0.03, 8, false), new THREE.MeshBasicMaterial({ color: SIGNAL_GL, transparent: true })); ladder.add(m); return m; }); });
 
+
+// ---- 1:45.8 to the end: every work of the 1985 graph flies, in 3D, onto the outline of the site's mark; the camera
+// swings round it and settles face on for the last hit, where the name lands
+const logoAngle0 = (105.8 - BREAK) * 0.035;
+function logoPose(t: number): Pose {
+  const e = E.cInOut(seg(t, 105.8, 109.1)), a = lerp(logoAngle0, -0.35, e) + 0.35 * E.cInOut(seg(t, 107.6, 109.2));
+  const c = E.cOut(seg(t, 105.8, 107.4)), d = lerp(40, 23, c) - 3 * E.cInOut(seg(t, 107.4, 109.1)), h = lerp(9, 2.5, c) * (1 - E.cInOut(seg(t, 107.4, 109.1)));
+  const rel = side.clone().multiplyScalar(d).add(new THREE.Vector3(0, h, 0)).applyAxisAngle(new THREE.Vector3(0, 1, 0), a);
+  return { pos: C0.clone().add(rel).addScaledVector(side, -0.15 * Math.max(0, t - 109.3)), look: C0.clone(), fov: 34, focus: d, ap: 0.03 };
+}
+// the mark's place in the final frame (favicon units -> the 2D layout MK -> world, on the face-on camera)
+const markWorld = (() => {
+  const P = logoPose(109.3); setCam(P);
+  const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), upv = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+  const D = P.pos.distanceTo(P.look), hh = D * Math.tan((P.fov * Math.PI) / 360), hw = hh * W / H;
+  return (px: number, py: number) => P.look.clone().addScaledVector(right, ((px / W) * 2 - 1) * hw).addScaledVector(upv, (1 - (py / H) * 2) * hh);
+})();
+const pxWorld = markWorld(1, 0).distanceTo(markWorld(0, 0));
+const R1 = { x: MK.x + 6 * MK.k, y: MK.y + 4 * MK.k, w: 14 * MK.k, h: 24 * MK.k, r: 7 * MK.k }, R2 = { x: MK.x + 14 * MK.k, y: MK.y + 11 * MK.k, w: 14 * MK.k, h: 9 * MK.k, r: 4.5 * MK.k };
+const ringTube = (R: typeof R1, color: THREE.Color | number) => {
+  const pts = Array.from({ length: 240 }, (_, i) => { const [x, y] = onRect(R.x, R.y, R.w, R.h, R.r, i / 240); return markWorld(x, y); });
+  return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 480, 3.5 * MK.k * pxWorld / 2, 12, true), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0 }));
+};
+const logoInk = ringTube(R1, 0x22252e), logoBlue = ringTube(R2, SIGNAL_GL);
+logoInk.visible = logoBlue.visible = false; scene.add(logoInk, logoBlue);
+const logoTarget = (() => { let i0 = 0, i1 = 0; const n1 = buildWorks.filter((w) => w.lits[0] === 1).length, n0 = buildWorks.length - n1;
+  return buildWorks.map((w) => { const lit = w.lits[0] === 1 ? 1 : 0; const [x, y] = lit ? onRect(R1.x, R1.y, R1.w, R1.h, R1.r, (i1++) / n1) : onRect(R2.x, R2.y, R2.w, R2.h, R2.r, (i0++) / n0); return { end: markWorld(x, y), lit }; }); })();
+async function segLogo(t: number) {
+  g85.visible = false; g3.visible = false;
+  setCam(logoPose(t)); sizeBuild(1.4 + 1.4 * seg(t, 105.8, 106.6));
+  const arr = buildGeo.getAttribute("position") as THREE.BufferAttribute, col = buildGeo.getAttribute("aCol") as THREE.BufferAttribute;
+  buildWorks.forEach((w, i) => {
+    const k = E.cInOut(cl((t - 105.9) / 2.7 - (hash(w.id) % 100) / 100 * 0.22)), T = logoTarget[i];
+    const q = v3(w.pos).lerp(T.end, k).add(new THREE.Vector3(0, Math.sin(Math.PI * k) * 2.2, 0));
+    arr.setXYZ(i, q.x, q.y, q.z);
+    const c = inkOf(w.lits[0]), b = T.lit ? inkOf(0) : [0.13, 0.25, 1.0], m = T.lit ? E.cOut(cl(k / 0.5)) : E.cInOut(cl((k - 0.5) / 0.5));
+    col.setXYZ(i, lerp(c[0], b[0], m), lerp(c[1], b[1], m), lerp(c[2], b[2], m));
+  });
+  arr.needsUpdate = true; col.needsUpdate = true;
+  buildPts.visible = t < HIT + 0.35;
+  const ta = seg(t, HIT - 0.3, HIT + 0.05, E.cOut);
+  logoInk.visible = logoBlue.visible = ta > 0; (logoInk.material as any).opacity = ta; (logoBlue.material as any).opacity = ta;
+  renderer.render(scene, camera); buildPts.visible = false; logoInk.visible = logoBlue.visible = false;
+  o2.globalAlpha = 1; o2.fillStyle = "#f7f8fa"; o2.fillRect(0, 0, W, H); o2.drawImage(glc, 0, 0, W, H);
+  const a = seg(t, HIT - 0.25, HIT + 0.1, E.cOut);
+    o2.save(); o2.globalAlpha = a; o2.textBaseline = "alphabetic";
+    words(600, 470, "Unlinked", 150, INK, { w: 600, ls: -0.027, alpha: a });
+    words(606, 566, "solanathouu.github.io/unlinked", 60, SIGNAL, { alpha: a });
+    words(606, 640, "No install. No key for the examples.", 36, INK, { alpha: seg(t, HIT + 0.3, HIT + 0.6) });
+    words(606, 696, "Same named Cypher queries: in the browser, in a terminal (Node CLI), over a read-only MCP server.", 26, INK2, { alpha: seg(t, HIT + 0.6, HIT + 0.9) });
+    words(606, 738, "For R&D scouting, grant writing and systematic reviews.", 26, INK2, { alpha: seg(t, HIT + 0.8, HIT + 1.1) });
+    words(160, 900, "Graph: Relate by Neo4j, in the browser tab. Works: OpenAlex.", 26, INK3, { w: 400, alpha: seg(t, HIT + 0.5, HIT + 0.8) });
+    words(160, 940, "Music: Eleven Music (ElevenLabs). Voice: ElevenLabs.", 26, INK3, { w: 400, alpha: seg(t, HIT + 0.5, HIT + 0.8) });
+    o2.restore();
+}
+
 async function render(t: number) {
   clear(); gapLine.visible = true;
   tube1.visible = true; (tube1.material as any).color.copy(SIGNAL_GL); g85.visible = true; g3.visible = false;
@@ -926,7 +956,8 @@ async function render(t: number) {
   else if (t < 56.4) await seg4(t);
   else if (t < 66.4) await segVerdict(t);
   else if (t < BREAK) await screen(t);
-  else await seg6(t);
+  else if (t < 105.8) await seg6(t);
+  else await segLogo(t);
   captionAt(t);
 }
 (window as any).render = render;
