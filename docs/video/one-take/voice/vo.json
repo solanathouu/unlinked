@@ -18,70 +18,74 @@
  },
  {
   "id": "l02",
-  "file": "voice/takes/l02-a.mp3",
-  "dur": 5.6,
-  "speech": 5.307,
+  "file": "voice/takes/l02-c.wav",
+  "dur": 6.757,
+  "speech": 6.328,
   "pauses": [
    [
-    2.083,
-    2.534
+    2.341,
+    2.632
+   ],
+   [
+    4.163,
+    4.307
    ]
   ],
-  "show": "Unlinked does that reading for you. Ask a question, and five agents take it."
+  "show": "No single paper held that link. Ask Unlinked a question, and five agents hunt for it."
  },
  {
   "id": "l03",
-  "file": "voice/takes/l03-a.mp3",
-  "dur": 12.8,
-  "speech": 12.373,
+  "file": "voice/takes/l03-c.wav",
+  "dur": 13.269,
+  "speech": 12.848,
   "pauses": [
    [
-    2.188,
-    2.293
+    3.75,
+    3.957
    ],
    [
-    4.063,
-    4.274
+    6.437,
+    6.631
    ],
    [
-    6.409,
-    6.523
+    8.327,
+    8.563
    ],
    [
-    8.508,
-    8.979
+    9.366,
+    9.649
    ],
    [
-    10.861,
-    11.083
-   ],
-   [
-    11.512,
-    11.668
+    11.471,
+    11.65
    ]
   ],
-  "show": "They fetch the literature from OpenAlex and build a graph in Relate, Neo4j's graph database, running right here in the browser tab. Then they query it in Cypher, write, and check."
+  "show": "They fetch the papers from OpenAlex and build a graph in Relate, Neo4j's embedded graph database, right here in your browser tab: no server. Then they query it in Cypher, write, and check."
  },
  {
   "id": "l04",
-  "file": "voice/takes/l04-a.mp3",
-  "dur": 7.84,
-  "speech": 7.236,
+  "file": "voice/takes/l04-c.wav",
+  "dur": 8.727,
+  "speech": 8.212,
   "pauses": [
    [
-    1.045,
-    1.474
+    2.524,
+    2.729
    ],
    [
-    3.478,
-    3.958
+    4.411,
+    4.561
    ],
    [
-    6.225,
-    6.342
+    6.099,
+    6.374
+   ],
+   [
+    7.268,
+    7.4
    ]
   ],
-  "show": "Blood viscosity: one of the bridges Swanson published. Unlinked offers it as a hypothesis, not a fact."
+  "show": "From papers up to 1985 only, it finds blood viscosity, a bridge Swanson published. A hypothesis, not a fact."
  },
  {
   "id": "l05",
@@ -168,40 +172,41 @@
  },
  {
   "id": "l08",
-  "file": "voice/takes/l08-a.mp3",
-  "dur": 9.68,
-  "speech": 9.254,
+  "file": "voice/takes/l08-c.wav",
+  "dur": 9.899,
+  "speech": 9.412,
   "pauses": [
    [
-    2.469,
-    2.793
+    1.724,
+    2.175
    ],
    [
-    3.23,
-    3.456
+    4.502,
+    4.922
    ],
    [
-    4.298,
-    4.846
+    6.146,
+    6.312
    ],
    [
-    5.967,
-    6.115
-   ],
-   [
-    7.575,
-    7.942
+    7.71,
+    8.09
    ]
   ],
-  "show": "The examples replay recorded runs, free, with no key. For your own question, add your Anthropic key. It stays in your browser."
+  "show": "No key for the examples: every query runs again in your tab. For any other question, add your Anthropic key. It stays in your browser."
  },
  {
   "id": "l09",
-  "file": "voice/takes/l09-a.mp3",
-  "dur": 1.68,
-  "speech": 1.327,
-  "pauses": [],
-  "show": "This one is live."
+  "file": "voice/takes/l09-c.wav",
+  "dur": 3.029,
+  "speech": 2.607,
+  "pauses": [
+   [
+    1.167,
+    1.267
+   ]
+  ],
+  "show": "This one is live, and far from medicine."
  },
  {
   "id": "l11",
@@ -222,36 +227,32 @@
  },
  {
   "id": "l12",
-  "file": "voice/takes/l12-a.mp3",
-  "dur": 11.04,
-  "speech": 10.453,
+  "file": "voice/takes/l12-c.wav",
+  "dur": 11.46,
+  "speech": 11.149,
   "pauses": [
    [
-    2.823,
-    3.013
+    2.471,
+    2.653
    ],
    [
-    4.438,
-    4.614
+    3.923,
+    4.06
    ],
    [
-    4.639,
-    4.86
+    5.395,
+    5.794
    ],
    [
-    6.171,
-    6.276
+    8.896,
+    9.301
    ],
    [
-    8.08,
-    8.624
-   ],
-   [
-    9.527,
-    9.656
+    10.21,
+    10.347
    ]
   ],
-  "show": "On a whole field frozen in 2014, it beats popularity, 0.946 against 0.886. Where it loses, it says so."
+  "show": "On a field frozen in 2014, it predicts new links better than popularity: 0.946 against 0.886. Where it loses, it says so."
  },
  {
   "id": "l13",

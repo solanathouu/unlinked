@@ -343,16 +343,16 @@ function addLine(t0: number, speech: number, text: string) {
   for (const c of chunks) { const a = t0 + speech * acc / total; acc += c.length; CAPS.push({ a, b: t0 + speech * acc / total + 0.15, s: c }); }
 }
 addLine(0.25, 9.196, "In 1986, Don Swanson read two medical literatures that never cited each other, and proposed that fish oil might help Raynaud's syndrome.");
-addLine(9.5, 5.307, "Unlinked does that reading for you. Ask a question, and five agents take it.");
-addLine(15.7, 12.37, "They fetch the literature from OpenAlex and build a graph in Relate, Neo4j's graph database, running right here in the browser tab. Then they query it in Cypher, write, and check.");
-addLine(29.2, 7.24, "Blood viscosity: one of the bridges Swanson published. Unlinked offers it as a hypothesis, not a fact.");
-addLine(37.2, 10.08, "Nothing is hidden: every query, the rows it returned, its timing. 25 Cypher queries for this answer, about a third of a cent.");
+addLine(9.45, 6.328, "No single paper held that link. Ask Unlinked a question, and five agents hunt for it.");
+addLine(15.95, 12.848, "They fetch the papers from OpenAlex and build a graph in Relate, Neo4j's embedded graph database, right here in your browser tab: no server. Then they query it in Cypher, write, and check.");
+addLine(29.0, 8.212, "From papers up to 1985 only, it finds blood viscosity, a bridge Swanson published. A hypothesis, not a fact.");
+addLine(37.3, 10.08, "Nothing is hidden: every query, the rows it returned, its timing. 25 Cypher queries for this answer, about a third of a cent.");
 addLine(47.9, 3.507, "Ask about three fields, and it looks for what all of them share.");
 addLine(53.6, 12.819, "Then the critic replays every sentence in the graph, and reads it against its own sources. Here: supported. Here: not addressed. A sentence that fails the graph is struck.");
-addLine(67.4, 9.254, "The examples replay recorded runs, free, with no key. For your own question, add your Anthropic key. It stays in your browser.");
-addLine(77.75, 1.327, "This one is live.");
+addLine(67.4, 9.412, "No key for the examples: every query runs again in your tab. For any other question, add your Anthropic key. It stays in your browser.");
+addLine(77.75, 2.607, "This one is live, and far from medicine.");
 addLine(84.19, 9.633, "A good answer is not a proof. Frozen at the end of 1985, Unlinked ranks two of Swanson's three bridges 2nd and 10th.");
-addLine(94.52, 10.453, "On a whole field frozen in 2014, it beats popularity, 0.946 against 0.886. Where it loses, it says so.");
+addLine(94.52, 11.149, "On a field frozen in 2014, it predicts new links better than popularity: 0.946 against 0.886. Where it loses, it says so.");
 function captionAt(t: number) { const c = CAPS.find((x) => t >= x.a && t < x.b); if (c) caption(c.s); }
 
 function poseAt(t: number): Pose {
@@ -429,6 +429,7 @@ async function seg2(t: number) {
   renderer.render(scene, camera);
   o2.globalAlpha = 1; o2.fillStyle = "#f7f8fa"; o2.fillRect(0, 0, W, H); o2.drawImage(glc, 0, 0, W, H);
 
+  if (t > 21.5 && t < 23.6) { const a = seg(t, 21.6, 22.0) * (1 - seg(t, 23.1, 23.5)); words(W / 2, 140, "Relate by Neo4j, compiled to WebAssembly, in this tab", 40, INK, { align: "center", alpha: a, ls: -0.01 }); }
   // ---- overlay: query names as the analyst runs them (the trace's 10 queries), then the titles of the works
   const qk = seg(t, 23.9, 26.4, (x) => x);
   if (t > 23.8 && t < 28.2) {
@@ -584,7 +585,9 @@ async function seg1(t: number) {
   const P_fly = (x: number): Pose => ({ pos: flyPos(x), look: flyPos(x).addScaledVector(across, 5).addScaledVector(side, -0.6).add(new THREE.Vector3(0, -0.15, 0)), fov: 52, focus: 2.4, ap: 0.035 });
   let pose = t < 4.6 ? P_fly(t) : t < 9.4 ? mix(P_fly(4.6 + (t - 4.6) * 0.3), P_gap, seg(t, 4.6, 9.4)) : mix(P_gap, P_q, seg(t, 9.4, 11.0));
   pose = { ...pose, pos: pose.pos.clone().add(new THREE.Vector3(0, Math.sin(t * 0.5) * 0.06, 0)) };
-  setCam(pose); renderer.render(scene, camera);
+  setCam(pose);
+  if (t > 9.9) { const f = await v3Frame(t); cardInFront(card3d("home", f), lerp(dFill() * 7, dFill(), E.cInOut(seg(t, 9.9, 11.0))), seg(t, 9.9, 10.2)); }
+  renderer.render(scene, camera);
   o2.globalAlpha = 1; o2.fillStyle = "#f7f8fa"; o2.fillRect(0, 0, W, H); o2.drawImage(glc, 0, 0, W, H);
   // every dot is a paper: the works the camera passes show their year and title
   if (t < 5.4) {
@@ -611,7 +614,7 @@ async function seg1(t: number) {
   const a86 = seg(t, 1.4, 2.0) * (1 - seg(t, 8.2, 8.8));
   if (a86 > 0) { o2.save(); o2.globalAlpha = a86 * 0.92; o2.fillStyle = "#f7f8fa"; o2.fillRect(0, 812, W, 268); o2.globalAlpha = a86; nameTag(120, 870, "1986   Don Swanson", null, { size: 28, color: INK3 }); nameTag(120, 926, paper86.title, null, { size: 46, color: INK }); o2.restore(); }
   const r = toScreen(v3(model.layout.anchor(1))), f = toScreen(v3(model.layout.anchor(0)));
-  const al = seg(t, 5.4, 6.2);
+  const al = seg(t, 5.4, 6.2) * (1 - seg(t, 9.9, 10.4));
   o2.save(); o2.globalAlpha = al;
   if (r) nameTag(r[0], r[1], "Raynaud's syndrome", "1,000 works fetched, up to 1985", { size: 36, align: "center" });
   if (f) nameTag(f[0], f[1], "Fish oil", "178 works fetched, up to 1985", { size: 36, align: "center" });
@@ -623,7 +626,7 @@ async function seg1(t: number) {
     o2.globalAlpha = al * k; nameTag(mx, my - 40, "0", null, { size: 170, color: INK, align: "center" });
     nameTag(mx, my + 30, "works in this sample name both, up to 1985", null, { size: 36, color: INK2, align: "center" }); }
   o2.restore();
-  if (t > 10.6) await screen(t, seg(t, 10.6, 11.0));
+
 }
 
 // ---- 0:40 to 0:47.6: the analyst's first query, its rows, its time; then the run's two totals
@@ -679,6 +682,13 @@ async function seg4(t: number) {
   setCam({ ...P3a, pos: c3mid.clone().add(rel).addScaledVector(rel.clone().normalize(), -6 * push), look });
   spokes.forEach((m, i) => { m.visible = t > 49.6 + i * 0.3; m.geometry.setDrawRange(0, Math.floor((m.geometry.index!.count) * seg(t, 49.6 + i * 0.3, 50.4 + i * 0.3, E.cOut) / 3) * 3); });
   k1node.visible = t > 50.8; k1node.scale.setScalar(0.4 + 0.6 * E.qOut(cl((t - 50.8) / 0.35)));
+  if (t > 55.4) {
+    shots["answer-3lit"] ??= await img("/docs/video/motion-v4/ui/answer-3lit.png");
+    const k = E.cInOut(seg(t, 55.4, 56.4)), g = card3d("three", shots["answer-3lit"]);
+    const fwd = new THREE.Vector3(); camera.getWorldDirection(fwd); const near = camera.position.clone().addScaledVector(fwd, dFill());
+    g.position.copy(K1b.clone().lerp(near, k)); g.quaternion.copy(camera.quaternion); g.scale.setScalar(lerp(0.15, 1, k));
+    g.traverse((m: any) => { if (m.material) m.material.opacity = seg(t, 55.4, 55.6); }); if (!g.parent) scene.add(g); objs.push(g);
+  }
   renderer.render(scene, camera);
   o2.globalAlpha = 1; o2.fillStyle = "#f7f8fa"; o2.fillRect(0, 0, W, H); o2.drawImage(glc, 0, 0, W, H);
   const la = seg(t, 48.4, 49.0) * (1 - seg(t, 52.6, 53.0));
@@ -688,26 +698,27 @@ async function seg4(t: number) {
   o2.restore();
   // the word, typed on its beat, standing on the star
   const b = toScreen(K1b);
-  if (t > 53.0 && b) words(W / 2, 330, typed("Prostaglandins", t, 53.0, 22), 190, SIGNAL, { align: "center", ls: -0.05 });
-  if (t > 53.4 && b) words(W / 2, 400, "All three literatures meet Prostaglandins, up to 1985.", 30, INK2, { align: "center", alpha: seg(t, 53.4, 53.9) });
+  const wOut = 1 - seg(t, 55.3, 55.6);
+  if (t > 53.0 && b) words(W / 2, 330, typed("Prostaglandins", t, 53.0, 22), 190, SIGNAL, { align: "center", ls: -0.05, alpha: wOut });
+  if (t > 53.4 && b) words(W / 2, 400, "All three literatures meet Prostaglandins, up to 1985.", 30, INK2, { align: "center", alpha: seg(t, 53.4, 53.9) * wOut });
   // "replays every sentence in the graph": a real sentence of this answer, each concept it names joined to its cluster
-  if (t > 54.4 && b) {
+  if (t > 54.2 && t < 55.9 && b) {
     const sent = ["The earliest co-mentions date from 1974 for Migraine Disorders and from 1981 for both", "Fish Oils and Raynaud Disease, and a study titled Prostaglandin E 2 Levels in the Saliva", "of Common Migrainous Women links prostaglandins to migraine in 1983."];
-    const a = seg(t, 54.4, 54.8);
+    const a = seg(t, 54.2, 54.5) * (1 - seg(t, 55.5, 55.9));
     o2.save(); o2.globalAlpha = a * 0.9; o2.fillStyle = "#f7f8fa"; o2.beginPath(); o2.roundRect(W / 2 - 700, 756, 1400, 200, 18); o2.fill(); o2.restore();
     sent.forEach((L, i) => words(W / 2, 800 + i * 42, L, 30, INK, { align: "center", alpha: a }));
-    words(W / 2, 800 + 3 * 42 + 6, "Replayed in the graph.    Sources support it.", 24, INK2, { align: "center", alpha: seg(t, 55.7, 56.0) });
+    words(W / 2, 800 + 3 * 42 + 6, "Replayed in the graph.    Sources support it.", 24, INK2, { align: "center", alpha: a * seg(t, 55.0, 55.3) });
     o2.save(); o2.font = FONT(30, 500);
     const hits: [string, number, number][] = [["Migraine Disorders", 0, 2], ["Fish Oils", 1, 0], ["Raynaud Disease", 1, 1]];
     hits.forEach(([w, line, lit], i) => {
       const L = sent[line], wFull = o2.measureText(L).width, x0 = W / 2 - wFull / 2 + o2.measureText(L.slice(0, L.indexOf(w))).width, ww = o2.measureText(w).width, y = 800 + line * 42;
-      const s = toScreen(v3(model3.layout.clusterMid(lit))); const k = seg(t, 55.0 + i * 0.25, 55.5 + i * 0.25);
+      const s = toScreen(v3(model3.layout.clusterMid(lit))); const k = seg(t, 54.6 + i * 0.2, 55.0 + i * 0.2) * (1 - seg(t, 55.5, 55.9));
       o2.globalAlpha = k; o2.strokeStyle = SIGNAL; o2.lineWidth = 2.5; o2.beginPath(); o2.moveTo(x0, y + 8); o2.lineTo(x0 + ww, y + 8); o2.stroke();
       if (s) { o2.lineWidth = 1.5; o2.setLineDash([2, 6]); o2.beginPath(); o2.moveTo(x0 + ww / 2, y - 30); o2.lineTo(lerp(x0 + ww / 2, s[0], k), lerp(y - 30, s[1], k)); o2.stroke(); o2.setLineDash([]); }
     });
     o2.restore();
   }
-  if (t > 56.0) await shot("answer-3lit", 960, 540, 1920, seg(t, 56.0, 56.4));
+
 }
 
 // ---- 1:23.9 to 1:52.2: not a proof yet; the ranking of 1985; the frozen benchmark; the graph becomes the mark
@@ -736,44 +747,44 @@ async function seg6(t: number) {
   scene.traverse((o: any) => { if (o.isMesh && o.geometry?.type === "SphereGeometry") o.visible = !o.userData.faintOf; });
   // "not a proof": the blue of the answer goes grey while the camera backs away
   const grey = seg(t, BREAK + 0.3, BREAK + 2.2);
-  (tube1.material as any).color.copy(SIGNAL_GL).lerp(new THREE.Color(0xb9bcc4), grey * (1 - seg(t, 104.8, 106)));
+  (tube1.material as any).color.copy(SIGNAL_GL).lerp(new THREE.Color(0xb9bcc4), grey * (1 - seg(t, 105.8, 106.6)));
   const far = { ...P_far, pos: C0.clone().add(P_far.pos.clone().sub(C0).applyAxisAngle(new THREE.Vector3(0, 1, 0), (t - BREAK) * 0.035)) };
   const pose = mix(P_word, far, seg(t, BREAK, BREAK + 6));
-  setCam(pose); renderer.render(scene, camera);
+  setCam(pose);
+  if (t < BREAK + 2.2) { const f = await v3Frame(BREAK - 0.05); cardInFront(card3d("live", f), lerp(dFill(), dFill() * 9, E.cInOut(seg(t, BREAK, BREAK + 2.2))), 1 - seg(t, BREAK + 1.6, BREAK + 2.2), new THREE.Vector3(0, 2.5 * seg(t, BREAK, BREAK + 2.2), 0)); }
+  tube1.visible = !(t > 87.2 && t < 105.8);
+  ladder.visible = t > 86.6 && t < 94.5;
+  if (ladder.visible) {
+    const lit = new Map<number, number>(); swanson.forEach((b, i) => { if (b.rank) lit.set(b.rank, [90.3, 91.4][i] ?? 92); });
+    ladderNodes.forEach((m, i) => { const r = i + 1, k = E.qOut(seg(t, 86.9 + r * 0.04, 87.2 + r * 0.04)), L = lit.get(r), on = L ? seg(t, L, L + 0.35, E.cOut) : 0;
+      m.scale.setScalar(k * (1 + 1.4 * on)); (m.material as any).color.copy(new THREE.Color(0x9a9da6)).lerp(SIGNAL_GL, on); (m.material as any).opacity = 1 - seg(t, 94.0, 94.5); });
+    swanson.filter((b) => b.rank).forEach((b, i) => ladderLinks[i].forEach((m) => { const L = lit.get(b.rank!)!; m.geometry.setDrawRange(0, Math.floor(m.geometry.index!.count * seg(t, L + 0.1, L + 1.0, E.cOut) / 3) * 3); (m.material as any).opacity = 1 - seg(t, 94.0, 94.5); }));
+  }
+  renderer.render(scene, camera); ladder.visible = false;
   o2.globalAlpha = 1; o2.fillStyle = "#f7f8fa"; o2.fillRect(0, 0, W, H);
-  const gA = 1 - 0.82 * seg(t, 86.4, 87.2) * (1 - seg(t, 104.6, 105.4));
-  if (t < 105.4) { o2.globalAlpha = gA; o2.drawImage(glc, 0, 0, W, H); o2.globalAlpha = 1; }
+  const gA = 1 - 0.82 * seg(t, 94.0, 94.6) * (1 - seg(t, 105.6, 106.2));
+  if (t < 106.2) { o2.globalAlpha = gA; o2.drawImage(glc, 0, 0, W, H); o2.globalAlpha = 1; }
   const zoom = (t0: number) => { const z = 1 + 0.01 * Math.max(0, t - t0); o2.save(); o2.translate(W / 2, H / 2); o2.scale(z, z); o2.translate(-W / 2, -H / 2); };
   // the 32 candidate bridges of 1985 in rank order; Swanson's light up at their ranks (landing.json)
   const rk = seg(t, 86.6, 87.0) * (1 - seg(t, 94.0, 94.5));
   if (rk > 0) {
     zoom(86.6);
     words(160, 200, `Frozen at the end of ${landing.cutoff}: the ${landing.candidates} candidate bridges, ranked`, 36, INK2, { alpha: rk });
-    const n = landing.candidates as number, x0 = 160, x1 = 1760, y = 560, step = (x1 - x0) / (n - 1);
-    const lit = new Map<number, { name: string; at: number }>(); swanson.forEach((b, i) => { if (b.rank) lit.set(b.rank, { name: b.term ?? b.concept, at: [90.3, 91.4][i] ?? 92 }); });
-    for (let r = 1; r <= n; r++) {
-      const x = x0 + (r - 1) * step, ap = seg(t, 86.9 + r * 0.04, 87.2 + r * 0.04, E.cOut) * rk, L = lit.get(r);
-      const k = L ? seg(t, L.at, L.at + 0.35, E.cOut) : 0;
-      o2.save(); o2.globalAlpha = ap; o2.fillStyle = k > 0 ? SIGNAL : "rgba(34,37,46,0.35)"; o2.beginPath(); o2.arc(x, y, 8 + 12 * k, 0, 7); o2.fill(); o2.restore();
-      if (r === 1 || r === 10 || r === 20 || r === n) words(x, y + 52, `${r}`, 24, INK3, { alpha: ap, align: "center" });
-      if (L && k > 0) {
-        const up = r === 2, ly = up ? 430 : 760;
-        o2.save(); o2.globalAlpha = k * rk; o2.strokeStyle = SIGNAL; o2.lineWidth = 2; o2.beginPath(); o2.moveTo(x, up ? y - 26 : y + 26); o2.lineTo(x, up ? ly + 20 : ly - 110); o2.stroke(); o2.restore();
-        words(x - 6, ly, `#${r}`, 120, SIGNAL, { alpha: k * rk, ls: -0.04 });
-        words(x + (r < 10 ? 175 : 265), ly, L.name, 56, INK, { alpha: k * rk, ls: -0.02 });
-      }
-    }
+    const n = landing.candidates as number;
+    for (const r of [1, 10, 20, n]) { const p = toScreen(rungAt(r)); if (p) words(p[0] - 30, p[1] + 8, `${r}`, 24, INK3, { alpha: rk * seg(t, 87.0, 87.6), align: "right" }); }
+    swanson.forEach((b, i) => { if (!b.rank) return; const at = [90.3, 91.4][i] ?? 92, k = seg(t, at, at + 0.35, E.cOut) * rk, p = toScreen(rungAt(b.rank)); if (!p || k <= 0) return;
+      words(p[0] + 40, p[1] + 30, `#${b.rank}`, 96, SIGNAL, { alpha: k, ls: -0.04 }); words(p[0] + 40 + (b.rank < 10 ? 140 : 205), p[1] + 30, b.term ?? b.concept, 48, INK, { alpha: k, ls: -0.02 }); });
     const third = swanson.find((b) => !b.rank);
     if (third) words(160, 930, `Not in the top 10: ${third.concept}. Swanson's three bridges, published in 1986.`, 30, INK2, { alpha: rk * seg(t, 92.5, 92.9) });
     o2.restore();
   }
   // the frozen benchmark: the numbers themselves, then their place between chance and perfect
-  const bk = seg(t, 94.6, 95.1) * (1 - seg(t, 104.6, 105.0));
+  const bk = seg(t, 94.6, 95.1) * (1 - seg(t, 105.6, 106.0));
   if (bk > 0) {
     zoom(94.6);
     words(160, 200, "A whole field frozen in 2014: 70,285 papers", 44, INK, { alpha: bk, ls: -0.01 });
     words(160, 250, "ROC AUC on the links that appeared from 2015 to 2019", 30, INK2, { alpha: bk * seg(t, 95.6, 96.0) });
-    const swap = seg(t, 102.9, 103.4);
+    const swap = seg(t, 103.9, 104.3);
     const ax = (v: number) => 160 + (v - 0.5) / 0.5 * 1600;
     const ay = 800, axA = bk * seg(t, 96.4, 97.4, E.cOut);
     o2.save(); o2.globalAlpha = axA; o2.strokeStyle = "rgba(34,37,46,0.3)"; o2.lineWidth = 2; o2.beginPath(); o2.moveTo(ax(0.5), ay); o2.lineTo(lerp(ax(0.5), ax(1), axA), ay); o2.stroke(); o2.restore();
@@ -781,9 +792,9 @@ async function seg6(t: number) {
     for (const [phase, alpha] of [[0, 1 - swap], [1, swap]] as const) {
       if (alpha <= 0) continue;
       const [u, o, oName, sub] = phase === 0 ? [SB.main, SB.pa, "Popularity (preferential attachment)", "Main benchmark"] : [SB.hard, SB.cos, "Vector similarity wins here", "Popularity-matched hard set"];
-      const ku = phase === 0 ? seg(t, 99.3, 99.8, E.cOut) : seg(t, 103.2, 103.6, E.cOut), ko = phase === 0 ? seg(t, 100.7, 101.2, E.cOut) : seg(t, 103.5, 103.9, E.cOut);
+      const ku = phase === 0 ? seg(t, 100.3, 100.8, E.cOut) : seg(t, 104.2, 104.6, E.cOut), ko = phase === 0 ? seg(t, 101.9, 102.4, E.cOut) : seg(t, 104.5, 104.9, E.cOut);
       const A = bk * alpha;
-      words(160, 360, sub, 30, INK2, { alpha: A * seg(t, phase ? 103.0 : 97.6, phase ? 103.3 : 98.0) });
+      words(160, 360, sub, 30, INK2, { alpha: A * seg(t, phase ? 104.0 : 97.6, phase ? 104.3 : 98.0) });
       words(160, 600 - 30 * (1 - ku), u.toFixed(3), 230, SIGNAL, { alpha: A * ku, ls: -0.04 }); words(170, 660, "Unlinked", 36, INK, { alpha: A * ku });
       words(1000, 600 - 30 * (1 - ko), o.toFixed(3), 230, phase ? INK : INK2, { alpha: A * ko, ls: -0.04 }); words(1010, 660, oName, 36, INK, { alpha: A * ko });
       for (const [v, k, c] of [[u, ku, SIGNAL], [o, ko, INK]] as const) { if (k <= 0) continue; o2.save(); o2.globalAlpha = A * k; o2.fillStyle = c; o2.beginPath(); o2.arc(lerp(ax(0.5), ax(v), k), ay, 13, 0, 7); o2.fill(); o2.restore(); }
@@ -791,7 +802,7 @@ async function seg6(t: number) {
     o2.restore();
   }
   // the end: every work of the 1985 graph flies onto the mark's outline; the name lands on the last hit
-  if (t >= 104.6) {
+  if (t >= 105.8) {
     if (!endDots) {
       setCam(pose); endDots = [];
       const r1 = { x: MK.x + 6 * MK.k, y: MK.y + 4 * MK.k, w: 14 * MK.k, h: 24 * MK.k, r: 7 * MK.k }, r2 = { x: MK.x + 14 * MK.k, y: MK.y + 11 * MK.k, w: 14 * MK.k, h: 9 * MK.k, r: 4.5 * MK.k };
@@ -800,7 +811,7 @@ async function seg6(t: number) {
         const e = lit === 1 ? onRect(r1.x, r1.y, r1.w, r1.h, r1.r, (i0++) / n0) : onRect(r2.x, r2.y, r2.w, r2.h, r2.r, (i1++) / n1); endDots.push({ s, e, lit }); }
       setCam(pose);
     }
-    const k = seg(t, 105.0, 108.5);
+    const k = seg(t, 106.0, 108.7);
     for (const [i, d] of endDots.entries()) {
       const kk = E.cInOut(cl((k * 1.15) - (i % 97) / 97 * 0.15));
       const x = lerp(d.s[0], d.e[0], kk), y = lerp(d.s[1], d.e[1], kk);
@@ -812,19 +823,102 @@ async function seg6(t: number) {
     mark(MK.x, MK.y, MK.k, a);
     o2.save(); o2.globalAlpha = a; o2.textBaseline = "alphabetic";
     words(600, 470, "Unlinked", 150, INK, { w: 600, ls: -0.027, alpha: a });
-    words(606, 560, "solanathouu.github.io/unlinked", 48, SIGNAL, { alpha: a });
-    words(606, 640, "No install. No key for the examples.", 34, INK2, { alpha: seg(t, HIT + 0.3, HIT + 0.6) });
+    words(606, 566, "solanathouu.github.io/unlinked", 60, SIGNAL, { alpha: a });
+    words(606, 640, "No install. No key for the examples.", 36, INK, { alpha: seg(t, HIT + 0.3, HIT + 0.6) });
+    words(606, 696, "The same named Cypher queries in the browser, in a terminal (Node CLI) and over a read-only MCP server.", 28, INK2, { alpha: seg(t, HIT + 0.6, HIT + 0.9) });
+    words(606, 740, "For R&D scouting, grant writing and systematic reviews.", 28, INK2, { alpha: seg(t, HIT + 0.8, HIT + 1.1) });
     words(160, 900, "Graph: Relate by Neo4j, in the browser tab. Works: OpenAlex.", 26, INK3, { w: 400, alpha: seg(t, HIT + 0.5, HIT + 0.8) });
     words(160, 940, "Music: Eleven Music (ElevenLabs). Voice: ElevenLabs.", 26, INK3, { w: 400, alpha: seg(t, HIT + 0.5, HIT + 0.8) });
     o2.restore();
   }
 }
 
+
+// ---------- 3D additions (v4.2): pages as cards in space, the graph built page by page, the ranking as nodes ----------
+const CW = 6, CH = CW * 9 / 16;
+const cardsMap = new Map<string, { grp: THREE.Group; cv: HTMLCanvasElement; tex: THREE.CanvasTexture; src: any }>();
+function card3d(key: string, im: CanvasImageSource, sx = 0, sy = 0, sw?: number, sh?: number) {
+  let c = cardsMap.get(key);
+  if (!c) {
+    const cv = document.createElement("canvas"); cv.width = 1920; cv.height = 1080;
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    const sc = document.createElement("canvas"); sc.width = 512; sc.height = 288; const s2 = sc.getContext("2d")!;
+    s2.filter = "blur(16px)"; s2.fillStyle = "rgba(20,24,60,0.20)"; s2.beginPath(); s2.roundRect(40, 46, 432, 206, 16); s2.fill();
+    const shadow = new THREE.Mesh(new THREE.PlaneGeometry(CW * 1.12, CH * 1.12), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false }));
+    shadow.position.set(0, -CH * 0.035, -0.03);
+    const grp = new THREE.Group(); grp.add(shadow, new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })));
+    c = { grp, cv, tex, src: null }; cardsMap.set(key, c);
+  }
+  if (c.src !== im) {
+    const g = c.cv.getContext("2d")!; g.clearRect(0, 0, 1920, 1080); g.save(); g.beginPath(); g.roundRect(0, 0, 1920, 1080, 26); g.clip();
+    const w0 = (im as any).width, h0 = (im as any).height; g.drawImage(im, sx, sy, sw ?? w0, sh ?? h0, 0, 0, 1920, 1080); g.restore();
+    g.strokeStyle = "rgba(34,37,46,0.14)"; g.lineWidth = 3; g.beginPath(); g.roundRect(1.5, 1.5, 1917, 1077, 25); g.stroke();
+    c.tex.needsUpdate = true; c.src = im;
+  }
+  return c.grp;
+}
+/** Put a card in front of the current camera, facing it, at distance d (d = dFill fills the frame). */
+function cardInFront(grp: THREE.Group, d: number, alpha: number, offset = new THREE.Vector3()) {
+  const fwd = new THREE.Vector3(); camera.getWorldDirection(fwd);
+  grp.position.copy(camera.position).addScaledVector(fwd, d).add(offset); grp.quaternion.copy(camera.quaternion);
+  grp.traverse((m: any) => { if (m.material) m.material.opacity = alpha; });
+  if (!grp.parent) scene.add(grp); objs.push(grp);
+}
+const dFill = () => (CH / 2) / Math.tan((camera.fov * Math.PI) / 360);
+
+// the graph built page by page from the trace (fetch:page), each page raining into its cluster
+const pageOf = new Map<string, number>(); { let p = 0; for (const e of trace.events) if (e.type === "fetch:page") { for (const w of e.works) if (!pageOf.has(w.id)) pageOf.set(w.id, p); p++; } }
+const pageAt = [16.7, 17.0, 17.15, 18.0, 18.55, 19.05]; // the six fetch:page events, re-timed (recorded at 3.4 s to 6.6 s)
+const buildWorks = [...model.works.values()];
+const buildGeo = new THREE.BufferGeometry();
+{ const size: number[] = [], col: number[] = [];
+  for (const w of buildWorks) { size.push(dotSize(w.id) * (evidence.has(w.id) ? 0.085 : 0.05)); col.push(...(w.lits.length > 1 ? inkOf(0) : inkOf(w.lits[0]))); }
+  buildGeo.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(buildWorks.length * 3), 3));
+  buildGeo.setAttribute("aSize", new THREE.Float32BufferAttribute(size, 1)); buildGeo.setAttribute("aCol", new THREE.Float32BufferAttribute(col, 3)); }
+const buildPts = new THREE.Points(buildGeo, new THREE.ShaderMaterial({ uniforms: uDot, vertexShader: DOT_V, fragmentShader: DOT_F, transparent: true, depthWrite: false }));
+buildPts.visible = false; scene.add(buildPts);
+const statusAt = (t: number) => t < 19.7 ? ["Researcher", "Fetching 2 literatures from OpenAlex, a random sample of up to 1,000 works each"] : ["Researcher", "Building the graph with the pipeline's rules (terms, co-occurrences, bridges)"];
+async function segBuild(t: number) {
+  g85.visible = false; g3.visible = false; buildPts.visible = true;
+  const P: Pose = { pos: C0.clone().addScaledVector(side, 15.5).add(new THREE.Vector3(0, 4, 0)), look: C0.clone().add(new THREE.Vector3(0, 0.2, 0)), fov: 46, focus: 15.5, ap: 0.05 };
+  const rel = P.pos.clone().sub(C0).applyAxisAngle(new THREE.Vector3(0, 1, 0), (t - 16.4) * 0.05);
+  const pose = { ...P, pos: C0.clone().add(rel).lerp(C0, (t - 16.4) * 0.03) };
+  setCam(pose);
+  const arr = buildGeo.getAttribute("position") as THREE.BufferAttribute; let n0 = 0, n1 = 0;
+  buildWorks.forEach((w, i) => {
+    const p = pageOf.get(w.id) ?? 0, k = E.cOut(cl((t - pageAt[p] - (hash(w.id) % 100) / 100 * 0.35) / 0.8));
+    const end = v3(w.pos), start = end.clone().add(new THREE.Vector3(((hash(w.id + "x") % 200) - 100) / 25, 7 + (hash(w.id + "y") % 100) / 25, ((hash(w.id + "z") % 200) - 100) / 25));
+    const q = k <= 0 ? new THREE.Vector3(0, -999, 0) : start.lerp(end, k);
+    arr.setXYZ(i, q.x, q.y, q.z); if (k >= 1) { if (w.lits.includes(1)) n1++; if (w.lits.includes(0)) n0++; }
+  });
+  arr.needsUpdate = true;
+  // the page flies in from behind the clusters and fills the frame on 21.0 (the next shot starts on it)
+  if (t > 20.1) { const f = await v3Frame(t); const k = E.cInOut(seg(t, 20.1, 21.0)); cardInFront(card3d("build", f), lerp(dFill() * 6, dFill(), k), seg(t, 20.1, 20.4)); }
+  renderer.render(scene, camera); buildPts.visible = false;
+  o2.globalAlpha = 1; o2.fillStyle = "#f7f8fa"; o2.fillRect(0, 0, W, H); o2.drawImage(glc, 0, 0, W, H);
+  const [who, what] = statusAt(t), a = 1 - seg(t, 20.2, 20.6);
+  words(120, 900, who, 34, INK, { w: 600, alpha: a }); words(330, 900, what, 30, INK2, { alpha: a });
+  const r = toScreen(v3(model.layout.anchor(1))), f2 = toScreen(v3(model.layout.anchor(0)));
+  o2.save(); o2.globalAlpha = a;
+  if (r) nameTag(r[0], r[1], "Raynaud's syndrome", `${n1.toLocaleString("en-US")} works`, { size: 34, align: "center" });
+  if (f2) nameTag(f2[0], f2[1], "Fish oil", `${n0.toLocaleString("en-US")} works`, { size: 34, align: "center" });
+  o2.restore();
+  if (t > 19.7) words(120, 946, "1,178 works fetched in 18 OpenAlex calls; store: 344 concepts, 458 co-occurrence edges", 26, INK3, { alpha: a * seg(t, 19.8, 20.1) });
+}
+
+// the 32 candidates of 1985 as nodes in a column between the two literatures; Swanson's bridges join both
+const ladder = new THREE.Group(); ladder.visible = false; scene.add(ladder);
+const ladderNodes: THREE.Mesh[] = [];
+const rungAt = (r: number) => C0.clone().add(new THREE.Vector3(0, 5.6 - (r - 1) * 0.36, 0));
+for (let r = 1; r <= (landing.candidates as number); r++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), new THREE.MeshBasicMaterial({ color: 0x9a9da6, transparent: true })); m.position.copy(rungAt(r)); ladder.add(m); ladderNodes.push(m); }
+const ladderLinks = swanson.filter((b) => b.rank).map((b) => { const top = rungAt(b.rank!); return [rayMid, fishMid].map((end) => { const mid = top.clone().lerp(end, 0.5).add(new THREE.Vector3(0, 1.2, 0)); const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([top, mid, end]), 100, 0.03, 8, false), new THREE.MeshBasicMaterial({ color: SIGNAL_GL, transparent: true })); ladder.add(m); return m; }); });
+
 async function render(t: number) {
   clear(); gapLine.visible = true;
   tube1.visible = true; (tube1.material as any).color.copy(SIGNAL_GL); g85.visible = true; g3.visible = false;
   if (t < 11.0) await seg1(t);
-  else if (t < 21.0) await screen(t);
+  else if (t < 16.4) await screen(t);
+  else if (t < 21.0) await segBuild(t);
   else if (t < 36.6) { scene.traverse((o: any) => { if (o.isMesh && o.geometry?.type === "SphereGeometry") o.visible = !o.userData.faintOf; }); await seg2(t); }
   else if (t < 37.2) await screen(t);
   else if (t < 40.0) await segMore(t);
