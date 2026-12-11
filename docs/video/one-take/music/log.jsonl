@@ -40,3 +40,4 @@
 {"time": "2026-12-11 09:41:02", "op": "tts", "http": 200, "file": "l07-v5.mp3", "voice": "Xb7hH8MSUJpSbSDYk0k2", "model": "eleven_v4", "chars": 167, "headers": {"request-id": "4WjFBVbcWEsXPLSG2ctC", "character-cost": "37"}}
 {"time": "2026-12-11 09:41:05", "op": "tts", "http": 200, "file": "l11-v5.mp3", "voice": "Xb7hH8MSUJpSbSDYk0k2", "model": "eleven_v4", "chars": 132, "headers": {"request-id": "OUhLIan3bc6jLbjcXqtg", "character-cost": "29"}}
 {"time": "2026-12-11 09:41:11", "op": "tts", "http": 200, "file": "l12-v5.mp3", "voice": "Xb7hH8MSUJpSbSDYk0k2", "model": "eleven_v4", "chars": 156, "headers": {"request-id": "h02c6TAwCW9TL94yqbvM", "character-cost": "34"}}
+{"time": "2026-12-11 10:06:48", "op": "tts", "http": 200, "file": "l08-v5.mp3", "voice": "Xb7hH8MSUJpSbSDYk0k2", "model": "eleven_v4", "chars": 139, "headers": {"request-id": "wUxjrhbdig94oPyASRh5", "character-cost": "31"}}

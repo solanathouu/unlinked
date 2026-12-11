@@ -349,7 +349,7 @@ addLine(28.65, 8.666, "Given only papers up to 1985, it finds the bridge: blood 
 addLine(37.5, 10.08, "Nothing is hidden: every query, the rows it returned, its timing. 25 Cypher queries for this answer, about a third of a cent.");
 addLine(47.9, 3.507, "Ask about three fields, and it looks for what all of them share.");
 addLine(53.6, 12.065, "Then the critic checks every sentence against the graph, then against its own sources. Here: supported. Here: not addressed. A sentence that fails the graph is struck.");
-addLine(67.4, 9.412, "No key for the examples: every query runs again in your tab. For any other question, add your Anthropic key. It stays in your browser.");
+addLine(67.4, 9.566, "For your own question, paste your Anthropic key here, and a free OpenAlex key for bigger samples. No key? Click an example to replay a run.");
 addLine(77.75, 2.607, "This one is live, and far from medicine.");
 addLine(84.19, 11.444, "A good answer is not a proof. Swanson named three bridges; frozen at the end of 1985, Unlinked ranks two of them 2nd and 10th of 32.");
 addLine(96.2, 15.616, "A blind test on 70,285 papers frozen in 2014. Two topic pairs, one that met by 2019, one that did not: it picks right 95 times in 100. Popularity alone: 89.");
@@ -722,6 +722,7 @@ async function seg4(t: number) {
 }
 
 // ---- 1:23.9 to 1:52.2: not a proof yet; the ranking of 1985; the frozen benchmark; the graph becomes the mark
+const ORBIT = 0.06; // rad/s of the camera round the 1985 graph after the break (v4.5: was 0.035)
 const BREAK = 83.8855, HIT = 109.338, END = 112.238; // v4.3 timeline, used inside seg6 and segLogo
 // v4.4: the end is 3 bars longer (cut.js: HIT = RET + 15 bars) for the rewritten l11 and l12; film time after the break is mapped
 // onto the v4.3 timeline at the words the voice says (new film time, v4.3 time)
@@ -754,7 +755,7 @@ async function seg6(t: number) {
   // "not a proof": the blue of the answer goes grey while the camera backs away
   const grey = seg(t, BREAK + 0.3, BREAK + 2.2);
   (tube1.material as any).color.copy(SIGNAL_GL).lerp(new THREE.Color(0xb9bcc4), grey * (1 - seg(t, 105.8, 106.6)));
-  const far = { ...P_far, pos: C0.clone().add(P_far.pos.clone().sub(C0).applyAxisAngle(new THREE.Vector3(0, 1, 0), (t - BREAK) * 0.035)) };
+  const far = { ...P_far, pos: C0.clone().add(P_far.pos.clone().sub(C0).applyAxisAngle(new THREE.Vector3(0, 1, 0), (t - BREAK) * ORBIT)) };
   const pose = mix(P_word, far, seg(t, BREAK, BREAK + 6));
   setCam(pose);
   if (t < BREAK + 2.2) { const f = await v3Frame(BREAK - 0.05); cardInFront(card3d("live", f), lerp(dFill(), dFill() * 9, E.cInOut(seg(t, BREAK, BREAK + 2.2))), 1 - seg(t, BREAK + 1.6, BREAK + 2.2), new THREE.Vector3(0, 2.5 * seg(t, BREAK, BREAK + 2.2), 0)); }
@@ -770,7 +771,7 @@ async function seg6(t: number) {
   o2.globalAlpha = 1; o2.fillStyle = "#f7f8fa"; o2.fillRect(0, 0, W, H);
   const gA = 1 - 0.82 * seg(t, 94.0, 94.6) * (1 - seg(t, 105.6, 106.2));
   if (t < 106.2) { o2.globalAlpha = gA; o2.drawImage(glc, 0, 0, W, H); o2.globalAlpha = 1; }
-  const zoom = (t0: number) => { const z = 1 + 0.01 * Math.max(0, t - t0); o2.save(); o2.translate(W / 2, H / 2); o2.scale(z, z); o2.translate(-W / 2, -H / 2); };
+  const zoom = (t0: number) => { const z = 1 + 0.012 * Math.max(0, t - t0); o2.save(); o2.translate(W / 2, H / 2); o2.scale(z, z); o2.translate(-W / 2, -H / 2); };
   // the 32 candidate bridges of 1985 in rank order; Swanson's light up at their ranks (landing.json)
   const rk = seg(t, 86.6, 87.0) * (1 - seg(t, 94.0, 94.5));
   if (rk > 0) {
@@ -801,9 +802,10 @@ async function seg6(t: number) {
       const ku = phase === 0 ? seg(t, 100.3, 100.8, E.cOut) : seg(t, 104.2, 104.6, E.cOut), ko = phase === 0 ? seg(t, 101.9, 102.4, E.cOut) : seg(t, 104.5, 104.9, E.cOut);
       const A = bk * alpha;
       words(160, 360, sub, 30, INK2, { alpha: A * seg(t, phase ? 104.0 : 97.6, phase ? 104.3 : 98.0) });
-      words(160, 600 - 30 * (1 - ku), u.toFixed(3), 230, SIGNAL, { alpha: A * ku, ls: -0.04 }); words(170, 660, "Unlinked", 36, INK, { alpha: A * ku });
-      words(1000, 600 - 30 * (1 - ko), o.toFixed(3), 230, phase ? INK : INK2, { alpha: A * ko, ls: -0.04 }); words(1010, 660, oName, 36, INK, { alpha: A * ko });
-      for (const [v, k, c] of [[u, ku, SIGNAL], [o, ko, INK]] as const) { if (k <= 0) continue; o2.save(); o2.globalAlpha = A * k; o2.fillStyle = c; o2.beginPath(); o2.arc(lerp(ax(0.5), ax(v), k), ay, 13, 0, 7); o2.fill(); o2.restore(); }
+      const kcu = seg(t, 100.3, 101.7, E.cOut), kco = seg(t, 101.9, 103.0, E.cOut); // the scores count up from chance (0.5)
+      words(160, 600 - 30 * (1 - ku), (0.5 + (u - 0.5) * kcu).toFixed(3), 230, SIGNAL, { alpha: A * ku, ls: -0.04 }); words(170, 660, "Unlinked", 36, INK, { alpha: A * ku });
+      words(1000, 600 - 30 * (1 - ko), (0.5 + (o - 0.5) * kco).toFixed(3), 230, phase ? INK : INK2, { alpha: A * ko, ls: -0.04 }); words(1010, 660, oName, 36, INK, { alpha: A * ko });
+      for (const [v, k, kc, c] of [[u, ku, kcu, SIGNAL], [o, ko, kco, INK]] as const) { if (k <= 0) continue; o2.save(); o2.globalAlpha = A * k; o2.fillStyle = c; o2.beginPath(); o2.arc(lerp(ax(0.5), ax(v), kc), ay, 13, 0, 7); o2.fill(); o2.restore(); }
     }
     words(160, 892, `Popularity-matched hard set: Unlinked ${SB.hard.toFixed(3)}, vector similarity wins with ${SB.cos.toFixed(3)}.`, 30, INK2, { alpha: bk * seg(t, 102.6, 103.0) });
     o2.restore();
@@ -897,7 +899,7 @@ const ladderLinks = swanson.filter((b) => b.rank).map((b) => { const top = rungA
 
 // ---- 1:45.8 to the end: every work of the 1985 graph flies, in 3D, onto the outline of the site's mark; the camera
 // swings round it and settles face on for the last hit, where the name lands
-const logoAngle0 = (105.8 - BREAK) * 0.035;
+const logoAngle0 = (105.8 - BREAK) * ORBIT;
 function logoPose(t: number): Pose {
   const e = E.cInOut(seg(t, 105.8, 109.1)), a = lerp(logoAngle0, -0.35, e) + 0.35 * E.cInOut(seg(t, 107.6, 109.2));
   const c = E.cOut(seg(t, 105.8, 107.4)), d = lerp(40, 23, c) - 3 * E.cInOut(seg(t, 107.4, 109.1)), h = lerp(9, 2.5, c) * (1 - E.cInOut(seg(t, 107.4, 109.1)));

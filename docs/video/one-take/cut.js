@@ -224,20 +224,23 @@ function build() {
     const lKeys = ev(L, 'click_keys'), lClosed = ev(L, 'keys_closed'), lType = ev(L, 'type_start'), lEnter = ev(L, 'enter'), lAns = ev(L, 'answer');
     LENTER = 77.5;
     VO.find((v) => v.id === 'l09').t = LENTER + .25;
-    const lWord = BREAK - 1.7, K1 = LIVE + 5.0, K2 = LIVE + 8.3;
+    const lWord = BREAK - 1.7;
     const clock = (c, t) => { const sh = shotAt(t), sec = clamp(sh.src(t) - lEnter, 0, lAns - lEnter);
       chip(c, `Live run, sped up: ${sec.toFixed(1)} s of real time`, 60, 900, seg(t, LENTER + .1, LENTER + .4), { size: 24, bg: C.signal, right: true }); };
     liveShots = [
-      // the question page of the capture profile ("Keys set" in the header), the examples, then the keys panel
-      // (its fields are empty: a saved key is never shown again), closed, the question typed
-      { a: LIVE, b: K1, take: L, src: mono([[LIVE, .5], [K1 - .02, lKeys - .05], [K1, lKeys + .1]]),
-        cam: camPath([[LIVE, 960, 540, 1920], [LIVE + 1.0, 700, 650, 1500, E.cInOut], [LIVE + 3.6, 760, 640, 1400, E.lin], [K1, 1500, 160, 1150, E.cInOut]]) },
-      { a: K1, b: K2, take: L, src: mono([[K1, lKeys + .1], [K2, lKeys + 2.45]]),
-        cam: camPath([[K1, 1500, 160, 1150], [K1 + .7, 960, 520, 1200, E.spring], [K2, 960, 530, 1120, E.lin]]) },
-      { a: K2, b: LENTER, take: L, src: mono([[K2, lKeys + 2.45], [K2 + .4, lClosed + .5], [LENTER - .05, lEnter - .05], [LENTER, lEnter]]),
-        cam: camPath([[K2, 960, 530, 1120], [K2 + .5, 720, 300, 1350, E.cInOut], [LENTER, 720, 300, 1300, E.lin]]) },
+      // v4.5, on l08 ("For your own question, paste your Anthropic key here, and a free OpenAlex key for bigger samples. No key?
+      // Click an example to replay a run."): the question page, the keys panel (its fields are empty: a saved key is never shown
+      // again) held while both keys are named, closed, the examples, then the question typed
+      { a: LIVE, b: LIVE + 1.2, take: L, src: mono([[LIVE, .5], [LIVE + 1.18, lKeys - .05], [LIVE + 1.2, lKeys + .1]]),
+        cam: camPath([[LIVE, 960, 540, 1920], [LIVE + 1.2, 1500, 160, 1150, E.cInOut]]) },
+      { a: LIVE + 1.2, b: 73.9, take: L, src: mono([[LIVE + 1.2, lKeys + .1], [73.9, lClosed - .1]]),
+        cam: camPath([[LIVE + 1.2, 1500, 160, 1150], [LIVE + 1.9, 960, 520, 1200, E.spring], [73.9, 960, 560, 1020, E.lin]]) },
+      { a: 73.9, b: 76.3, take: L, src: mono([[73.9, lClosed + .2], [76.3, lClosed + 1.1]]),
+        cam: camPath([[73.9, 960, 560, 1020], [74.5, 650, 740, 1200, E.cInOut], [76.3, 640, 740, 1160, E.lin]]) },
+      { a: 76.3, b: LENTER, take: L, src: mono([[76.3, lType - .1], [LENTER - .05, lEnter - .05], [LENTER, lEnter]]),
+        cam: camPath([[76.3, 640, 740, 1160], [76.75, 930, 420, 1860, E.cInOut], [LENTER, 930, 420, 1840, E.lin]]) },
       { a: LENTER, b: lWord, take: L, src: mono([[LENTER, lEnter], [LENTER + .8, lEnter + 2.0], [lWord - .4, lAns - .2], [lWord, lAns + .9]]),
-        cam: camPath([[LENTER, 720, 300, 1300], [LENTER + .6, 960, 540, 1920, E.cInOut], [lWord, 960, 560, 1860, E.lin]]), fx: clock },
+        cam: camPath([[LENTER, 930, 420, 1840], [LENTER + .6, 960, 540, 1920, E.cInOut], [lWord, 960, 560, 1860, E.lin]]), fx: clock },
       { a: lWord, b: BREAK, take: L, src: mono([[lWord, lAns + .9], [BREAK, lAns + 2.6]]),
         cam: camPath([[lWord, 960, 540, 1920], [BREAK, 960, 500, 1800, E.lin]]), fx: clock },
     ];
@@ -261,10 +264,10 @@ function build() {
       cam: camPath([[3.2, 900, 480, 1700], [4.4, 960, 540, 1920, E.cOut]]) },
     // 3. The question page held (the hero line), then the question typed into the real box, Enter on the drop
     { a: 4.4, b: ENTER, take: f, src: mono([[4.4, fClick - .35], [11.0, fClick - .3], [ENTER - .02, fEnter - .02], [ENTER, fEnter]]),
-      cam: camPath([[4.4, 960, 540, 1920], [10.6, 720, 300, 1350, E.cInOut], [ENTER, 720, 300, 1300, E.lin]]) },
+      cam: camPath([[4.4, 960, 540, 1920], [10.6, 930, 420, 1860, E.cInOut], [ENTER, 930, 420, 1840, E.lin]]) }, // v4.5: the whole question in frame
     // 4. The five agents at work, a little slower than recorded so the word lands after the line that names them
     { a: ENTER, b: WORD, take: f, src: mono([[ENTER, fEnter], [WORD - .3, fAns - .05], [WORD, fAns + .1]]),
-      cam: camPath([[ENTER, 720, 300, 1300], [ENTER + .5, 640, 230, 1100, E.spring], [ENTER + 2.4, 700, 260, 1250, E.cInOut],
+      cam: camPath([[ENTER, 930, 420, 1840], [ENTER + .5, 570, 230, 1100, E.spring], [ENTER + 2.4, 645, 260, 1250, E.cInOut],
         [ENTER + (fRes + 1.5 - fEnter) * .87, 960, 560, 1920, E.cInOut], [ENTER + (fAna - fEnter) * .87, 1010, 600, 1700, E.lin], [WORD, 1000, 560, 1650, E.lin]]) },
     // 5. The word, then the line under it, then the lit path in the graph
     { a: WORD, b: MORE + 1.0, take: f, src: mono([[WORD, fAns + .1], [MORE - .1, fMore - .1], [MORE, fMore], [MORE + 1.0, fMore + 1.0]]),
@@ -321,7 +324,7 @@ function build() {
     { k: 'stamp', t: WORD, amp: .6 },
     { k: 'click', t: MORE }, { k: 'whoosh', t: MORE + 2.6, lead: .5, amp: .1 },
     { k: 'click', t: THREE + 1.0 }, { k: 'stamp', t: WORD3, amp: .6 },
-    { k: 'key', t: LENTER }, { k: 'click', t: LIVE + 5.0 }, { k: 'stamp', t: BREAK - 1.7, amp: .5 },
+    { k: 'key', t: LENTER }, { k: 'click', t: LIVE + 1.2 }, { k: 'stamp', t: BREAK - 1.7, amp: .5 },
     { k: 'whoosh', t: HIT, lead: 1.6, amp: .14 },
   ];
   DUR = Math.min(END, window.CUT_END || 1e9);
