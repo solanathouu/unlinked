@@ -100,5 +100,6 @@ Relate by Neo4j 1.6.0 (`@relate/relate`, `@relate/relate-wasm`, Relate CLI MCP s
 - Development: built with Claude Code running Claude Opus (`claude-opus-5-5`), which orchestrated sub-agents per lane (pipeline, evaluation, web, agents, 3D, video, docs). The human author set the goals, rules and checkpoints, approved each spending and installation, chose the art direction, and reviewed the results.
 - In the product: the planner, the analyst's choice, the writer and the critic's meaning check call Claude Haiku (`claude-haiku-5-5`) through the Anthropic API with the visitor's own key, kept in the browser's localStorage and never in the bundle. The recorded runs were made with the same model. The critic's replay in the graph uses no LLM; in a keyless replay, the meaning verdicts shown are the recorded ones.
 - Embeddings: all-MiniLM-L6-v2, computed offline, CLI and MCP only.
+- Demo video: voice-over (text to speech) and music (Eleven Music) generated with ElevenLabs; the footage is the live site and renders of its own three.js scene.
 - Images: the paper and plate textures of the `/story/` page, and the agent portraits and scene of an earlier version, were generated with GPT Image (`gpt-image-2-5`) on kie.ai, ledger in `docs/design/kie-ledger.md`.
 - The core (graph, ranking, confidence, verification) uses no LLM.

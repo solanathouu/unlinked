@@ -257,9 +257,13 @@ What each step needs (the Relate CLI for `mcp:smoke`, keys for recording runs) a
 - On a keyword graph (questions outside medicine), the critic's concept check covers MeSH terms only; paths, counts, years and cited works are still replayed.
 - The planner can pick literatures a human would not; the answer shows which ones it used. The analyst's choice is an LLM judgment and can skip a top-ranked bridge. Pairs that share only a word (blockchain and quantum gravity, latest run: "quantum computing", "ghosts", "derivatives") still get leads.
 
+## Prior work and third-party tools
+
+Prior work: none. The repository was started on 2026-12-08, inside the contest period (first commit `690d8ba`); no earlier code of ours is reused. Third-party tools: [Relate by Neo4j](https://relatedb.ai) 1.6.0 (`@relate/relate`, `@relate/relate-wasm`, the Relate CLI), [three.js](https://threejs.org) 0.187 (3D graph), [Vite](https://vite.dev) and TypeScript (build), `@anthropic-ai/sdk` (Claude calls), `@huggingface/transformers` with all-MiniLM-L6-v2 (paper embeddings, offline), the [OpenAlex](https://openalex.org) API (CC0 data) and NLM MeSH, the Switzer typeface (Indian Type Foundry, Fontshare, ITF Free Font License).
+
 ## AI tools used
 
-Built with Claude Code (`claude-opus-5-5`) orchestrating sub-agents per lane. In the product, the planner, the analyst's choice, the writer and the critic's meaning check call `claude-haiku-5-5` with the visitor's own key; the critic's replay in the graph uses no LLM; the recorded runs were made with the same model. Paper embeddings: all-MiniLM-L6-v2, computed offline. Images (the paper and plate textures of `/story/`, and the agent portraits of an earlier version): GPT Image (`gpt-image-2-5`) on kie.ai. Full disclosure: [docs/devpost.md](docs/devpost.md).
+Built with Claude Code (`claude-opus-5-5`) orchestrating sub-agents per lane. In the product, the planner, the analyst's choice, the writer and the critic's meaning check call `claude-haiku-5-5` with the visitor's own key; the critic's replay in the graph uses no LLM; the recorded runs were made with the same model. Paper embeddings: all-MiniLM-L6-v2, computed offline. Images (the paper and plate textures of `/story/`, and the agent portraits of an earlier version): GPT Image (`gpt-image-2-5`) on kie.ai. Demo video: the voice-over (text to speech) and the music (Eleven Music) were generated with ElevenLabs; the footage is the live site and renders of its own three.js scene. Full disclosure: [docs/devpost.md](docs/devpost.md).
 
 ## Credits and license
 
