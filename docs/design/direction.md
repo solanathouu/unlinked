@@ -1,6 +1,6 @@
 # Unlinked: art direction (design lane, 2026-12-08)
 
-Two pushed directions, built and judged blind. Recommended: **A, The Aisle**, with B's ink logic already folded in. Nathan decides.
+Two pushed directions, built and judged blind. Recommended: **A, The Aisle**, with B's ink logic already folded in. The author decides.
 
 Status (2026-12-09): B "Overprint" was chosen and became the riso direction of the live site (`web/src/tokens.css`); the pivot added the riso printers (`directions/pivot-a1/`). The A and B mockups and the comparison page moved to `../archive/2026-12-08-v1/design/`.
 
@@ -10,7 +10,7 @@ Files (paths as of 2026-12-08, now under `../archive/2026-12-08-v1/design/`):
 - `directions/b-overprint/index.html`: landing, a two-ink generative canvas.
 - `directions/b-overprint/app.html`: main screen.
 - `image-prompts.md`, `tools/kie-images.py`, `kie-ledger.md`: images, written but not generated (0 USD spent).
-- `../archive/2026-12-08-v1/design/mockup-*.html`: the first sober mockups, rated 5/10 by Nathan. Kept for history.
+- `../archive/2026-12-08-v1/design/mockup-*.html`: the first sober mockups, rated 5/10 by the author. Kept for history.
 
 Capture hook: `?p=0..1` freezes the scroll scene at a given progress, for screenshots. Headless Chrome does not composite canvas or WebGL, so capture mode pins the frame as an image.
 
@@ -36,7 +36,7 @@ The landing is **Persuade**: the fiction carries the skeleton. The app is **Oper
 - In 1986 a graphite pencil bridge is drawn across the aisle.
 - In 1989 it becomes a solid bridge shading from the left shelf's red, through violet, to the right shelf's blue.
 
-**The first screen is a framed painting on the wall.** The 3D scene is inset with rounded corners on the right. The headline sits on the calm paper wall on the left (Nathan's "painting framed, text on the wall"). The frame opens to full bleed in the first eighth of the scroll.
+**The first screen is a framed painting on the wall.** The 3D scene is inset with rounded corners on the right. The headline sits on the calm paper wall on the left (the author's "painting framed, text on the wall"). The frame opens to full bleed in the first eighth of the scroll.
 
 **Palette, OKLCH:**
 
@@ -143,7 +143,7 @@ Attribution: none. No single ref is the evident source of either direction. Weak
 
 The one blocker the judge named (the app's colours had to follow the landing's rule) is fixed after pass 2. The app's evidence and code rows no longer clip.
 
-Reminder from the vault: this judge has ranked last what Nathan chose three times. Its scores document execution, Nathan decides.
+Reminder from earlier projects: this judge has ranked last what the author chose three times. Its scores document execution, The author decides.
 
 ## Weaknesses still open (honest)
 
@@ -174,7 +174,7 @@ Reminder from the vault: this judge has ranked last what Nathan chose three time
 
 ## Loop 2 (2026-12-08 evening): images integrated, judged on motion
 
-**Images.** The orchestrator generated them on kie.ai from Nathan's direct go: 5 images, 0.25 USD, logged in `kie-ledger.md`. Image 05 failed on the kie.ai upload service (401/530) and was not retried here.
+**Images.** The orchestrator generated them on kie.ai from the author's direct go: 5 images, 0.25 USD, logged in `kie-ledger.md`. Image 05 failed on the kie.ai upload service (401/530) and was not retried here.
 
 Web versions are in `images/web/`, each under 400 KB:
 
@@ -213,7 +213,7 @@ B's two plates were separated from the single riso print (`04-b-master`) by ink 
 - First contentful paint: about 0.3 s, both pages.
 - B's frame costs about 1 ms in headless Chrome (CPU canvas).
 - Landing weight: A about 1.5 MB (three.js core + module about 0.8 MB raw, about 0.2 MB gzipped), B about 0.5 MB, both under 4 MB.
-- A's frame rate on a real laptop GPU is not measured: headless Chrome renders WebGL on the CPU. To check on Nathan's Mac: about 3,500 instanced books and a 2048 shadow map.
+- A's frame rate on a real laptop GPU is not measured: headless Chrome renders WebGL on the CPU. To check on the author's Mac: about 3,500 instanced books and a 2048 shadow map.
 - Reduced motion: both scenes show their final state, unpinned.
 
 ### Blind judge on motion (fresh Opus agent, 12-frame strips desktop + 6 phone frames, same judge across rounds)

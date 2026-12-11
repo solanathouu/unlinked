@@ -231,7 +231,8 @@ function unlinkedData(): Plugin {
       cpSync(scoreboard, join(outDir, "eval", "scoreboard.json"));
       if (existsSync(meshCategories)) cpSync(meshCategories, join(outDir, "mesh-categories.json")); // live mode only, loaded lazily
       mkdirSync(join(outDir, "img"), { recursive: true });
-      for (const f of readdirSync(imagesDir).filter((f) => (f.startsWith("b-") || f.startsWith("r-")) && f.endsWith(".webp"))) cpSync(join(imagesDir, f), join(outDir, "img", f));
+      // docs/design/ is left out of the GitHub archive (.gitattributes): without it the /story/ images are skipped, the build goes on
+      if (existsSync(imagesDir)) for (const f of readdirSync(imagesDir).filter((f) => (f.startsWith("b-") || f.startsWith("r-")) && f.endsWith(".webp"))) cpSync(join(imagesDir, f), join(outDir, "img", f));
       for (const [name, value] of Object.entries(generated())) writeFileSync(join(outDir, name), JSON.stringify(value));
     },
   };

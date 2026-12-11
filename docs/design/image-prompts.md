@@ -1,16 +1,16 @@
 # Image prompts for the two art directions
 
-Status: written, NOT generated. Generation spends Nathan's kie.ai credits. That go reached the design lane only through the orchestrator, and Nathan's rule says relayed consent doesn't cover spending. So the design lane wrote the prompts and the script, and the orchestrator runs them from the session where Nathan speaks directly: `python3 docs/design/tools/kie-images.py <NN>`.
+Status: written, NOT generated. Generation spends the author's kie.ai credits. That go reached the design lane only through the orchestrator, and the author's rule says relayed consent doesn't cover spending. So the design lane wrote the prompts and the script, and the orchestrator runs them from the session where the author speaks directly: `python3 docs/design/tools/kie-images.py <NN>`.
 
-Model: GPT Image 2.5 Sunburst, text-to-image, on kie.ai. Price reference: 0.05 USD per image in 2K, debited on 2026-10-20 (vault `knowledge/data-points-stack.md`). Not re-checked today. The script logs the credits actually debited to `kie-ledger.md`. Planned batch: 6 images in 2K, about 0.30 USD; project cap 5 USD, stop at 4.
+Model: GPT Image 2.5 Sunburst, text-to-image, on kie.ai. Price reference: 0.05 USD per image in 2K, debited on 2026-10-20 (the author's notes). Not re-checked today. The script logs the credits actually debited to `kie-ledger.md`. Planned batch: 6 images in 2K, about 0.30 USD; project cap 5 USD, stop at 4.
 
-Feedback applied, from vault `apprentissages/_canoniques/video-ia-retours-nathan-canonique.md` (read in full on 2026-12-08):
+Feedback applied, from the author's notes on earlier image work (read in full on 2026-12-08):
 - Dark background with a mysterious object reads as "classic" (Horama, 22/11). Both directions stay in daylight with frank colour.
 - An image that carries the page gets no product capture on top (Horama, 22/11).
 - An image that is re-lit or textured in code is requested with flat, even, shadowless light (Horama bilan, 22/11).
 - A series is held by a master image, then the same technique with only the subject changing (NZT, 28/10). Light and material still vary, to avoid the "generated series" tell.
 - Fake photos where the AI look shows are refused; these are textures and an assumed print illustration, not fake reality.
-- No generation or regeneration to fix a "defect" without Nathan's OK.
+- No generation or regeneration to fix a "defect" without the author's OK.
 
 The wow already works without these images: A is real-time 3D and B is a generative canvas. The images add matter where code is weakest: cloth and gilt on book spines (A) and a hand-drawn print that carries the story (B).
 
@@ -52,7 +52,7 @@ Seamless tileable texture of warm off-white uncoated recycled paper, scanned fla
 
 # Pivot A1 (2026-12-09): two tracks, visible subjects only
 
-Rules applied (vault `video-ia-retours-nathan-canonique.md`): subjects, not textures (lesson of 08/12); a dark backdrop with a mysterious object reads "classic" to Nathan (Horama 22/11), so the Observatoire is drawn as a pastel plate on deep blue paper, not a black render; no text in images; a series held by a master varies pose and light between images.
+Rules applied (the author's notes on earlier image work): subjects, not textures (lesson of 08/12); a dark backdrop with a mysterious object reads "classic" to the author (an earlier project, 22/11), so the Observatoire is drawn as a pastel plate on deep blue paper, not a black render; no text in images; a series held by a master varies pose and light between images.
 
 ## 10 R-agents (Riso en volume, the five agents)
 Aspect 3:2. Use: agent panel portraits and the landing cast. Generated with 04-b-master attached (image-to-image) so the ink system holds.
@@ -78,7 +78,7 @@ Aspect 3:2. Use: agent panel portraits. Generated with 12-o-scene attached (imag
 A pastel and gouache drawing on deep ultramarine blue paper in the same hand and the same paper as the attached reference: chalky strokes, visible paper tooth, smudged edges. A cast sheet of five brass astronomical instruments standing in a loose row on a plain blue ground, each one brought to life like a desk lamp in an animated short film: no faces, character carried only by posture and tilt. From left to right: an armillary sphere on a stand, its rings turned to split the sky into sectors, leaning forward eagerly; a long refracting telescope on a wooden tripod, tube raised high, a stream of tiny pastel points pouring into its lens; a prism spectroscope on a tripod, a beam entering the prism and leaving as three thin coloured paths; a measuring micrometer with a large round lens bent low over a single line of points, inspecting it, one point crossed out with a short chalk stroke; a mechanical drawing arm holding a pen, writing a few curved lines on a small sheet. Each instrument glints with a single warm highlight from a lamp outside the frame on the left. Palette: ultramarine paper, coral-rose, sea-green, pale gold, warm brass, chalk white. No black background, no photographic render, no glossy 3D, no faces, no eyes, no text, no letters, no numbers.
 ```
 
-## Agent portraits (2026-12-09, after Nathan chose Riso: "il faudra mieux cadrer les bonhommes")
+## Agent portraits (2026-12-09, after the author chose Riso: "the figures need better framing")
 One square portrait per agent, generated with 10-r-agents attached so the cast holds. The character fills the frame so a circular crop reads at 84 px.
 
 ## 14 R-planner (Riso agent portrait)
@@ -111,8 +111,8 @@ Aspect 1:1. Use: agent panel avatar (circular crop). Generated with 10-r-agents-
 A single-character portrait in the exact risograph style and ink system of the attached reference: fluorescent pink, medium blue, violet overprint, a little sunflower yellow, on warm off-white uncoated paper. Only the fifth character (the one setting metal type) from the reference, same design: large round head made of coarse halftone dots, two small solid dot eyes, no mouth, printer's apron. The character is setting tiny metal type into a composing stick held close to its face, focused. Framing: a centred close-up from the chest up, the round head and the tool both fully inside the frame, together filling about three quarters of the square, a margin of bare paper all around so a circular crop keeps the whole head and the tool. Plain bare paper background, nothing else, no other characters. Visible riso texture: slight misregistration, uneven ink coverage, grain. Flat even lighting, scanned print, no shadows, no text, no letters, no numbers, no black ink, no 3D render.
 ```
 
-## 30 banks (direction v2 « Deux rives », 10/12)
-Aspect 16:9. Empty-state painting framed as a hung picture (tableau accroché) on the tool page; only a fixed tagline and the question field sit in its calm sky. Rules applied from the vault canonique of Nathan's visual feedback: plain daylight and a frank colour rather than a dark mysterious object (22/11), matte painted look assumed as a painting, not a fake photo (02/12), calm upper sky for text, nothing that asks to be explained.
+## 30 banks (direction v2 "Two banks", 10/12)
+Aspect 16:9. Empty-state painting framed as a hung picture on the tool page; only a fixed tagline and the question field sit in its calm sky. Rules applied from the author's earlier visual feedback: plain daylight and a frank colour rather than a dark mysterious object (22/11), matte painted look assumed as a painting, not a fake photo (02/12), calm upper sky for text, nothing that asks to be explained.
 
 ```
 A matte gouache painting, flat opaque gouache on cold-press paper, visible brush strokes, no photographic detail, no glossy rendering, no 3D render look. Seen from a high vantage point in plain late-morning daylight: two tall shores face each other across a wide, calm river. The two cliffs are made of thousands of thin stacked sheets of paper, laid in horizontal strata like sedimentary rock, warm off-white and pale ochre sheets with slightly ragged edges, a few small dark green pines and grass tufts growing on their flat tops. The left shore is larger and nearer, the right shore further away; they never touch and there is no bridge, no boat, no person, no building, no rope, nothing crossing the water. The river between them is a deep, saturated ultramarine and cobalt blue with a few soft lighter ripples, very still. Far behind, low pale blue-grey hills and a hazy horizon. The whole upper third is a clear, even, light sky in pale cerulean with one or two very soft cloud shapes, almost empty, calm and uniform, so that white text can sit on it. Palette held to: ultramarine blue, pale cerulean, warm paper white, pale ochre, pine green, a touch of soft coral in the paper edges. Gouache, matte, opaque, painterly, editorial illustration, gentle and luminous. No text, no letters, no signature, no watermark, no frame, no border, no vignette, no dramatic light, no sunset, no fog bank hiding the shores, no fantasy, no floating islands, no glow.

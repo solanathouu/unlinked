@@ -259,18 +259,18 @@ window.D = {
   ],
   "cmd2": "npx -y github:solanathouu/unlinked mcp raynaud-fish-oil",
   "out2": [
-   "Store: ~/.npm/_npx/a749a4c652e0ed7e/node_modules/unlinked/data/raynaud-fish-oil.rl (Fish oil and Raynaud's disease, read-only).",
+   "Store: <npx cache>/unlinked/data/raynaud-fish-oil.rl (Fish oil and Raynaud's disease, read-only).",
    "",
    "Read-only MCP server over stdio (tools read_cypher and get_schema; write_cypher is absent):",
    "",
-   "  ~/.local/bin/relate serve --mcp stdio --database \"~/.npm/_npx/a749a4c652e0ed7e/node_modules/unlinked/data/raynaud-fish-oil.rl\" --read-only",
+   "  ~/.local/bin/relate serve --mcp stdio --database \"<npx cache>/unlinked/data/raynaud-fish-oil.rl\" --read-only",
    "",
    "Add it to Claude Code:",
    "",
-   "  claude mcp add unlinked -- ~/.local/bin/relate serve --mcp stdio --database \"~/.npm/_npx/a749a4c652e0ed7e/node_modules/unlinked/data/raynaud-fish-oil.rl\" --read-only",
+   "  claude mcp add unlinked -- ~/.local/bin/relate serve --mcp stdio --database \"<npx cache>/unlinked/data/raynaud-fish-oil.rl\" --read-only",
    "",
    "Then ask: \"Which bridges link Raynaud Disease and Fish Oils as of 1985? Use the named queries.\"",
-   "The named queries are in ~/.npm/_npx/a749a4c652e0ed7e/node_modules/unlinked/queries/; the same Cypher runs in the browser app and in `unlinked query`."
+   "The named queries are in <npx cache>/unlinked/queries/; the same Cypher runs in the browser app and in `unlinked query`."
   ]
  },
  "done": {

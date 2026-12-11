@@ -12,12 +12,12 @@ data/raw/
 data/*.rl
 docs/design/images/*.png
 
-# review clips for Nathan (checkpoints A2, A3), not shipped
+# review clips (checkpoints A2, A3), not shipped
 docs/video/a2/
 docs/video/a3/
 CLAUDE.md
 docs/archive/**/*.png
-# internal working docs, kept local (Nathan, 2026-12-09)
+# internal working docs, kept local (2026-12-09)
 docs/plans/
 docs/audits/
 docs/archive/

@@ -1,32 +1,9 @@
-# web/src/agent: the verified brief in the browser
+# web/src/agent: the agents in the browser
 
-One function, `runBrief`, owned by the agent lane. The web lane wires it to the UI; nothing else in `web/` imports it yet.
+Three files, all loaded lazily so the Anthropic SDK stays out of the first bundle.
 
-```ts
-const { runBrief } = await import("./agent/brief.ts"); // lazy: the Anthropic SDK adds about 100 KB gzip
+- `orchestrator.ts`: the five agents of `core/agents.ts` run in the tab. `runQuestion({ question, apiKey, bus, signal })` runs a live question with the visitor's own Anthropic key, fetches OpenAlex from the tab (with the optional OpenAlex key) and queries the Relate WASM store of the graph worker. `replayRecorded(slug, bus)` and `replayTrace(trace, bus)` replay a run recorded by `scripts/record-trace.ts` with no key: the store is rebuilt from the recorded rows, every query runs again and every sentence is verified again (`replayAgents`). Imported by `web/src/word/engine.ts`, the main page.
+- `events.ts`: re-exports the event contract of `core/agent-events.ts` (shared with the Node recorder), used by the page, the 3D graph and the 2D fallback.
+- `brief.ts`: `runBrief`, the verified brief of a Swanson case (LLM sentences replayed on the store, or the deterministic brief without a key). Used only by the case page `/app/` (`web/src/app.ts`).
 
-const result = await runBrief({
-  apiKey: localStorage.getItem("anthropic_key"), // the user's own key; null or "" gives the template brief
-  model: "haiku",                                // or "sonnet" (Claude Sonnet 5.5)
-  caseInfo: manifest,                            // data/snapshots/<case>/manifest.json (id, title, a, c)
-  year,                                          // the time-machine year
-  runQuery: async (name, params) => {            // a named query through the graph worker
-    const r = await worker.query({ name, params }); // QueryResult from protocol.ts
-    if (r.error) throw new Error(r.error);
-    return r.rows;
-  },
-  // pack: optional, reuse one already gathered for this case and year
-});
-```
-
-`result`:
-- `source`: `"llm"` or `"deterministic"` (no key, refused key, rate limit, API error, refusal or cut answer).
-- `brief.sentences[]`: `{ text, path_ids, work_ids, status: "verified" | "struck", reasons: string[] }`. Show `struck` sentences struck through with their reasons, never as facts. `brief.support_rate` = verified / sentences; `brief.queries` = named-query replays.
-- `pack.paths[]`: `{ id: "P1", b: {id, name}, n_ab, n_bc, first_year_ab, first_year_bc, share_ab_pct, share_bc_pct, wilson_ab_pct, wilson_bc_pct, works_ab[], works_bc[] }`, plus `pack.a`, `pack.c`, `pack.df_a`, `pack.df_c`, `pack.n_ac`. Each `path_ids` entry of a sentence points here, so a citation can open its path in the graph and each `work_ids` entry its evidence work (`{ id, year, title, sentence }`).
-- `model`, `usage` (`input_tokens`, `output_tokens`, `cost_usd`) when an API call was made; `notice`: a one-line reason to show when the template brief replaces the LLM one.
-
-Named queries it runs (all in `queries/`, served in `queries.json`): `closed-discovery`, `path-replay`, `edge-evidence`, `terms-in-text`. Closed discovery only: the case needs `manifest.c`.
-
-The key: kept by the UI in `localStorage`, passed in per call, sent only to `api.anthropic.com` (the SDK runs with `dangerouslyAllowBrowser: true`). Never put a key in the bundle or in `.env` files read by Vite.
-
-Measured (eval/results/brief-g4.json, `node eval/brief.ts`): Claude Haiku 5.5 costs 0.0012 to 0.0018 USD and 6 to 11 s per brief in the last run; the template brief is instant and verified 100%.
+Keys: the Anthropic key is kept in `localStorage` under `unlinked.anthropic_key`, the OpenAlex key under `unlinked.openalex_key`. Each is passed in per call and sent only to `api.anthropic.com` or `api.openalex.org` (the SDK runs with `dangerouslyAllowBrowser: true`). Never put a key in the bundle or in a `.env` file read by Vite.

@@ -4,10 +4,9 @@
 Usage: python3 docs/design/tools/kie-images.py 01 [--res 2K] [--version v1] [--ref docs/design/images/04-b-master-v1.png]
 Image number = the "## NN name" section of image-prompts.md; its "Aspect W:H" line gives the ratio and its first
 code block is the prompt. With --ref the image-to-image model is used (series held by a master image).
-Key: $KIE_API_KEY from ~/.zshrc, read through zsh, never printed. Writes docs/design/images/NN-<name>-<version>.png,
+Key: $KIE_API_KEY from the shell profile, read through zsh, never printed. Writes docs/design/images/NN-<name>-<version>.png,
 appends every task (credits actually debited) to docs/design/kie-ledger.md, never overwrites an output, and refuses
 to start once the ledger total reaches the stop line (4 USD of the 5 USD project cap).
-Adapted from ~/Code/perso/eugenai/scripts/kie-affiches-jpo.py.
 """
 import argparse
 import json
@@ -23,7 +22,7 @@ OUT = DESIGN / "images"
 LEDGER = DESIGN / "kie-ledger.md"
 API = "https://api.kie.ai/api/v1/jobs"
 UPLOAD = "https://kieai.redpandaai.co/api/file-stream-upload"
-USD_PER_CREDIT = 0.005  # 10 credits = 0.05 USD, debited 2026-10-20 (vault knowledge/data-points-stack.md)
+USD_PER_CREDIT = 0.005  # 10 credits = 0.05 USD, debited 2026-10-20 (the author's notes)
 STOP_USD = 4.0
 
 
@@ -73,7 +72,7 @@ def main():
     ap.add_argument("--ref")
     a = ap.parse_args()
     if spent() >= STOP_USD:
-        sys.exit(f"ledger at {spent():.2f} USD: stop line reached, ask Nathan")
+        sys.exit(f"ledger at {spent():.2f} USD: stop line reached, ask the author")
     name, ratio, prompt = section(a.num)
     OUT.mkdir(parents=True, exist_ok=True)
     dest = OUT / f"{a.num}-{name}-{a.version}.png"

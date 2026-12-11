@@ -22,13 +22,13 @@ for L, p in zip("ABC", voices):
        str(out / f"{L}-music.mp3"))
     key[L] = p.stem
 (out / "key.json").write_text(json.dumps(key, indent=1))
-rows = "".join(f'<section><h2>{L}</h2><p>Seule</p><audio controls preload="auto" src="{L}.mp3"></audio>'
-               f'<p>Avec la musique du film, au niveau prévu</p><audio controls preload="auto" src="{L}-music.mp3"></audio></section>'
+rows = "".join(f'<section><h2>{L}</h2><p>Alone</p><audio controls preload="auto" src="{L}.mp3"></audio>'
+               f'<p>Under the film's music, at the planned level</p><audio controls preload="auto" src="{L}-music.mp3"></audio></section>'
                for L in "ABC"[:len(voices)])
-(out / "index.html").write_text(f"""<!doctype html><meta charset="utf-8"><title>Unlinked : voix à l'aveugle</title>
+(out / "index.html").write_text(f"""<!doctype html><meta charset="utf-8"><title>Unlinked: blind voice test</title>
 <style>body{{font:18px/1.5 -apple-system,sans-serif;background:#f6f7f9;color:#14161c;max-width:760px;margin:48px auto;padding:0 24px}}
 h1{{font-size:26px}}section{{background:#fff;border:1px solid #c9ccd4;border-radius:10px;padding:16px 20px;margin:18px 0}}
 h2{{margin:0;font-size:24px;color:#1f3df0}}p{{margin:10px 0 4px;font-size:15px;color:#555}}audio{{width:100%}}</style>
-<h1>Trois voix, même volume (-16 LUFS), ordre tiré au hasard</h1>
-<p>La même ligne du script (temps 2), modèle eleven_v4, mêmes réglages. Chaque voix seule, puis sous la musique du film au niveau prévu (environ 15 dB sous la voix). Dis juste la lettre.</p>{rows}""")
+<h1>Three voices, same loudness (-16 LUFS), random order</h1>
+<p>The same script line (beat 2), model eleven_v4, same settings. Each voice alone, then under the film's music at the planned level (about 15 dB under the voice). Just give the letter.</p>{rows}""")
 print(json.dumps({"letters": list(key)}))
