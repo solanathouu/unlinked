@@ -27,5 +27,5 @@ The raw screen takes (folders of JPEG frames) and the rendered parts are not com
 ## Earlier cuts
 
 - [`one-take/`](one-take/) also holds the earlier "one take" cuts (screen capture only); its voice and music are the ones reused by the final film.
-- [`motion/`](motion/): the cut of 9 December, in the earlier riso print style, with music composed in code (`motion/music.js`).
+- [`motion/`](motion/): the cut of 9 December, in the earlier riso print style, with music composed in code (`motion/music.js`); its `data.mjs` also reads the data centers trace, which left the repository on 11 December with that example (git history).
 - [`src/`](src/): the first screen-capture cut (git history: commit 00c65cf).

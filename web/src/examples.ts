@@ -6,7 +6,7 @@ export const EXAMPLES: Record<string, string> = {
   "fish-oil-raynaud-1985": "Medicine, as of 1985: the two literatures had never met; Swanson linked them in 1986",
   "fish-oil-raynaud-migraine-1985": "Three literatures at once, as of 1985: the concepts all three of them meet",
   "magnesium-migraine-1987": "Medicine, held out: Swanson's second case, as of 1987; he linked them in 1988",
-  "data-center-heat": "Outside medicine, not measured: here the two fields already meet, and the answer says so",
+  "microplastics-soil-fertility": "Outside medicine, today, not measured: two fields that rarely meet, read from OpenAlex keywords",
 };
 export const exampleRank = (slug: string) => { const i = Object.keys(EXAMPLES).indexOf(slug); return i < 0 ? 99 : i; };
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
