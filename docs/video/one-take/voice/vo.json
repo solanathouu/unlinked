@@ -22,50 +22,54 @@
  },
  {
   "id": "l02",
-  "file": "voice/takes/l02-v5.wav",
-  "dur": 6.678,
-  "speech": 6.103,
+  "file": "voice/takes/l02-v6.wav",
+  "dur": 7.462,
+  "speech": 7.082,
   "pauses": [
    [
-    1.657,
-    1.896
+    1.161,
+    1.3
    ],
    [
-    3.659,
-    3.874
+    2.66,
+    2.876
+   ],
+   [
+    4.695,
+    4.846
    ]
   ],
-  "show": "No single paper said it, yet a clinical trial backed him. Unlinked hunts for links like that."
+  "show": "No paper said it, yet a trial backed him. Unlinked finds such links, for researchers and R&D teams."
  },
  {
   "id": "l03",
   "file": "voice/takes/l03-v5.wav",
-  "dur": 13.44,
-  "speech": 12.948,
+  "dur": 12.954,
+  "speech": 12.488,
   "pauses": [
    [
-    0.938,
-    1.175
+    0.909,
+    1.134
    ],
    [
-    3.834,
-    4.051
+    3.695,
+    3.898
    ],
    [
-    5.459,
-    5.658
+    5.259,
+    5.449
    ],
    [
-    8.141,
-    8.299
+    7.854,
+    7.997
    ],
    [
-    9.24,
-    9.419
+    8.91,
+    9.072
    ],
    [
-    10.137,
-    10.374
+    9.774,
+    10.002
    ]
   ],
   "show": "Ask a question: five agents fetch papers from OpenAlex, build a graph in Relate, Neo4j's embedded graph database, in your browser tab, no server, then query it in Cypher for the missing link."

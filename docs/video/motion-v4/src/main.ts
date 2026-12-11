@@ -42,13 +42,13 @@ const fishMid = v3(model.layout.clusterMid(0)), rayMid = v3(model.layout.cluster
 
 // ---------- dots with a depth of field (one draw call) ----------
 const DOT_V = `
-uniform float uScale, uFocus, uAperture, uFar;
+uniform float uScale, uFocus, uAperture, uFar, uBig;
 attribute float aSize; attribute vec3 aCol;
 varying vec3 vCol; varying float vSharp, vA;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   float d = max(0.05, -mv.z);
-  float px = aSize * uScale / d;
+  float px = aSize * uScale * uBig / d;
   float coc = uAperture * uScale * abs(d - uFocus) / (d * uFocus);
   gl_PointSize = max(1.5, px + min(coc, 140.0));
   vSharp = clamp(px / gl_PointSize, 0.0, 1.0);
@@ -66,7 +66,7 @@ void main() {
   if (a < 0.003) discard;
   gl_FragColor = vec4(vCol, a);
 }`;
-const uDot = { uScale: { value: 1 }, uFocus: { value: 10 }, uAperture: { value: 0.0 }, uFar: { value: 80 } };
+const uDot = { uScale: { value: 1 }, uFocus: { value: 10 }, uAperture: { value: 0.0 }, uFar: { value: 80 }, uBig: { value: 1 } }; // uBig (v4.6): dot size, raised in the motion shots
 {
   const pos: number[] = [], size: number[] = [], col: number[] = [];
   for (const w of model.works.values()) {
@@ -343,10 +343,10 @@ function addLine(t0: number, speech: number, text: string) {
   for (const c of chunks) { const a = t0 + speech * acc / total; acc += c.length; CAPS.push({ a, b: t0 + speech * acc / total + 0.15, s: c }); }
 }
 addLine(0.25, 8.869, "In 1986, Don Swanson linked two literatures that never met: Raynaud's patients have thick blood, and fish oil thins it.");
-addLine(9.3, 6.103, "No single paper said it, yet a clinical trial backed him. Unlinked hunts for links like that.");
-addLine(15.55, 12.948, "Ask a question: five agents fetch papers from OpenAlex, build a graph in Relate, Neo4j's embedded graph database, in your browser tab, no server, then query it in Cypher for the missing link.");
-addLine(28.65, 8.666, "Given only papers up to 1985, it finds the bridge: blood viscosity, thick blood. A lead to test, not a fact.");
-addLine(37.5, 10.08, "Nothing is hidden: every query, the rows it returned, its timing. 25 Cypher queries for this answer, about a third of a cent.");
+addLine(9.3, 7.082, "No paper said it, yet a trial backed him. Unlinked finds such links, for researchers and R&D teams.");
+addLine(16.45, 12.488, "Ask a question: five agents fetch papers from OpenAlex, build a graph in Relate, Neo4j's embedded graph database, in your browser tab, no server, then query it in Cypher for the missing link.");
+addLine(29.0, 8.666, "Given only papers up to 1985, it finds the bridge: blood viscosity, thick blood. A lead to test, not a fact.");
+addLine(37.75, 10.08, "Nothing is hidden: every query, the rows it returned, its timing. 25 Cypher queries for this answer, about a third of a cent.");
 addLine(47.9, 3.507, "Ask about three fields, and it looks for what all of them share.");
 addLine(53.6, 12.065, "Then the critic checks every sentence against the graph, then against its own sources. Here: supported. Here: not addressed. A sentence that fails the graph is struck.");
 addLine(67.4, 9.566, "For your own question, paste your Anthropic key here, and a free OpenAlex key for bigger samples. No key? Click an example to replay a run.");
@@ -585,6 +585,8 @@ async function seg1(t: number) {
   const P_fly = (x: number): Pose => ({ pos: flyPos(x), look: flyPos(x).addScaledVector(across, 5).addScaledVector(side, -0.6).add(new THREE.Vector3(0, -0.15, 0)), fov: 52, focus: 2.4, ap: 0.035 });
   let pose = t < 4.6 ? P_fly(t) : t < 9.4 ? mix(P_fly(4.6 + (t - 4.6) * 0.3), P_gap, seg(t, 4.6, 9.4)) : mix(P_gap, P_q, seg(t, 9.4, 11.0));
   pose = { ...pose, pos: pose.pos.clone().add(new THREE.Vector3(0, Math.sin(t * 0.5) * 0.06, 0)) };
+  if (t > 5.0) { const ang = -(t - 5.0) * 0.05 * (1 - 0.6 * seg(t, 9.4, 11.0)); pose = { ...pose, pos: C0.clone().add(pose.pos.clone().sub(C0).applyAxisAngle(new THREE.Vector3(0, 1, 0), ang)) }; }
+  uDot.uBig.value = 1 + 1.1 * seg(t, 4.8, 6.2);
   setCam(pose);
   if (t > 9.9) { const f = await v3Frame(t); cardInFront(card3d("home", f), lerp(dFill() * 7, dFill(), E.cInOut(seg(t, 9.9, 11.0))), seg(t, 9.9, 10.2)); }
   renderer.render(scene, camera);
@@ -616,13 +618,18 @@ async function seg1(t: number) {
   const r = toScreen(v3(model.layout.anchor(1))), f = toScreen(v3(model.layout.anchor(0)));
   const al = seg(t, 5.4, 6.2) * (1 - seg(t, 9.9, 10.4));
   o2.save(); o2.globalAlpha = al;
-  if (r) nameTag(r[0], r[1], "Raynaud's syndrome", "1,000 works fetched, up to 1985", { size: 36, align: "center" });
-  if (f) nameTag(f[0], f[1], "Fish oil", "178 works fetched, up to 1985", { size: 36, align: "center" });
+  const inF = (p: [number, number] | null) => p && [cl(p[0], 260, W - 260), cl(p[1], 120, H - 330)] as [number, number];
+  const r1 = inF(r), f1 = inF(f);
+  if (r1) nameTag(r1[0], r1[1], "Raynaud's syndrome", "1,000 works fetched, up to 1985", { size: 36, align: "center" });
+  if (f1) nameTag(f1[0], f1[1], "Fish oil", "178 works fetched, up to 1985", { size: 36, align: "center" });
   const ra = toScreen(rayMid), fa = toScreen(fishMid);
   if (ra && fa) { const k = seg(t, 7.1, 7.5, E.cOut); const mx = (ra[0] + fa[0]) / 2, my = (ra[1] + fa[1]) / 2;
     const th = seg(t, 6.2, 7.2, E.cOut), stop = 0.5;
     o2.globalAlpha = al; o2.strokeStyle = INK2; o2.lineWidth = 2.5; o2.setLineDash([3, 9]); o2.lineCap = "round";
     o2.beginPath(); o2.moveTo(ra[0], ra[1]); o2.lineTo(lerp(ra[0], fa[0], stop * th - 0.04), lerp(ra[1], fa[1], stop * th - 0.04)); o2.stroke(); o2.setLineDash([]);
+    // what each literature said (README, Why): thick blood in Raynaud's, fish oil that thins it
+    for (const [p, txt, a0] of [[r1, "thick blood", 5.6], [f1, "thins blood", 7.5]] as const) { if (!p) continue; const kk = seg(t, a0, a0 + 0.6, E.qOut);
+      if (kk > 0) { o2.globalAlpha = al * kk; } if (kk > 0) scaled(p[0], p[1] + 120 + 30 * (1 - kk), lerp(1.9, 1, kk), () => nameTag(0, 0, txt, null, { size: 72, color: SIGNAL, align: "center" })); }
     o2.globalAlpha = al * k; nameTag(mx, my - 40, "0", null, { size: 170, color: INK, align: "center" });
     nameTag(mx, my + 30, "works in this sample name both, up to 1985", null, { size: 36, color: INK2, align: "center" }); }
   o2.restore();
@@ -637,7 +644,8 @@ async function seg3(t: number) {
   const P0 = { pos: B.clone().addScaledVector(side, 12).add(new THREE.Vector3(0, -0.6, 0)), look: B.clone(), fov: 40, focus: 12, ap: 0.06 };
   setCam(P0); const cr = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
   const look = B.clone().addScaledVector(cr, -2.6 + (t - 40) * 0.05).add(new THREE.Vector3(0, -0.9, 0));
-  const pose = { ...P0, pos: P0.pos.clone().addScaledVector(cr, (t - 40) * 0.32), look, ap: lerp(0.06, 0.16, seg(t, 42.4, 43.2)) };
+  uDot.uBig.value = 1.7;
+  const pose = { ...P0, pos: P0.pos.clone().addScaledVector(cr, (t - 40) * 0.8), look, ap: lerp(0.06, 0.16, seg(t, 42.4, 43.2)) };
   setCam(pose); renderer.render(scene, camera);
   o2.globalAlpha = 1; o2.fillStyle = "#f7f8fa"; o2.fillRect(0, 0, W, H); o2.drawImage(glc, 0, 0, W, H);
   const q0 = trace.events.find((e) => e.type === "query:start")!, r0 = trace.events.find((e) => e.type === "query:rows" && e.id === q0.id)!;
@@ -666,8 +674,15 @@ async function seg3(t: number) {
     o2.save(); o2.globalAlpha = 0.86 * a25; o2.fillStyle = "#f7f8fa"; o2.fillRect(0, 0, W, H); o2.restore();
     const yA = 520 - 24 * (1 - a25);
     words(160, yA, String(Math.max(1, Math.min(25, Math.floor(seg(t, 42.6, 43.5, (x) => x) * 25)))), 300, INK, { alpha: a25, ls: -0.05 }); words(170, yA + 70, "Cypher queries on the graph: analyst 10, critic 15", 34, INK2, { alpha: a25 });
+    // the 25 queries of this run, as recorded (trace query:start and query:rows): name, agent, rows, time
+    const qa = seg(t, 42.7, 43.0) * (1 - seg(t, 45.0, 45.3));
+    if (qa > 0) { const allQ = trace.events.filter((e) => e.type === "query:start");
+      allQ.forEach((q, i) => { const rr = trace.events.find((e) => e.type === "query:rows" && e.id === q.id); const y = 1150 + i * 52 - seg(t, 42.7, 45.2, (x) => x) * 1900;
+        if (y < 120 || y > 1000) return;
+        words(1000, y, `${String(i + 1).padStart(2, " ")}  ${q.name}`, 27, q.agent === "critic" ? INK2 : INK, { alpha: qa, mono: true });
+        words(1760, y, `${q.agent}  ${rr?.rows.length ?? 0} rows  ${Math.round(rr?.ms ?? 0)} ms`, 24, INK3, { alpha: qa, mono: true, align: "right" }); }); }
     const ac = seg(t, 45.3, 45.8, E.cOut) * (1 - seg(t, 47.1, 47.6));
-    words(960, yA, "$0.0035", 240, INK, { alpha: ac, ls: -0.05 }); words(970, yA + 70, "the whole run, claude-haiku-5-5", 34, INK2, { alpha: ac });
+    words(960, yA, "$" + (0.0035 * seg(t, 45.3, 46.6, E.cOut)).toFixed(4), 240, INK, { alpha: ac, ls: -0.05 }); words(970, yA + 70, "the whole run, claude-haiku-5-5", 34, INK2, { alpha: ac });
   }
   o2.restore(); }
 }
@@ -676,7 +691,8 @@ async function seg3(t: number) {
 const P3a: Pose = { pos: c3mid.clone().add(new THREE.Vector3(0, 7.5, 0)).addScaledVector(side, 21.5), look: c3mid.clone().add(new THREE.Vector3(0, 0.5, 0)), fov: 52, focus: 22, ap: 0.05 };
 async function seg4(t: number) {
   g85.visible = false; g3.visible = true;
-  const orbit = (t - 47.6) * 0.06, rel = P3a.pos.clone().sub(c3mid).applyAxisAngle(new THREE.Vector3(0, 1, 0), orbit);
+  uDot.uBig.value = 2.8;
+  const orbit = (t - 47.6) * 0.16, rel = P3a.pos.clone().sub(c3mid).applyAxisAngle(new THREE.Vector3(0, 1, 0), orbit);
   const push = seg(t, 52.4, 54.0);
   const look = lerpV(P3a.look, K1b.clone().add(new THREE.Vector3(0, 1.2, 0)), push);
   setCam({ ...P3a, pos: c3mid.clone().add(rel).addScaledVector(rel.clone().normalize(), -6 * push), look });
@@ -760,7 +776,7 @@ async function seg6(t: number) {
   setCam(pose);
   if (t < BREAK + 2.2) { const f = await v3Frame(BREAK - 0.05); cardInFront(card3d("live", f), lerp(dFill(), dFill() * 9, E.cInOut(seg(t, BREAK, BREAK + 2.2))), 1 - seg(t, BREAK + 1.6, BREAK + 2.2), new THREE.Vector3(0, 2.5 * seg(t, BREAK, BREAK + 2.2), 0)); }
   tube1.visible = !(t > 87.2 && t < 105.8);
-  ladder.visible = t > 86.6 && t < 94.5;
+  ladder.visible = !PROOF2 && t > 86.6 && t < 94.5;
   if (ladder.visible) {
     const lit = new Map<number, number>(); swanson.forEach((b, i) => { if (b.rank) lit.set(b.rank, [90.3, 91.4][i] ?? 92); });
     ladderNodes.forEach((m, i) => { const r = i + 1, k = E.qOut(seg(t, 86.9 + r * 0.04, 87.2 + r * 0.04)), L = lit.get(r), on = L ? seg(t, L, L + 0.35, E.cOut) : 0;
@@ -769,11 +785,11 @@ async function seg6(t: number) {
   }
   renderer.render(scene, camera); ladder.visible = false;
   o2.globalAlpha = 1; o2.fillStyle = "#f7f8fa"; o2.fillRect(0, 0, W, H);
-  const gA = 1 - 0.82 * seg(t, 94.0, 94.6) * (1 - seg(t, 105.6, 106.2));
+  const gA = 1 - (PROOF2 ? 0.6 : 0.82) * seg(t, 94.0, 94.6) * (1 - seg(t, 105.6, 106.2));
   if (t < 106.2) { o2.globalAlpha = gA; o2.drawImage(glc, 0, 0, W, H); o2.globalAlpha = 1; }
   const zoom = (t0: number) => { const z = 1 + 0.012 * Math.max(0, t - t0); o2.save(); o2.translate(W / 2, H / 2); o2.scale(z, z); o2.translate(-W / 2, -H / 2); };
   // the 32 candidate bridges of 1985 in rank order; Swanson's light up at their ranks (landing.json)
-  const rk = seg(t, 86.6, 87.0) * (1 - seg(t, 94.0, 94.5));
+  const rk = PROOF2 ? 0 : seg(t, 86.6, 87.0) * (1 - seg(t, 94.0, 94.5));
   if (rk > 0) {
     zoom(86.6);
     words(160, 200, `Frozen at the end of ${landing.cutoff}: the ${landing.candidates} candidate bridges, ranked`, 36, INK2, { alpha: rk });
@@ -786,7 +802,7 @@ async function seg6(t: number) {
     o2.restore();
   }
   // the frozen benchmark: the numbers themselves, then their place between chance and perfect
-  const bk = seg(t, 94.6, 95.1) * (1 - seg(t, 105.3, 105.8));
+  const bk = PROOF2 ? 0 : seg(t, 94.6, 95.1) * (1 - seg(t, 105.3, 105.8));
   if (bk > 0) {
     zoom(94.6);
     words(160, 200, "A whole field frozen in 2014: 70,285 papers", 44, INK, { alpha: bk, ls: -0.01 });
@@ -858,13 +874,13 @@ const buildGeo = new THREE.BufferGeometry();
 const buildSize0 = Float32Array.from((buildGeo.getAttribute("aSize") as THREE.BufferAttribute).array as Float32Array);
 const sizeBuild = (m: number) => { const a = buildGeo.getAttribute("aSize") as THREE.BufferAttribute; for (let i = 0; i < buildSize0.length; i++) a.setX(i, buildSize0[i] * m); a.needsUpdate = true; };
 const buildPts = new THREE.Points(buildGeo, new THREE.ShaderMaterial({ uniforms: uDot, vertexShader: DOT_V, fragmentShader: DOT_F, transparent: true, depthWrite: false }));
-buildPts.visible = false; scene.add(buildPts);
+buildPts.visible = false; buildPts.frustumCulled = false; scene.add(buildPts); // v4.6: its bounds were computed once with every point parked off screen, so the build was culled in the video
 const statusAt = (t: number) => t < 19.7 ? ["Researcher", "Fetching 2 literatures from OpenAlex, a random sample of up to 1,000 works each"] : ["Researcher", "Building the graph with the pipeline's rules (terms, co-occurrences, bridges)"];
 async function segBuild(t: number) {
-  g85.visible = false; g3.visible = false; buildPts.visible = true; sizeBuild(1);
+  g85.visible = false; g3.visible = false; buildPts.visible = true; sizeBuild(1); uDot.uBig.value = 2.2;
   { const c2 = buildGeo.getAttribute("aCol") as THREE.BufferAttribute; buildWorks.forEach((w, i) => { const c = w.lits.length > 1 ? inkOf(0) : inkOf(w.lits[0]); c2.setXYZ(i, c[0], c[1], c[2]); }); c2.needsUpdate = true; }
   const P: Pose = { pos: C0.clone().addScaledVector(side, 15.5).add(new THREE.Vector3(0, 4, 0)), look: C0.clone().add(new THREE.Vector3(0, 0.2, 0)), fov: 46, focus: 15.5, ap: 0.05 };
-  const rel = P.pos.clone().sub(C0).applyAxisAngle(new THREE.Vector3(0, 1, 0), (t - 16.4) * 0.05);
+  const rel = P.pos.clone().sub(C0).applyAxisAngle(new THREE.Vector3(0, 1, 0), (t - 16.4) * 0.1);
   const pose = { ...P, pos: C0.clone().add(rel).lerp(C0, (t - 16.4) * 0.03) };
   setCam(pose);
   const arr = buildGeo.getAttribute("position") as THREE.BufferAttribute; let n0 = 0, n1 = 0;
@@ -883,8 +899,8 @@ async function segBuild(t: number) {
   words(120, 900, who, 34, INK, { w: 600, alpha: a }); words(330, 900, what, 30, INK2, { alpha: a });
   const r = toScreen(v3(model.layout.anchor(1))), f2 = toScreen(v3(model.layout.anchor(0)));
   o2.save(); o2.globalAlpha = a;
-  if (r) nameTag(r[0], r[1], "Raynaud's syndrome", `${n1.toLocaleString("en-US")} works`, { size: 34, align: "center" });
-  if (f2) nameTag(f2[0], f2[1], "Fish oil", `${n0.toLocaleString("en-US")} works`, { size: 34, align: "center" });
+  if (r) nameTag(cl(r[0], 240, W - 240), cl(r[1], 110, 800), "Raynaud's syndrome", `${n1.toLocaleString("en-US")} works`, { size: 34, align: "center" });
+  if (f2) nameTag(cl(f2[0], 240, W - 240), cl(f2[1], 110, 800), "Fish oil", `${n0.toLocaleString("en-US")} works`, { size: 34, align: "center" });
   o2.restore();
   if (t > 19.7) words(120, 946, "1,178 works fetched in 18 OpenAlex calls; store: 344 concepts, 458 co-occurrence edges", 26, INK3, { alpha: a * seg(t, 19.8, 20.1) });
 }
@@ -952,8 +968,137 @@ async function segLogo(t: number) {
     o2.restore();
 }
 
+
+// ---------- v4.6 (test): the proof as kinetic type and unit charts, drawn in film time over the turning 1985 graph ----------
+// Real data only: Swanson's three bridges (landing.json), the frozen v2c top 10 of 1985 (data/snapshots/raynaud-fish-oil/replay.json,
+// the same ranking as the proof page: 32 candidates), the 70,285 papers and the two ROC AUC of eval/results/scoreboard.json (SB).
+// The 10 by 10 grid illustrates what a ROC AUC is: over pairs (one that met, one that did not), the share ranked right.
+const PROOF2 = true;
+const replayV2: any = await fetch("/data/snapshots/raynaud-fish-oil/replay.json").then((r) => r.json());
+const TOP10 = (replayV2["replay-v2"].variants.v2c.closed.top10 as { rank: number; name: string }[]).map((x) => x.name);
+const N_PAPERS = 70285; // scoreboard.json settings.main_T2015.corpus.works
+const rnd = (i: number) => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const cap1 = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+function scaled(x: number, y: number, k: number, f: () => void) { o2.save(); o2.translate(x, y); o2.scale(k, k); f(); o2.restore(); }
+// the papers as a block, one dot each
+const COLS = 400, PITCH = 3.3, BX = 300, BY = 330;
+const dotT = new Float32Array(N_PAPERS), dotA = new Float32Array(N_PAPERS);
+for (let i = 0; i < N_PAPERS; i++) { dotT[i] = 96.4 + rnd(i) * 3.4; dotA[i] = rnd(i + 0.5) * Math.PI * 2; }
+const dotPos = (i: number, t: number): [number, number, number] => {
+  const tx = BX + (i % COLS + (rnd(i + 0.25) - 0.5) * 0.7) * PITCH, ty = BY + (Math.floor(i / COLS) + (rnd(i + 0.75) - 0.5) * 0.7) * PITCH, k = E.cOut(cl((t - dotT[i]) / 1.1));
+  const r = 1500 * (1 - k), sx = 960 + Math.cos(dotA[i]) * 1500, sy = 540 + Math.sin(dotA[i]) * 900;
+  return [lerp(sx, tx, k) + Math.cos(dotA[i] + 1.3) * r * 0.08, lerp(sy, ty, k), k];
+};
+const WRONG_U = new Set([7, 23, 48, 66, 91]); // 5 of 100: Unlinked about 95 right
+const WRONG_P = new Set([3, 7, 15, 23, 34, 48, 52, 66, 71, 84, 91]); // 11 of 100: popularity about 89 right
+function proof2(t: number) {
+  if (t < 85.9 || t >= 111.6) return;
+  const out = 1 - seg(t, 111.0, 111.6);
+  // 1. Swanson's three bridges, published in 1986, fly in
+  if (t < 89.6) {
+    words(160, 230, "Swanson's three bridges, published in 1986", 34, INK2, { alpha: seg(t, 86.2, 86.6) * (1 - seg(t, 88.7, 89.1)) });
+    swanson.forEach((b, i) => {
+      const a = 86.3 + i * 0.45, k = seg(t, a, a + 0.7, E.qOut), up = E.cInOut(seg(t, 88.7 + i * 0.08, 89.5 + i * 0.08));
+      if (k <= 0) return;
+      scaled(160 + Math.max(0, t - a - 0.7) * (50 + i * 30), 420 + i * 170 - up * 1100 + (1 - k) * 60, lerp(1.8, 1, k), () => words(0, 0, b.term ?? cap1(b.concept.split(" / ")[0]), 120, b.rank ? SIGNAL : INK, { alpha: k, ls: -0.03 }));
+    });
+  }
+  // 2. the 32 candidates of 1985 roll up and stop on the top 10; Swanson's two light up at 2 and 10
+  if (t > 88.9 && t < 96.6) {
+    const R = 66, top = 300 - Math.max(0, t - 92.4) * 14 + (1 - seg(t, 88.9, 92.4, E.qOut)) * 2700 - E.cInOut(seg(t, 95.6, 96.5)) * 1300;
+    const lit = (r: number) => r === 2 ? seg(t, 93.9, 94.3, E.cOut) : r === 10 ? seg(t, 94.6, 95.0, E.cOut) : 0;
+    const dim = seg(t, 93.9, 94.4);
+    words(160, 200, "Frozen at the end of 1985: 32 candidate bridges, ranked", 36, INK2, { alpha: seg(t, 89.0, 89.4) * (1 - seg(t, 95.6, 96.0)) });
+    const sc = seg(t, 92.3, 93.9, (x) => x);
+    if (sc > 0 && sc < 1) { const pos = sc < 0.7 ? E.cInOut(sc / 0.7) * 11 : 11 - E.cInOut((sc - 0.7) / 0.3) * 10; // rows 1 to 12, back to 2
+      o2.save(); o2.globalAlpha = 0.22; o2.fillStyle = SIGNAL; o2.fillRect(270, top + pos * R - 50, 980, 64); o2.restore(); }
+    for (let r = 1; r <= (landing.candidates as number); r++) {
+      const y = top + (r - 1) * R; if (y < 150 || y > 1000) continue;
+      const L = lit(r), a = (1 - dim * 0.65 * (1 - L));
+      if (L > 0) { o2.save(); o2.globalAlpha = L; o2.fillStyle = SIGNAL; o2.beginPath(); o2.roundRect(270, y - 50, 980 * E.cOut(L), 64, 10); o2.fill(); o2.restore(); }
+      words(240, y, `${r}`, 40, L > 0.5 ? "#fff" : INK3, { alpha: a, align: "right" });
+      if (r <= 10) words(300, y, TOP10[r - 1], 48, L > 0.5 ? "#fff" : INK, { alpha: a, ls: -0.01 });
+      else { o2.save(); o2.globalAlpha = a * 0.5; o2.fillStyle = INK3; o2.fillRect(300, y - 18, 220 + rnd(r) * 260, 6); o2.restore(); }
+    }
+    for (const [r, a, y] of [[2, 93.9, 470], [10, 94.6, 690]] as const) {
+      const k = seg(t, a, a + 0.5, E.qOut); if (k <= 0) continue;
+      scaled(1340, y - E.cInOut(seg(t, 95.6, 96.5)) * 1300, lerp(2.4, 1, k), () => words(0, 0, `#${r}`, 170, SIGNAL, { alpha: k, ls: -0.04 }));
+    }
+    const third = swanson.find((b) => !b.rank);
+    if (third) words(1345, 830 - E.cInOut(seg(t, 95.6, 96.5)) * 1300, `Not in the top 10: ${third.concept.split(" / ")[0]}`, 30, INK2, { alpha: seg(t, 95.0, 95.3) });
+  }
+  // 3. the frozen field: 70,285 papers, one dot each, swarm into a block
+  if (t > 96.3) {
+    const gone = seg(t, 106.0, 106.6);
+    // after the swarm, the camera dives into the field until each paper is a disc, then drifts across it
+    const z = Math.exp(Math.log(16) * E.cInOut(seg(t, 100.9, 102.7))), fx = 960 + Math.max(0, t - 102.0) * 5, fy = 620 + Math.max(0, t - 102.0) * 1.5;
+    if (gone < 1) {
+      o2.save(); o2.globalAlpha = (0.75 - 0.4 * seg(t, 101.8, 102.7)) * (1 - gone) * out;
+      o2.translate(960, 600); o2.scale(z, z); o2.translate(-fx, -fy);
+      if (z < 1.5) {
+        const fly = new Path2D(), sit = new Path2D();
+        for (let i = 0; i < N_PAPERS; i++) {
+          if (t < dotT[i]) continue;
+          const [x, y, k] = dotPos(i, t);
+          if (k < 1) { const [x0, y0] = dotPos(i, t - 0.025); fly.moveTo(x0, y0); fly.lineTo(x, y); } else sit.rect(x, y, 1.5, 1.5);
+        }
+        o2.fillStyle = INK; o2.fill(sit); o2.globalAlpha *= 0.45; o2.strokeStyle = SIGNAL; o2.lineWidth = 1.2; o2.stroke(fly);
+      } else {
+        const hw = 1000 / z, hh = 600 / z, c0 = Math.max(0, Math.floor((fx - hw - BX) / PITCH) - 1), c1 = Math.min(COLS - 1, Math.ceil((fx + hw - BX) / PITCH) + 1);
+        const r0 = Math.max(0, Math.floor((fy - hh - BY) / PITCH) - 1), r1 = Math.ceil((fy + hh - BY) / PITCH) + 1, sit = new Path2D(), rad = lerp(0.75, 0.95, seg(z, 1.5, 16, (x) => x));
+        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * COLS + c; if (i >= N_PAPERS) continue; const [x, y] = dotPos(i, 999); sit.moveTo(x + rad, y); sit.arc(x, y, rad, 0, 7); }
+        o2.fillStyle = INK; o2.fill(sit);
+      }
+      o2.restore();
+    }
+    const hk = seg(t, 96.3, 96.7) * out, band = seg(t, 101.6, 102.2) * (1 - seg(t, 106.0, 106.6)) * out;
+    if (band > 0) { o2.save(); o2.globalAlpha = 0.88 * band; o2.fillStyle = "#f7f8fa"; o2.fillRect(0, 130, W, 100); o2.restore(); }
+    words(160, 200, "A whole field frozen in 2014", 44, INK, { alpha: hk, ls: -0.01 });
+    const n = Math.round(N_PAPERS * seg(t, 96.5, 100.9, (x) => x));
+    words(1760, 200, `${n.toLocaleString("en-US")} papers`, 44, SIGNAL, { alpha: hk * (1 - seg(t, 106.0, 106.4)), align: "right" });
+  }
+  // 4. two topic pairs, one that met by 2019 (linked in blue), one that did not
+  if (t > 101.8 && t < 106.8) {
+    const k = seg(t, 102.3, 103.0, E.qOut), g = 1 - seg(t, 106.0, 106.6);
+    const P = [[560, 620], [880, 620], [1100, 620], [1420, 620]];
+    P.forEach(([x, y], i) => { const [sx, sy] = dotPos([1234, 20888, 41777, 63001][i], 200); const px = lerp(sx, x, k), py = lerp(sy, y, k);
+      o2.save(); o2.globalAlpha = g; o2.fillStyle = i < 2 ? SIGNAL : INK; o2.beginPath(); o2.arc(px, py, lerp(14, 34, k), 0, 7); o2.fill(); o2.restore(); });
+    const m = seg(t, 102.9, 103.6, E.cOut), d = seg(t, 104.2, 104.9, E.cOut);
+    o2.save(); o2.globalAlpha = g; o2.strokeStyle = SIGNAL; o2.lineWidth = 8; o2.beginPath(); o2.moveTo(590, 620); o2.lineTo(lerp(590, 850, m), 620); o2.stroke();
+    o2.strokeStyle = INK3; o2.lineWidth = 4; o2.setLineDash([10, 12]); o2.beginPath(); o2.moveTo(1130, 620); o2.lineTo(lerp(1130, 1390, d), 620); o2.stroke(); o2.restore();
+    if (m >= 1) { const u = ((t - 103.6) * 0.9) % 1; o2.save(); o2.globalAlpha = g * 0.9; o2.fillStyle = SIGNAL; o2.beginPath(); o2.arc(590 + 260 * u, 620, 16, 0, 7); o2.fill(); o2.restore(); }
+    o2.save(); o2.fillStyle = "#f7f8fa"; o2.globalAlpha = 0.9 * m * g; o2.beginPath(); o2.roundRect(560, 664, 320, 50, 25); o2.fill(); o2.globalAlpha = 0.9 * d * g; o2.beginPath(); o2.roundRect(1180, 664, 160, 50, 25); o2.fill(); o2.restore();
+    words(720, 700, "met in 2015 to 2019", 34, SIGNAL, { alpha: m * g, align: "center" });
+    words(1260, 700, "did not", 34, INK2, { alpha: d * g, align: "center" });
+  }
+  // 5. what a ROC AUC means: 100 such comparisons, the share it gets right; then popularity alone
+  if (t > 106.2) {
+    const S = 56, G = 10, GX = 680, GY = 300;
+    words(GX, 270, "100 comparisons: which pair met?", 30, INK2, { alpha: seg(t, 106.3, 106.7) * out });
+    const flip2 = (i: number) => seg(t, 109.6 + ((i % 10) + Math.floor(i / 10)) * 0.045, 109.85 + ((i % 10) + Math.floor(i / 10)) * 0.045);
+    for (let i = 0; i < 100; i++) {
+      const c = i % 10, r = Math.floor(i / 10), a = 106.4 + (c + r) * 0.06, k = seg(t, a, a + 0.3, E.cOut), f2 = flip2(i);
+      if (k <= 0) continue;
+      const sy = f2 > 0 && f2 < 1 ? Math.abs(Math.cos(f2 * Math.PI)) : k;
+      const pop = f2 >= 0.5, wrong = pop ? WRONG_P.has(i) : WRONG_U.has(i);
+      const x = GX + c * (S + G), y = GY + r * (S + G) + (1 - k) * 220;
+      const sh = t > 107.6 ? 0.7 * Math.max(0, Math.sin((t - 107.6) * 9 - (c + r) * 0.6)) : 0;
+      o2.save(); o2.globalAlpha = out * (wrong ? 0.22 : 1 - sh) * Math.min(1, k * 1.4); o2.fillStyle = wrong ? INK3 : pop ? INK : SIGNAL;
+      o2.translate(x + S / 2, y + S / 2); o2.scale(1, sy); o2.beginPath(); o2.roundRect(-S / 2, -S / 2, S, S, 8); o2.fill(); o2.restore();
+    }
+    const ku = seg(t, 106.5, 108.4, E.cOut), kp = seg(t, 109.7, 110.6, E.cOut);
+    words(160, 560, (0.5 + (SB.main - 0.5) * ku).toFixed(3), 150, SIGNAL, { alpha: seg(t, 106.4, 106.7) * out, ls: -0.04 });
+    words(166, 616, "Unlinked, ROC AUC", 32, INK, { alpha: seg(t, 106.4, 106.7) * out });
+    words(1760, 560, (0.5 + (SB.pa - 0.5) * kp).toFixed(3), 150, INK, { alpha: seg(t, 109.6, 109.9) * out, ls: -0.04, align: "right" });
+    words(1754, 616, "Popularity alone", 32, INK, { alpha: seg(t, 109.6, 109.9) * out, align: "right" });
+    words(160, 760, "Popularity-matched hard set:", 26, INK2, { alpha: seg(t, 110.1, 110.4) * out });
+    words(160, 796, `Unlinked ${SB.hard.toFixed(3)}, vector similarity`, 26, INK2, { alpha: seg(t, 110.1, 110.4) * out });
+    words(160, 832, `wins with ${SB.cos.toFixed(3)}.`, 26, INK2, { alpha: seg(t, 110.1, 110.4) * out });
+  }
+}
+
 async function render(t: number) {
-  clear(); gapLine.visible = true;
+  clear(); gapLine.visible = true; uDot.uBig.value = 1;
   tube1.visible = true; (tube1.material as any).color.copy(SIGNAL_GL); g85.visible = true; g3.visible = false;
   if (t < 11.0) await seg1(t);
   else if (t < 16.4) await screen(t);
@@ -965,7 +1110,7 @@ async function render(t: number) {
   else if (t < 56.4) await seg4(t);
   else if (t < 66.4) await segVerdict(t);
   else if (t < BREAK) await screen(t);
-  else { const u = pmap(t); if (u < 105.8) await seg6(u); else await segLogo(u); }
+  else { const u = pmap(t); if (u < 105.8) { await seg6(u); if (PROOF2) proof2(t); } else await segLogo(u); }
   captionAt(t);
 }
 (window as any).render = render;

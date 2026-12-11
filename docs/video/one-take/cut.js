@@ -213,7 +213,7 @@ function build() {
   const LIVE = 67.3;                          // the live part starts
 
   // voice lines on film time
-  const at = { l01: .25, l02: 9.3, l03: 15.55, l04: 28.65, l05: 37.5, l06: 47.9, l07: 53.6, l08: 67.4, l09: 0, l11: BREAK + .3, l12: 0 };
+  const at = { l01: .25, l02: 9.3, l03: 16.45, l04: 29.0, l05: 37.75, l06: 47.9, l07: 53.6, l08: 67.4, l09: 0, l11: BREAK + .3, l12: 0 };
   const vo = Object.fromEntries(window.VOJSON.map((v) => [v.id, v]));
   at.l12 = at.l11 + vo.l11.dur + .1;
   VO = window.VOJSON.filter((v) => at[v.id] !== undefined).map((v) => ({ ...v, t: at[v.id] }));
