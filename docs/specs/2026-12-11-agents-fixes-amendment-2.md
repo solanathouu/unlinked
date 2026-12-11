@@ -31,7 +31,19 @@ Claude about 0.07 USD for runs 1 and 2 and about 0.02 USD for run 3. OpenAlex: `
 ## Run log
 
 - 2026-12-10, about 20:25 Paris: the code of this amendment (f5eeab0, committed locally before any run) reached `main` and the live site before its runs, pushed by accident with another session's commit (5b0eabd) from the shared working folder. Nothing in the code or in the criterion was changed after that; the runs below measure the same commit.
+- 2026-12-11, 07:35 to 08:27 Paris: first attempt void as a whole. The machine woke without a network connection (`ENOTFOUND api.anthropic.com`, GitHub unreachable): 0 of 12 Swanson runs, 0 of 12 stress questions and 0 of 4 live questions completed. Its empty outputs were not kept, and every run starts again, unchanged, at 08:45.
+- 2026-12-11, 08:45 to 08:58 Paris: runs 1, 2 and 3, each once, complete, at the code of f5eeab0 (unchanged since).
 
-## Results
+## Results (2026-12-11)
 
-(filled after the runs)
+| Measure | Amendment 1, shipped (10 Dec evening) | Amendment 2 (11 Dec morning) |
+|---|---|---|
+| Swanson: runs with a published bridge among the agents' leads | 7 of 12 | **8 of 12** (bar 7: met) |
+| Swanson: same, deterministic baseline | 6 of 12 | 6 of 12 |
+| Swanson: sentences replayed | 70 of 72 | 71 of 72 |
+| Stress: answered, declined, stopped by the planner | 9, 1, 2 | 9, 1, 2 |
+| Stress: sentences replayed | 54 of 54 | 53 of 54 |
+
+The bar is met: all three changes stay, and `eval/results/agents-swanson-v2d-wording.json` and `agents-stress-v2d-wording.json` replace the `-shipped` files (marked superseded). The struck stress sentence (cement) cites a work that the replay does not find as evidence of its path. The two stopped stress questions are the same as in amendment 1 ("What could make lithium-ion batteries safer?" and "fish oil" alone: the planner proposes one literature).
+
+The four live questions, against their answers under amendment 1 (descriptive): every sentence replays in all four (6 of 6, 10 of 10, 6 of 6, 6 of 6); the writer no longer names Prostaglandins for aspirin and colorectal cancer as of 1990; first years read "earliest in this sample"; the sentence frames vary from one lead to the next; the planner's rationale says which literatures are compared and promises no answer. Sentences that cite no work keep no meaning verdict (4 of 10 for the four-literature question, 3 of 6 for aspirin). The four-literature question took 103 s (53.8 s under amendment 1). Generic bridges remain (Genetic Predisposition to Disease for air pollution, autism, dementia and asthma; Recurrence for aspirin): the instruction meant to skip them stays out (amendment 1). Claude for the three runs: 0.038 + 0.026 + 0.015 USD.

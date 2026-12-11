@@ -1,0 +1,391 @@
+{
+  "about": "The agents as shipped after amendment 2 of 2026-12-11 (docs/specs/2026-12-11-agents-fixes-amendment-2.md), on the OpenAlex data of 11 December morning. Stress test of the five agents on 12 questions (8 regular, 4 edge cases). Each ran once, live, as of the current year. Failures are kept; a question the planner declines counts as declined, not answered.",
+  "command": "node scripts/stress-agents.ts --v2d --tag wording",
+  "method": "v2d",
+  "model": "claude-haiku-5-5",
+  "run_at": "2026-12-11T07:54:48.434Z",
+  "answered": 9,
+  "declined": 1,
+  "questions": 12,
+  "sentences": 54,
+  "verified": 53,
+  "llm_cost_usd": 0.02629,
+  "results": [
+    {
+      "question": "Could magnesium deficiency be involved in migraine?",
+      "kind": "medical, Swanson's second case",
+      "ok": true,
+      "error": null,
+      "seconds": 25.6,
+      "term_source": "mesh",
+      "literatures": [
+        "migraine",
+        "magnesium deficiency"
+      ],
+      "concepts": [
+        "Migraine Disorders",
+        "Magnesium Deficiency"
+      ],
+      "works": 2000,
+      "queries": 25,
+      "leads": [
+        "Migraine Disorders - Seizures - Magnesium Deficiency",
+        "Migraine Disorders - Depression - Magnesium Deficiency",
+        "Migraine Disorders - Nitric Oxide - Magnesium Deficiency"
+      ],
+      "sentences": 6,
+      "verified": 6,
+      "struck": [],
+      "llm_cost_usd": 0.00296,
+      "pair_support": [
+        {
+          "a": "Migraine Disorders",
+          "c": "Magnesium Deficiency",
+          "best_min_n": 10,
+          "kept_by_min_evidence": true
+        }
+      ]
+    },
+    {
+      "question": "What links estrogen to Alzheimer's disease?",
+      "kind": "medical, Swanson-style",
+      "ok": true,
+      "error": null,
+      "seconds": 24.1,
+      "term_source": "mesh",
+      "literatures": [
+        "estrogen",
+        "Alzheimer"
+      ],
+      "concepts": [
+        "Estrogens",
+        "Alzheimer Disease"
+      ],
+      "works": 2000,
+      "queries": 25,
+      "leads": [
+        "Estrogens - Apoptosis - Alzheimer Disease",
+        "Estrogens - Brain-Derived Neurotrophic Factor - Alzheimer Disease",
+        "Estrogens - Inflammation - Alzheimer Disease"
+      ],
+      "sentences": 6,
+      "verified": 6,
+      "struck": [],
+      "llm_cost_usd": 0.00276,
+      "pair_support": [
+        {
+          "a": "Estrogens",
+          "c": "Alzheimer Disease",
+          "best_min_n": 11,
+          "kept_by_min_evidence": true
+        }
+      ]
+    },
+    {
+      "question": "Why might gut bacteria influence Parkinson's disease?",
+      "kind": "medical, recent",
+      "ok": true,
+      "error": null,
+      "seconds": 25.3,
+      "term_source": "mesh",
+      "literatures": [
+        "gut microbiota",
+        "Parkinson"
+      ],
+      "concepts": [
+        "Gastrointestinal Microbiome",
+        "Parkinson Disease"
+      ],
+      "works": 2000,
+      "queries": 25,
+      "leads": [
+        "Gastrointestinal Microbiome - Oxidative Stress - Parkinson Disease",
+        "Gastrointestinal Microbiome - Depression - Parkinson Disease",
+        "Gastrointestinal Microbiome - Neuroinflammatory Diseases - Parkinson Disease"
+      ],
+      "sentences": 6,
+      "verified": 6,
+      "struck": [],
+      "llm_cost_usd": 0.003,
+      "pair_support": [
+        {
+          "a": "Gastrointestinal Microbiome",
+          "c": "Parkinson Disease",
+          "best_min_n": 12,
+          "kept_by_min_evidence": true
+        }
+      ]
+    },
+    {
+      "question": "Can exercise reduce the symptoms of depression?",
+      "kind": "medical, broad",
+      "ok": true,
+      "error": null,
+      "seconds": 24.3,
+      "term_source": "mesh",
+      "literatures": [
+        "exercise",
+        "depression"
+      ],
+      "concepts": [
+        "Exercise",
+        "Depression"
+      ],
+      "works": 2000,
+      "queries": 25,
+      "leads": [
+        "Exercise - Pain - Depression",
+        "Exercise - Fatigue - Depression",
+        "Exercise - Sleep - Depression"
+      ],
+      "sentences": 6,
+      "verified": 6,
+      "struck": [],
+      "llm_cost_usd": 0.00268,
+      "pair_support": [
+        {
+          "a": "Exercise",
+          "c": "Depression",
+          "best_min_n": 13,
+          "kept_by_min_evidence": true
+        }
+      ]
+    },
+    {
+      "question": "What could make lithium-ion batteries safer?",
+      "kind": "engineering",
+      "ok": false,
+      "error": "the planner proposed 1 literature(s); at least 2 are needed",
+      "seconds": 3.7,
+      "term_source": null,
+      "literatures": [],
+      "concepts": [],
+      "works": 0,
+      "queries": 0,
+      "leads": [],
+      "sentences": 0,
+      "verified": 0,
+      "struck": [],
+      "llm_cost_usd": null,
+      "pair_support": []
+    },
+    {
+      "question": "Can urban trees reduce heat waves in cities?",
+      "kind": "environment",
+      "ok": true,
+      "error": null,
+      "seconds": 24.7,
+      "term_source": "keywords",
+      "literatures": [
+        "urban trees",
+        "heat waves"
+      ],
+      "concepts": [
+        "urban trees",
+        "heat waves"
+      ],
+      "works": 2000,
+      "queries": 25,
+      "leads": [
+        "urban trees - urban heat island - heat waves",
+        "urban trees - soil moisture - heat waves",
+        "urban trees - urban microclimate - heat waves"
+      ],
+      "sentences": 6,
+      "verified": 6,
+      "struck": [],
+      "llm_cost_usd": 0.00283,
+      "pair_support": [
+        {
+          "a": "urban trees",
+          "c": "heat waves",
+          "best_min_n": 65,
+          "kept_by_min_evidence": true
+        }
+      ]
+    },
+    {
+      "question": "How can machine learning help predict earthquakes?",
+      "kind": "cross-field, computing",
+      "ok": true,
+      "error": null,
+      "seconds": 28.8,
+      "term_source": "keywords",
+      "literatures": [
+        "machine learning",
+        "earthquake prediction"
+      ],
+      "concepts": [
+        "machine learning",
+        "earthquake prediction"
+      ],
+      "works": 2000,
+      "queries": 25,
+      "leads": [
+        "machine learning - deep learning - earthquake prediction",
+        "machine learning - LSTM - earthquake prediction",
+        "machine learning - earthquake precursors - earthquake prediction"
+      ],
+      "sentences": 6,
+      "verified": 6,
+      "struck": [],
+      "llm_cost_usd": 0.00303,
+      "pair_support": [
+        {
+          "a": "machine learning",
+          "c": "earthquake prediction",
+          "best_min_n": 16,
+          "kept_by_min_evidence": true
+        }
+      ]
+    },
+    {
+      "question": "How could microplastics affect soil fertility?",
+      "kind": "environment, recent",
+      "ok": true,
+      "error": null,
+      "seconds": 23.8,
+      "term_source": "keywords",
+      "literatures": [
+        "microplastics",
+        "soil fertility"
+      ],
+      "concepts": [
+        "microplastics",
+        "soil fertility"
+      ],
+      "works": 2000,
+      "queries": 25,
+      "leads": [
+        "microplastics - heavy metals - soil fertility",
+        "microplastics - soil microbial communities - soil fertility",
+        "microplastics - organic matter - soil fertility"
+      ],
+      "sentences": 6,
+      "verified": 6,
+      "struck": [],
+      "llm_cost_usd": 0.00275,
+      "pair_support": [
+        {
+          "a": "microplastics",
+          "c": "soil fertility",
+          "best_min_n": 13,
+          "kept_by_min_evidence": true
+        }
+      ]
+    },
+    {
+      "question": "fish oil",
+      "kind": "edge: one topic, no question",
+      "ok": false,
+      "error": "the planner proposed 1 literature(s); at least 2 are needed",
+      "seconds": 2.8,
+      "term_source": null,
+      "literatures": [],
+      "concepts": [],
+      "works": 0,
+      "queries": 0,
+      "leads": [],
+      "sentences": 0,
+      "verified": 0,
+      "struck": [],
+      "llm_cost_usd": null,
+      "pair_support": []
+    },
+    {
+      "question": "Comment réduire l'empreinte carbone du ciment ?",
+      "kind": "edge: question in French",
+      "ok": true,
+      "error": null,
+      "seconds": 27.6,
+      "term_source": "keywords",
+      "literatures": [
+        "cement",
+        "carbon footprint"
+      ],
+      "concepts": [
+        "water-cement ratio",
+        "carbon footprint"
+      ],
+      "works": 2000,
+      "queries": 22,
+      "leads": [
+        "water-cement ratio - CO2 emission reduction - carbon footprint",
+        "water-cement ratio - supplementary cementitious materials - carbon footprint",
+        "water-cement ratio - fly ash - carbon footprint"
+      ],
+      "sentences": 6,
+      "verified": 5,
+      "struck": [
+        {
+          "text": "Water-cement ratio and carbon footprint are already studied together in 9 works of this sample, and supplementary cementitious materials could extend that link as partial replacements for cement clinker.",
+          "reasons": [
+            "work W7225144607 is not replayed as evidence of an edge of the cited paths up to 2026"
+          ]
+        }
+      ],
+      "llm_cost_usd": 0.00276,
+      "pair_support": [
+        {
+          "a": "water-cement ratio",
+          "c": "carbon footprint",
+          "best_min_n": 17,
+          "kept_by_min_evidence": true
+        }
+      ]
+    },
+    {
+      "question": "What is the meaning of life?",
+      "kind": "edge: not a scientific question",
+      "ok": false,
+      "error": "The planner declined: The meaning of life is a philosophical and personal question that the scientific literature cannot answer.",
+      "seconds": 1.4,
+      "term_source": null,
+      "literatures": [],
+      "concepts": [],
+      "works": 0,
+      "queries": 0,
+      "leads": [],
+      "sentences": 0,
+      "verified": 0,
+      "struck": [],
+      "llm_cost_usd": null,
+      "pair_support": []
+    },
+    {
+      "question": "Is there a link between blockchain and quantum gravity?",
+      "kind": "edge: unrelated fields",
+      "ok": true,
+      "error": null,
+      "seconds": 32.1,
+      "term_source": "keywords",
+      "literatures": [
+        "blockchain",
+        "quantum gravity"
+      ],
+      "concepts": [
+        "blockchain",
+        "quantum gravity"
+      ],
+      "works": 2000,
+      "queries": 29,
+      "leads": [
+        "blockchain - quantum computing - quantum gravity",
+        "blockchain - ghosts - quantum gravity",
+        "blockchain - derivatives - quantum gravity"
+      ],
+      "sentences": 6,
+      "verified": 6,
+      "struck": [],
+      "llm_cost_usd": 0.00352,
+      "pair_support": [
+        {
+          "a": "blockchain",
+          "c": "quantum gravity",
+          "best_min_n": 4,
+          "kept_by_min_evidence": true
+        }
+      ]
+    }
+  ]
+}

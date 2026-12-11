@@ -1,5 +1,5 @@
 {
-  "about": "The agents as shipped after the amendment of 2026-12-10 (docs/specs/2026-12-10-agents-fixes-amendment.md: restatement, wording and keyless fixes; the analyst's instruction unchanged), on the evening's OpenAlex data. Do the agents pick Swanson's published bridges? Each case's question, as of its cutoff, run live several times; the baseline is the deterministic analyst (top-ranked bridges) on the same run's rows. Protocol written before the runs: docs/specs/2026-12-09-agents-swanson-protocol.md. Counts only, no pass or fail bar.",
+  "about": "Superseded by agents-swanson-v2d-wording.json (amendment 2, 2026-12-11). The agents as shipped after the amendment of 2026-12-10 (docs/specs/2026-12-10-agents-fixes-amendment.md: restatement, wording and keyless fixes; the analyst's instruction unchanged), on the evening's OpenAlex data. Do the agents pick Swanson's published bridges? Each case's question, as of its cutoff, run live several times; the baseline is the deterministic analyst (top-ranked bridges) on the same run's rows. Protocol written before the runs: docs/specs/2026-12-09-agents-swanson-protocol.md. Counts only, no pass or fail bar.",
   "command": "node eval/agents-swanson.ts --v2d --tag shipped",
   "method": "v2d",
   "model": "claude-haiku-5-5",
